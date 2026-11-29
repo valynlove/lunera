@@ -313,6 +313,12 @@ class Repo {
   Stream<List<Lab>> labs() => _watch('labs', Lab.from);
   Stream<List<Supply>> supplies() => _watch('supplies', Supply.from);
   Stream<List<JournalEntry>> journal() => _watch('journal', JournalEntry.from);
+  Stream<List<Moment>> moments() => _c('moments').snapshots().map((s) {
+        final out = [
+          for (final d in s.docs) Moment.fromMap({...d.data(), 'id': d.id}),
+        ]..sort((a, b) => b.at.compareTo(a.at));
+        return out;
+      });
   Stream<List<BodyMeasurement>> measurements() =>
       _watch('measurements', BodyMeasurement.from);
   Stream<List<VoiceTestResult>> voiceResults() =>
@@ -444,6 +450,15 @@ class Repo {
 
   Future<void> deleteJournal(String id) =>
       _safeWrite(() => _c('journal').doc(id).delete());
+
+  Future<void> setMoment(Moment m) {
+    final ref = _c('moments').doc(m.id);
+    final payload = m.toMap()..remove('id');
+    return _safeWrite(() => ref.set(payload), targetDocs: [ref]);
+  }
+
+  Future<void> deleteMoment(String id) =>
+      _safeWrite(() => _c('moments').doc(id).delete());
 
   Future<void> updateLab(Lab l) {
     final ref = _c('labs').doc(l.id);
@@ -710,7 +725,7 @@ class Repo {
 
   // ---- Ekspor / impor ----
 
-  Future<String> exportJson() async {
+  Future<String> exportJson({bool includeMoments = true}) async {
     final data = <String, dynamic>{};
     for (final n in _cols) {
       final s = await _c(n).get();
@@ -724,12 +739,26 @@ class Repo {
         data['milestones'] = [for (final m in milestones) m.toJson()];
       }
     } catch (_) {}
-    try {
-      final moments = await MomentsController.loadDirect(uid);
-      if (moments.isNotEmpty) {
-        data['moments'] = [for (final m in moments) m.toMap()];
-      }
-    } catch (_) {}
+    if (includeMoments) {
+      try {
+        final localMoments = await MomentsController.loadDirect(uid);
+        final byId = <String, Moment>{
+          for (final m in localMoments) m.id: m,
+        };
+        try {
+          final snap = await _c('moments').get().timeout(_wait);
+          for (final d in snap.docs) {
+            final remote = Moment.fromMap({...d.data(), 'id': d.id});
+            byId[remote.id] = remote;
+          }
+        } catch (_) {}
+        if (byId.isNotEmpty) {
+          final merged = byId.values.toList()
+            ..sort((a, b) => b.at.compareTo(a.at));
+          data['moments'] = [for (final m in merged) m.toMap()];
+        }
+      } catch (_) {}
+    }
     try {
       final consult = await ConsultationController.loadDirect(uid);
       if (consult != null) {
@@ -959,6 +988,27 @@ class Repo {
     }
     final rawMoments = dataMap['moments'] as List?;
     if (rawMoments != null) {
+      final items = <Moment>[
+        for (final r in rawMoments)
+          if (r is Map) Moment.fromMap(r.cast<String, dynamic>()),
+      ];
+      if (replace) {
+        final incomingIds = {for (final m in items) m.id};
+        try {
+          final snap = await _c('moments').get().timeout(_wait);
+          for (final d in snap.docs) {
+            if (!incomingIds.contains(d.id)) {
+              await deleteMoment(d.id);
+            }
+          }
+        } catch (_) {}
+      }
+      await Future.wait([
+        for (final m in items)
+          () async {
+            await setMoment(await fitMomentForCloud(m));
+          }(),
+      ]);
       await MomentsController.importMoments(
         rawMoments,
         replace: replace,
@@ -1005,7 +1055,7 @@ class Repo {
           ]);
 
   Future<void> saveBackup() async {
-    final js = await exportJson();
+    final js = await exportJson(includeMoments: false);
     final bytes = utf8.encode(js).length;
     if (bytes > 900000) {
       throw FormatException(tr(

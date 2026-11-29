@@ -38,8 +38,9 @@ List<(int, int, double?)> moodByCycleDay(
     }
     if (prev == null) continue;
     final k = daysBetween(prev, e.at);
-    if (k < 0 || k >= cycle)
+    if (k < 0 || k >= cycle) {
       continue; // lewat satu siklus penuh (dosis terlewat) diabaikan
+    }
     sums[k] += score;
     ns[k]++;
   }

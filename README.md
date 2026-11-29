@@ -12,7 +12,7 @@
 [![Dart](https://img.shields.io/badge/Dart-3.3+-A58BFF?logo=dart&logoColor=white)](https://dart.dev)
 [![Cloud](https://img.shields.io/badge/Cloud-Firebase%20Auth%20%26%20Firestore-D76ABF?logo=firebase&logoColor=white)](https://firebase.google.com/)
 [![License](https://img.shields.io/badge/License-MIT-7DE2C7?labelColor=11102B)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.3.0-F2A17C?labelColor=11102B)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-2.3.3-F2A17C?labelColor=11102B)](CHANGELOG.md)
 
 [🌐 Visit Landing Page](https://valynlove.github.io/lunera/) • [📥 Direct Download APK](https://github.com/valynlove/lunera/releases/latest/download/Lunera.apk) • [📋 Changelog](CHANGELOG.md)
 
@@ -27,7 +27,11 @@
 ---
 
 
-## 🆕 Recent Highlights (`v2.3.0`)
+## 🆕 Recent Highlights (`v2.3.3`)
+
+- **Lunera Moments Cloud Sync & Save to Gallery (`v2.3.3`):** Added real-time Cloud Firestore synchronization for Lunera Moments across devices (with automatic photo compression and one-time local migration) plus a manual **Save to Gallery** option in the photo viewer and card menu.
+- **Workout Warm-up, Cool-down, Transition Rest & Side Guidance (`v2.3.2`):** Added NHS/ACSM-aligned warm-up and cool-down phases (`Light`, `Basic`, `Advanced` auto-mapped from main workout pace + optional customization in Custom Routines), automatic transition rest countdowns between movements, and dedicated `bilateral`, `alternating`, and `unilateral` (full-set Right → Left with side-switch rest) guidance.
+- **Lab Calibration Safety Guard (`v2.3.1`):** Filtered non-positive and non-finite lab entries in `calibration()` and clamped curve scaling to `[0.1, 10.0]` to prevent extreme or inverted hormone curve distortion.
 
 - **Cycle-Aware Insights, Smart Vial Radar, Companion Daily Ritual & Journey Timeline (`v2.3.0`):** Added Peak/Mid/Trough hormone-phase correlation with mood & symptoms, open-vial beyond-use & syringe dead-space tracking, custom bloodwork countdowns, 60-second Daily Check-in Ritual & Bond Tier Perks, customizable Starlight Breathing presets with phase haptics, 30-day voice pitch trend summaries, Travel & Timezone dose-shift helper, Quick Clinic Care Card, and a unified chronological Journey Timeline.
 - **Interactive Companion Ecosystem & Widget Gallery (`v2.2.45`):** Added a new 2×2 interactive Android Companion home screen widget (poke, pat, and cozy chats with 14 mascot expressions), connected `♥` affection bond milestones & daily hydration (`💧`) check-ins between the home screen widget and in-app `AmbientCompanionCard`, added a **Browse & Pin Widgets** gallery in Settings, moved/enlarged the Movement Coach widget mascot into the middle-right area, expanded the landing page showcase to all 5 widgets, and resolved all remaining analyzer lints.

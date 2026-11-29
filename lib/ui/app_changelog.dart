@@ -42,10 +42,52 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
+      version: '2.3.3',
+      dateEn: 'November 30, 2026',
+      dateId: '30 November 2026',
+      isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Lunera Moments Cloud Sync & Save to Gallery: Real-time Cloud Firestore synchronization for Lunera Moments across devices (with automatic photo compression and one-time local migration) plus a manual Save to Gallery action.',
+          textId:
+              'Sinkronisasi Cloud Lunera Moments & Simpan ke Galeri: Sinkronisasi Cloud Firestore real-time untuk Lunera Moments lintas perangkat (dengan kompresi foto otomatis dan migrasi lokal satu kali) serta tombol Simpan ke Galeri.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '2.3.2',
+      dateEn: 'November 29, 2026',
+      dateId: '29 November 2026',
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Workout Warm-up, Cool-down, Transition Rest & Side Guidance: Added NHS/ACSM-aligned warm-up & cool-down phases, automatic transition rests, unilateral/alternating side guidance, proportional capsule pose silhouettes, and quick Home/launcher shortcuts.',
+          textId:
+              'Pemanasan, Pendinginan, Jeda Transisi & Panduan Sisi Workout: Menambahkan fase pemanasan & pendinginan berbasis NHS/ACSM, jeda transisi otomatis, panduan sisi unilateral/bergantian, siluet pose proporsional, serta pintasan cepat di Beranda & launcher.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '2.3.1',
+      dateEn: 'November 29, 2026',
+      dateId: '29 November 2026',
+      changes: [
+        ChangeItem(
+          type: ChangeType.fixed,
+          textEn:
+              'Lab Calibration Safety Guard: Filtered non-positive/non-finite lab entries in calibration() and clamped curve scaling to [0.1, 10.0].',
+          textId:
+              'Pengaman Kalibrasi Lab: Menyaring nilai lab tidak valid di calibration() dan membatasi faktor skala kurva ke rentang [0.1, 10.0].',
+        ),
+      ],
+    ),
+    ReleaseEntry(
       version: '2.3.0',
       dateEn: 'November 26, 2026',
       dateId: '26 November 2026',
-      isCurrent: true,
       changes: [
         ChangeItem(
           type: ChangeType.added,

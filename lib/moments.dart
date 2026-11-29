@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart' show IconData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image/image.dart' as img;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -113,13 +117,86 @@ class Moment {
       );
 }
 
+const int kMaxMomentPhotoChars = 700000;
+
+String? _fitMomentPhotoSync(Uint8List bytes) {
+  final rawB64 = base64Encode(bytes);
+  if (rawB64.length <= kMaxMomentPhotoChars) return rawB64;
+
+  final decoded = img.decodeImage(bytes);
+  if (decoded == null) return null;
+
+  for (final (maxDim, quality) in const [
+    (1080, 75),
+    (1080, 60),
+    (800, 60),
+    (640, 50),
+  ]) {
+    final img.Image resized;
+    if (decoded.width > maxDim || decoded.height > maxDim) {
+      if (decoded.width >= decoded.height) {
+        resized = img.copyResize(decoded, width: maxDim);
+      } else {
+        resized = img.copyResize(decoded, height: maxDim);
+      }
+    } else {
+      resized = decoded;
+    }
+    final encoded = base64Encode(img.encodeJpg(resized, quality: quality));
+    if (encoded.length <= kMaxMomentPhotoChars) return encoded;
+  }
+  return null;
+}
+
+/// Compresses and encodes [bytes] so its base64 string stays under [kMaxMomentPhotoChars].
+Future<String?> fitMomentPhoto(Uint8List bytes) =>
+    compute(_fitMomentPhotoSync, bytes);
+
+/// Ensures [m]'s photo fits within Firestore's document size budget before syncing.
+Future<Moment> fitMomentForCloud(Moment m) async {
+  if (!m.hasPhoto || m.photoBase64!.length <= kMaxMomentPhotoChars) {
+    return m;
+  }
+  final Uint8List bytes;
+  try {
+    bytes = base64Decode(m.photoBase64!);
+  } catch (_) {
+    return m.copyWith(clearPhoto: true);
+  }
+  final fitted = await fitMomentPhoto(bytes);
+  if (fitted == null) return m.copyWith(clearPhoto: true);
+  return m.copyWith(photoBase64: fitted);
+}
+
 const String _kMomentsPrefsKey = 'lunera_visual_moments';
 
 /// Riverpod controller managing visual milestone scrapbook items.
 class MomentsController extends Notifier<List<Moment>> {
+  int _epoch = 0;
+
+  static List<Moment> mergeForFirstSync(
+    List<Moment> remote,
+    List<Moment> local,
+  ) {
+    final remoteIds = {for (final m in remote) m.id};
+    return [
+      ...remote,
+      for (final m in local)
+        if (!remoteIds.contains(m.id)) m,
+    ]..sort((a, b) => b.at.compareTo(a.at));
+  }
+
   SharedPreferences? _getPrefs() {
     try {
       return ref.read(sharedPreferencesProvider);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Repo? _repoOrNull() {
+    try {
+      return ref.read(repoProvider);
     } catch (_) {
       return null;
     }
@@ -138,11 +215,15 @@ class MomentsController extends Notifier<List<Moment>> {
 
   @override
   List<Moment> build() {
+    final epoch = ++_epoch;
+    var local = const <Moment>[];
     final prefs = _getPrefs();
     if (prefs != null) {
       final key = _storageKey();
       // Legacy migration: if scoped key is empty but un-scoped legacy key exists, migrate it
-      if (key != _kMomentsPrefsKey && !prefs.containsKey(key) && prefs.containsKey(_kMomentsPrefsKey)) {
+      if (key != _kMomentsPrefsKey &&
+          !prefs.containsKey(key) &&
+          prefs.containsKey(_kMomentsPrefsKey)) {
         final legacy = prefs.getString(_kMomentsPrefsKey);
         if (legacy != null) {
           prefs.setString(key, legacy);
@@ -153,14 +234,63 @@ class MomentsController extends Notifier<List<Moment>> {
       if (raw != null && raw.isNotEmpty) {
         try {
           final list = jsonDecode(raw) as List;
-          return [
+          local = [
             for (final item in list)
               if (item is Map) Moment.fromMap(item.cast<String, dynamic>())
           ]..sort((a, b) => b.at.compareTo(a.at));
         } catch (_) {}
       }
     }
-    return const [];
+
+    Repo? repo;
+    try {
+      repo = ref.watch(repoProvider);
+    } catch (_) {}
+    if (repo != null) {
+      final activeRepo = repo;
+      final sub = activeRepo.moments().listen(
+            (r) => _onRemote(activeRepo, r, epoch),
+            onError: (_) {},
+          );
+      ref.onDispose(() {
+        ++_epoch;
+        sub.cancel();
+      });
+    } else {
+      ref.onDispose(() => ++_epoch);
+    }
+
+    return local;
+  }
+
+  Future<void> _onRemote(Repo repo, List<Moment> remote, int epoch) async {
+    final prefs = _getPrefs() ?? await SharedPreferences.getInstance();
+    if (epoch != _epoch) return;
+
+    final flagKey = '${_kMomentsPrefsKey}_cloud_migrated_${repo.uid}';
+    final migrated = prefs.getBool(flagKey) ?? false;
+    final List<Moment> next;
+    if (!migrated) {
+      await prefs.setBool(flagKey, true);
+      if (epoch != _epoch) return;
+      final remoteIds = {for (final m in remote) m.id};
+      final pending = [
+        for (final m in state)
+          if (!remoteIds.contains(m.id)) m,
+      ];
+      for (final m in pending) {
+        unawaited(() async {
+          await repo.setMoment(await fitMomentForCloud(m));
+        }());
+      }
+      next = mergeForFirstSync(remote, state);
+    } else {
+      next = [...remote]..sort((a, b) => b.at.compareTo(a.at));
+    }
+
+    state = next;
+    final jsonStr = jsonEncode([for (final m in next) m.toMap()]);
+    await prefs.setString(_resolveStorageKey(repo.uid), jsonStr);
   }
 
   Future<void> _persist() async {
@@ -169,9 +299,18 @@ class MomentsController extends Notifier<List<Moment>> {
     await prefs.setString(_storageKey(), jsonStr);
   }
 
+  void _push(Moment m) {
+    final repo = _repoOrNull();
+    if (repo == null) return;
+    unawaited(() async {
+      await repo.setMoment(await fitMomentForCloud(m));
+    }());
+  }
+
   void addMoment(Moment m) {
     state = [m, ...state]..sort((a, b) => b.at.compareTo(a.at));
     _persist();
+    _push(m);
   }
 
   void updateMoment(Moment m) {
@@ -180,11 +319,13 @@ class MomentsController extends Notifier<List<Moment>> {
         if (existing.id == m.id) m else existing,
     ]..sort((a, b) => b.at.compareTo(a.at));
     _persist();
+    _push(m);
   }
 
   void deleteMoment(String id) {
     state = [for (final m in state) if (m.id != id) m];
     _persist();
+    _repoOrNull()?.deleteMoment(id);
   }
 
   static String _resolveStorageKey([String? uid]) {
@@ -254,6 +395,7 @@ class MomentsController extends Notifier<List<Moment>> {
     final p = prefs ?? await SharedPreferences.getInstance();
     if (uid != null && uid.isNotEmpty) {
       await p.remove('${_kMomentsPrefsKey}_$uid');
+      await p.remove('${_kMomentsPrefsKey}_cloud_migrated_$uid');
     }
     await p.remove(_kMomentsPrefsKey);
   }

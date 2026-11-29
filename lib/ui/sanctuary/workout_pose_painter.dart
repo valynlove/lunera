@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
@@ -22,8 +23,12 @@ class _PoseFrame {
     this.footBack,
     this.elbowBack,
     this.handBack,
+    this.spineMid,
+    this.faceDir,
     this.focusJoint,
     this.hasWall = false,
+    this.hasChair = false,
+    this.hasMat = false,
   });
 
   final Offset head;
@@ -37,8 +42,12 @@ class _PoseFrame {
   final Offset? footBack;
   final Offset? elbowBack;
   final Offset? handBack;
+  final Offset? spineMid;
+  final Offset? faceDir;
   final Offset? focusJoint;
   final bool hasWall;
+  final bool hasChair;
+  final bool hasMat;
 
   static _PoseFrame lerp(_PoseFrame a, _PoseFrame b, double t) {
     Offset lp(Offset p, Offset q) => Offset(
@@ -62,8 +71,12 @@ class _PoseFrame {
       footBack: lpOpt(a.footBack, b.footBack),
       elbowBack: lpOpt(a.elbowBack, b.elbowBack),
       handBack: lpOpt(a.handBack, b.handBack),
+      spineMid: lpOpt(a.spineMid, b.spineMid),
+      faceDir: lpOpt(a.faceDir, b.faceDir),
       focusJoint: lpOpt(a.focusJoint, b.focusJoint),
       hasWall: a.hasWall || b.hasWall,
+      hasChair: a.hasChair || b.hasChair,
+      hasMat: a.hasMat || b.hasMat,
     );
   }
 }
@@ -72,61 +85,70 @@ class _PoseFrame {
   switch (kind) {
     case PoseKind.gluteBridge:
       const a = _PoseFrame(
-        head: Offset(0.22, 0.78),
-        shoulder: Offset(0.32, 0.78),
-        hip: Offset(0.55, 0.80),
-        knee: Offset(0.68, 0.58),
-        foot: Offset(0.78, 0.82),
-        elbow: Offset(0.42, 0.82),
-        hand: Offset(0.54, 0.82),
-        focusJoint: Offset(0.55, 0.80),
+        head: Offset(0.20, 0.78),
+        shoulder: Offset(0.31, 0.79),
+        hip: Offset(0.53, 0.81),
+        knee: Offset(0.67, 0.58),
+        foot: Offset(0.76, 0.83),
+        elbow: Offset(0.41, 0.82),
+        hand: Offset(0.54, 0.83),
+        faceDir: Offset(0, -1),
+        focusJoint: Offset(0.53, 0.81),
+        hasMat: true,
       );
       const b = _PoseFrame(
-        head: Offset(0.22, 0.78),
-        shoulder: Offset(0.32, 0.76),
-        hip: Offset(0.54, 0.58),
-        knee: Offset(0.70, 0.56),
-        foot: Offset(0.78, 0.82),
-        elbow: Offset(0.42, 0.82),
-        hand: Offset(0.54, 0.82),
-        focusJoint: Offset(0.54, 0.58),
+        head: Offset(0.20, 0.78),
+        shoulder: Offset(0.31, 0.77),
+        hip: Offset(0.52, 0.59),
+        knee: Offset(0.69, 0.56),
+        foot: Offset(0.76, 0.83),
+        elbow: Offset(0.41, 0.82),
+        hand: Offset(0.54, 0.83),
+        faceDir: Offset(0, -1),
+        focusJoint: Offset(0.52, 0.59),
+        hasMat: true,
       );
       return (a, b);
 
     case PoseKind.squat:
       const a = _PoseFrame(
-        head: Offset(0.48, 0.22),
-        shoulder: Offset(0.48, 0.34),
-        hip: Offset(0.47, 0.54),
-        knee: Offset(0.50, 0.69),
-        foot: Offset(0.49, 0.84),
-        elbow: Offset(0.52, 0.44),
-        hand: Offset(0.58, 0.48),
-        focusJoint: Offset(0.47, 0.54),
+        head: Offset(0.52, 0.21),
+        shoulder: Offset(0.52, 0.33),
+        hip: Offset(0.51, 0.53),
+        knee: Offset(0.53, 0.69),
+        foot: Offset(0.52, 0.84),
+        elbow: Offset(0.55, 0.44),
+        hand: Offset(0.60, 0.50),
+        faceDir: Offset(1, 0),
+        focusJoint: Offset(0.51, 0.53),
+        hasChair: true,
       );
       const b = _PoseFrame(
-        head: Offset(0.52, 0.38),
-        shoulder: Offset(0.48, 0.48),
-        hip: Offset(0.36, 0.65),
-        knee: Offset(0.56, 0.66),
-        foot: Offset(0.50, 0.84),
-        elbow: Offset(0.60, 0.47),
-        hand: Offset(0.70, 0.46),
-        focusJoint: Offset(0.36, 0.65),
+        head: Offset(0.54, 0.38),
+        shoulder: Offset(0.50, 0.48),
+        hip: Offset(0.37, 0.65),
+        knee: Offset(0.58, 0.66),
+        foot: Offset(0.53, 0.84),
+        elbow: Offset(0.62, 0.47),
+        hand: Offset(0.73, 0.45),
+        faceDir: Offset(1, 0),
+        focusJoint: Offset(0.37, 0.65),
+        hasChair: true,
       );
       return (a, b);
 
     case PoseKind.splitSquat:
       const a = _PoseFrame(
-        head: Offset(0.50, 0.22),
-        shoulder: Offset(0.50, 0.34),
-        hip: Offset(0.49, 0.54),
+        head: Offset(0.50, 0.21),
+        shoulder: Offset(0.50, 0.33),
+        hip: Offset(0.49, 0.53),
         knee: Offset(0.60, 0.68),
-        foot: Offset(0.62, 0.84),
+        foot: Offset(0.63, 0.84),
         kneeBack: Offset(0.39, 0.69),
-        footBack: Offset(0.34, 0.84),
+        footBack: Offset(0.32, 0.84),
         elbow: Offset(0.54, 0.44),
         hand: Offset(0.60, 0.50),
+        faceDir: Offset(1, 0),
         focusJoint: Offset(0.60, 0.68),
       );
       const b = _PoseFrame(
@@ -135,140 +157,171 @@ class _PoseFrame {
         hip: Offset(0.48, 0.64),
         knee: Offset(0.64, 0.65),
         foot: Offset(0.63, 0.84),
-        kneeBack: Offset(0.42, 0.78),
-        footBack: Offset(0.33, 0.84),
+        kneeBack: Offset(0.42, 0.79),
+        footBack: Offset(0.32, 0.84),
         elbow: Offset(0.54, 0.54),
-        hand: Offset(0.62, 0.54),
+        hand: Offset(0.63, 0.53),
+        faceDir: Offset(1, 0),
         focusJoint: Offset(0.64, 0.65),
       );
       return (a, b);
 
     case PoseKind.clamshell:
       const a = _PoseFrame(
-        head: Offset(0.24, 0.70),
-        shoulder: Offset(0.34, 0.73),
-        hip: Offset(0.56, 0.74),
-        knee: Offset(0.66, 0.76),
+        head: Offset(0.22, 0.70),
+        shoulder: Offset(0.33, 0.74),
+        hip: Offset(0.55, 0.75),
+        knee: Offset(0.67, 0.76),
         foot: Offset(0.55, 0.82),
-        kneeBack: Offset(0.66, 0.79),
+        kneeBack: Offset(0.67, 0.80),
         footBack: Offset(0.55, 0.82),
-        elbow: Offset(0.26, 0.79),
-        hand: Offset(0.34, 0.78),
-        focusJoint: Offset(0.66, 0.76),
+        elbow: Offset(0.25, 0.80),
+        hand: Offset(0.34, 0.80),
+        faceDir: Offset(0.4, -0.4),
+        focusJoint: Offset(0.67, 0.76),
+        hasMat: true,
       );
       const b = _PoseFrame(
-        head: Offset(0.24, 0.70),
-        shoulder: Offset(0.34, 0.73),
-        hip: Offset(0.56, 0.74),
-        knee: Offset(0.64, 0.56),
+        head: Offset(0.22, 0.70),
+        shoulder: Offset(0.33, 0.74),
+        hip: Offset(0.55, 0.75),
+        knee: Offset(0.64, 0.55),
         foot: Offset(0.55, 0.82),
-        kneeBack: Offset(0.66, 0.79),
+        kneeBack: Offset(0.67, 0.80),
         footBack: Offset(0.55, 0.82),
-        elbow: Offset(0.26, 0.79),
-        hand: Offset(0.34, 0.78),
-        focusJoint: Offset(0.64, 0.56),
+        elbow: Offset(0.25, 0.80),
+        hand: Offset(0.34, 0.80),
+        faceDir: Offset(0.4, -0.4),
+        focusJoint: Offset(0.64, 0.55),
+        hasMat: true,
       );
       return (a, b);
 
     case PoseKind.quadrupedHip:
       const a = _PoseFrame(
-        head: Offset(0.26, 0.54),
-        shoulder: Offset(0.36, 0.58),
-        hip: Offset(0.62, 0.58),
-        knee: Offset(0.62, 0.78),
-        foot: Offset(0.72, 0.82),
-        elbow: Offset(0.36, 0.70),
-        hand: Offset(0.36, 0.82),
-        focusJoint: Offset(0.62, 0.78),
+        head: Offset(0.25, 0.52),
+        shoulder: Offset(0.35, 0.57),
+        hip: Offset(0.61, 0.57),
+        knee: Offset(0.60, 0.77),
+        foot: Offset(0.71, 0.82),
+        kneeBack: Offset(0.63, 0.78),
+        footBack: Offset(0.73, 0.82),
+        elbow: Offset(0.35, 0.70),
+        hand: Offset(0.35, 0.82),
+        faceDir: Offset(-0.8, 0.5),
+        focusJoint: Offset(0.60, 0.77),
+        hasMat: true,
       );
       const b = _PoseFrame(
-        head: Offset(0.26, 0.54),
-        shoulder: Offset(0.36, 0.58),
-        hip: Offset(0.62, 0.58),
-        knee: Offset(0.75, 0.58),
-        foot: Offset(0.84, 0.64),
-        kneeBack: Offset(0.61, 0.79),
-        footBack: Offset(0.70, 0.82),
-        elbow: Offset(0.36, 0.70),
-        hand: Offset(0.36, 0.82),
-        focusJoint: Offset(0.75, 0.58),
+        head: Offset(0.25, 0.52),
+        shoulder: Offset(0.35, 0.57),
+        hip: Offset(0.61, 0.57),
+        knee: Offset(0.57, 0.54),
+        foot: Offset(0.68, 0.57),
+        kneeBack: Offset(0.63, 0.78),
+        footBack: Offset(0.73, 0.82),
+        elbow: Offset(0.35, 0.70),
+        hand: Offset(0.35, 0.82),
+        faceDir: Offset(-0.8, 0.5),
+        focusJoint: Offset(0.57, 0.54),
+        hasMat: true,
       );
       return (a, b);
 
     case PoseKind.deadBug:
       const a = _PoseFrame(
-        head: Offset(0.24, 0.78),
-        shoulder: Offset(0.35, 0.79),
-        hip: Offset(0.58, 0.80),
-        knee: Offset(0.60, 0.60),
-        foot: Offset(0.74, 0.60),
-        kneeBack: Offset(0.57, 0.62),
-        footBack: Offset(0.70, 0.62),
-        elbow: Offset(0.36, 0.66),
-        hand: Offset(0.36, 0.54),
-        focusJoint: Offset(0.47, 0.80),
+        head: Offset(0.22, 0.78),
+        shoulder: Offset(0.34, 0.79),
+        hip: Offset(0.57, 0.80),
+        knee: Offset(0.58, 0.59),
+        foot: Offset(0.73, 0.59),
+        kneeBack: Offset(0.55, 0.61),
+        footBack: Offset(0.70, 0.61),
+        elbow: Offset(0.34, 0.65),
+        hand: Offset(0.34, 0.52),
+        elbowBack: Offset(0.37, 0.65),
+        handBack: Offset(0.37, 0.52),
+        faceDir: Offset(0, -1),
+        focusJoint: Offset(0.46, 0.79),
+        hasMat: true,
       );
       const b = _PoseFrame(
-        head: Offset(0.24, 0.78),
-        shoulder: Offset(0.35, 0.79),
-        hip: Offset(0.58, 0.80),
-        knee: Offset(0.74, 0.75),
-        foot: Offset(0.88, 0.76),
-        kneeBack: Offset(0.57, 0.62),
-        footBack: Offset(0.70, 0.62),
-        elbow: Offset(0.26, 0.73),
-        hand: Offset(0.14, 0.72),
-        focusJoint: Offset(0.47, 0.80),
+        head: Offset(0.22, 0.78),
+        shoulder: Offset(0.34, 0.79),
+        hip: Offset(0.57, 0.80),
+        knee: Offset(0.73, 0.74),
+        foot: Offset(0.88, 0.74),
+        kneeBack: Offset(0.55, 0.61),
+        footBack: Offset(0.70, 0.61),
+        elbow: Offset(0.24, 0.73),
+        hand: Offset(0.12, 0.73),
+        elbowBack: Offset(0.37, 0.65),
+        handBack: Offset(0.37, 0.52),
+        faceDir: Offset(0, -1),
+        focusJoint: Offset(0.46, 0.79),
+        hasMat: true,
       );
       return (a, b);
 
     case PoseKind.birdDog:
       const a = _PoseFrame(
-        head: Offset(0.28, 0.54),
-        shoulder: Offset(0.38, 0.58),
-        hip: Offset(0.62, 0.58),
-        knee: Offset(0.62, 0.78),
-        foot: Offset(0.72, 0.82),
-        elbow: Offset(0.38, 0.70),
-        hand: Offset(0.38, 0.82),
-        focusJoint: Offset(0.50, 0.58),
+        head: Offset(0.27, 0.52),
+        shoulder: Offset(0.37, 0.57),
+        hip: Offset(0.61, 0.57),
+        knee: Offset(0.61, 0.77),
+        foot: Offset(0.71, 0.82),
+        kneeBack: Offset(0.63, 0.78),
+        footBack: Offset(0.73, 0.82),
+        elbow: Offset(0.37, 0.70),
+        hand: Offset(0.37, 0.82),
+        elbowBack: Offset(0.39, 0.70),
+        handBack: Offset(0.39, 0.82),
+        faceDir: Offset(-0.8, 0.5),
+        focusJoint: Offset(0.49, 0.57),
+        hasMat: true,
       );
       const b = _PoseFrame(
-        head: Offset(0.28, 0.54),
-        shoulder: Offset(0.38, 0.58),
-        hip: Offset(0.62, 0.58),
-        knee: Offset(0.77, 0.58),
-        foot: Offset(0.90, 0.58),
+        head: Offset(0.27, 0.52),
+        shoulder: Offset(0.37, 0.57),
+        hip: Offset(0.61, 0.57),
+        knee: Offset(0.76, 0.57),
+        foot: Offset(0.90, 0.57),
         kneeBack: Offset(0.62, 0.78),
-        footBack: Offset(0.71, 0.82),
-        elbow: Offset(0.25, 0.56),
-        hand: Offset(0.14, 0.56),
+        footBack: Offset(0.72, 0.82),
+        elbow: Offset(0.24, 0.55),
+        hand: Offset(0.12, 0.55),
         elbowBack: Offset(0.38, 0.70),
         handBack: Offset(0.38, 0.82),
-        focusJoint: Offset(0.50, 0.58),
+        faceDir: Offset(-0.8, 0.5),
+        focusJoint: Offset(0.49, 0.57),
+        hasMat: true,
       );
       return (a, b);
 
     case PoseKind.pushUp:
       const a = _PoseFrame(
-        head: Offset(0.24, 0.48),
-        shoulder: Offset(0.33, 0.54),
+        head: Offset(0.23, 0.46),
+        shoulder: Offset(0.32, 0.53),
         hip: Offset(0.56, 0.64),
         knee: Offset(0.71, 0.73),
         foot: Offset(0.84, 0.82),
-        elbow: Offset(0.33, 0.68),
-        hand: Offset(0.33, 0.82),
-        focusJoint: Offset(0.33, 0.54),
+        elbow: Offset(0.32, 0.68),
+        hand: Offset(0.32, 0.82),
+        faceDir: Offset(-0.4, 0.9),
+        focusJoint: Offset(0.32, 0.53),
+        hasMat: true,
       );
       const b = _PoseFrame(
-        head: Offset(0.24, 0.66),
-        shoulder: Offset(0.33, 0.70),
+        head: Offset(0.23, 0.65),
+        shoulder: Offset(0.32, 0.70),
         hip: Offset(0.56, 0.75),
         knee: Offset(0.71, 0.78),
         foot: Offset(0.84, 0.82),
         elbow: Offset(0.41, 0.76),
-        hand: Offset(0.33, 0.82),
-        focusJoint: Offset(0.33, 0.70),
+        hand: Offset(0.32, 0.82),
+        faceDir: Offset(-0.4, 0.9),
+        focusJoint: Offset(0.32, 0.70),
+        hasMat: true,
       );
       return (a, b);
 
@@ -281,6 +334,7 @@ class _PoseFrame {
         foot: Offset(0.70, 0.84),
         elbow: Offset(0.42, 0.37),
         hand: Offset(0.26, 0.38),
+        faceDir: Offset(-1, 0),
         focusJoint: Offset(0.58, 0.36),
         hasWall: true,
       );
@@ -292,6 +346,7 @@ class _PoseFrame {
         foot: Offset(0.70, 0.84),
         elbow: Offset(0.38, 0.45),
         hand: Offset(0.26, 0.38),
+        faceDir: Offset(-1, 0),
         focusJoint: Offset(0.43, 0.39),
         hasWall: true,
       );
@@ -302,94 +357,110 @@ class _PoseFrame {
         head: Offset(0.50, 0.24),
         shoulder: Offset(0.50, 0.36),
         hip: Offset(0.50, 0.57),
-        knee: Offset(0.50, 0.71),
-        foot: Offset(0.50, 0.84),
-        elbow: Offset(0.40, 0.46),
-        hand: Offset(0.39, 0.35),
-        elbowBack: Offset(0.60, 0.46),
-        handBack: Offset(0.61, 0.35),
-        focusJoint: Offset(0.50, 0.36),
+        knee: Offset(0.47, 0.71),
+        foot: Offset(0.47, 0.84),
+        kneeBack: Offset(0.53, 0.71),
+        footBack: Offset(0.53, 0.84),
+        elbow: Offset(0.39, 0.45),
+        hand: Offset(0.38, 0.34),
+        elbowBack: Offset(0.61, 0.45),
+        handBack: Offset(0.62, 0.34),
+        faceDir: Offset(0, 0),
+        focusJoint: Offset(0.38, 0.34),
       );
       const b = _PoseFrame(
         head: Offset(0.50, 0.24),
         shoulder: Offset(0.50, 0.36),
         hip: Offset(0.50, 0.57),
-        knee: Offset(0.50, 0.71),
-        foot: Offset(0.50, 0.84),
-        elbow: Offset(0.42, 0.24),
-        hand: Offset(0.43, 0.13),
-        elbowBack: Offset(0.58, 0.24),
-        handBack: Offset(0.57, 0.13),
-        focusJoint: Offset(0.50, 0.36),
+        knee: Offset(0.47, 0.71),
+        foot: Offset(0.47, 0.84),
+        kneeBack: Offset(0.53, 0.71),
+        footBack: Offset(0.53, 0.84),
+        elbow: Offset(0.42, 0.23),
+        hand: Offset(0.43, 0.12),
+        elbowBack: Offset(0.58, 0.23),
+        handBack: Offset(0.57, 0.12),
+        faceDir: Offset(0, 0),
+        focusJoint: Offset(0.43, 0.12),
       );
       return (a, b);
 
     case PoseKind.row:
       const a = _PoseFrame(
-        head: Offset(0.34, 0.34),
-        shoulder: Offset(0.40, 0.42),
-        hip: Offset(0.58, 0.54),
-        knee: Offset(0.54, 0.70),
-        foot: Offset(0.54, 0.84),
-        elbow: Offset(0.36, 0.56),
-        hand: Offset(0.35, 0.68),
-        focusJoint: Offset(0.40, 0.42),
+        head: Offset(0.29, 0.37),
+        shoulder: Offset(0.37, 0.43),
+        hip: Offset(0.59, 0.53),
+        knee: Offset(0.52, 0.69),
+        foot: Offset(0.53, 0.84),
+        elbow: Offset(0.35, 0.57),
+        hand: Offset(0.34, 0.70),
+        faceDir: Offset(-0.7, 0.7),
+        focusJoint: Offset(0.35, 0.57),
       );
       const b = _PoseFrame(
-        head: Offset(0.34, 0.34),
-        shoulder: Offset(0.40, 0.42),
-        hip: Offset(0.58, 0.54),
-        knee: Offset(0.54, 0.70),
-        foot: Offset(0.54, 0.84),
-        elbow: Offset(0.52, 0.40),
-        hand: Offset(0.48, 0.52),
-        focusJoint: Offset(0.52, 0.40),
+        head: Offset(0.29, 0.37),
+        shoulder: Offset(0.37, 0.43),
+        hip: Offset(0.59, 0.53),
+        knee: Offset(0.52, 0.69),
+        foot: Offset(0.53, 0.84),
+        elbow: Offset(0.51, 0.38),
+        hand: Offset(0.46, 0.50),
+        faceDir: Offset(-0.7, 0.7),
+        focusJoint: Offset(0.51, 0.38),
       );
       return (a, b);
 
     case PoseKind.plank:
       const a = _PoseFrame(
-        head: Offset(0.22, 0.62),
-        shoulder: Offset(0.32, 0.66),
-        hip: Offset(0.56, 0.72),
+        head: Offset(0.22, 0.60),
+        shoulder: Offset(0.32, 0.64),
+        hip: Offset(0.56, 0.71),
         knee: Offset(0.71, 0.77),
         foot: Offset(0.84, 0.82),
         elbow: Offset(0.32, 0.81),
-        hand: Offset(0.22, 0.82),
-        focusJoint: Offset(0.52, 0.71),
+        hand: Offset(0.21, 0.82),
+        faceDir: Offset(0, 1),
+        focusJoint: Offset(0.52, 0.70),
+        hasMat: true,
       );
       const b = _PoseFrame(
-        head: Offset(0.22, 0.61),
-        shoulder: Offset(0.32, 0.65),
-        hip: Offset(0.56, 0.70),
-        knee: Offset(0.71, 0.76),
+        head: Offset(0.22, 0.57),
+        shoulder: Offset(0.32, 0.62),
+        hip: Offset(0.56, 0.68),
+        knee: Offset(0.71, 0.75),
         foot: Offset(0.84, 0.82),
         elbow: Offset(0.32, 0.81),
-        hand: Offset(0.22, 0.82),
-        focusJoint: Offset(0.52, 0.70),
+        hand: Offset(0.21, 0.82),
+        faceDir: Offset(0, 1),
+        focusJoint: Offset(0.52, 0.68),
+        hasMat: true,
       );
       return (a, b);
 
     case PoseKind.backExtension:
       const a = _PoseFrame(
-        head: Offset(0.22, 0.76),
-        shoulder: Offset(0.34, 0.78),
-        hip: Offset(0.58, 0.80),
-        knee: Offset(0.73, 0.81),
-        foot: Offset(0.86, 0.82),
-        elbow: Offset(0.46, 0.80),
-        hand: Offset(0.56, 0.80),
-        focusJoint: Offset(0.38, 0.78),
+        head: Offset(0.22, 0.78),
+        shoulder: Offset(0.34, 0.80),
+        hip: Offset(0.58, 0.81),
+        knee: Offset(0.73, 0.82),
+        foot: Offset(0.86, 0.83),
+        elbow: Offset(0.46, 0.81),
+        hand: Offset(0.57, 0.81),
+        faceDir: Offset(0, 1),
+        focusJoint: Offset(0.38, 0.80),
+        hasMat: true,
       );
       const b = _PoseFrame(
-        head: Offset(0.22, 0.72),
-        shoulder: Offset(0.34, 0.74),
-        hip: Offset(0.58, 0.80),
-        knee: Offset(0.73, 0.81),
-        foot: Offset(0.86, 0.82),
-        elbow: Offset(0.26, 0.64),
-        hand: Offset(0.14, 0.60),
-        focusJoint: Offset(0.34, 0.74),
+        head: Offset(0.22, 0.68),
+        shoulder: Offset(0.34, 0.72),
+        hip: Offset(0.58, 0.81),
+        knee: Offset(0.73, 0.82),
+        foot: Offset(0.86, 0.83),
+        elbow: Offset(0.24, 0.62),
+        hand: Offset(0.13, 0.57),
+        faceDir: Offset(-0.3, 0.8),
+        focusJoint: Offset(0.34, 0.72),
+        hasMat: true,
       );
       return (a, b);
 
@@ -406,67 +477,77 @@ class _PoseFrame {
         hand: Offset(0.40, 0.56),
         elbowBack: Offset(0.58, 0.45),
         handBack: Offset(0.60, 0.56),
-        focusJoint: Offset(0.50, 0.55),
+        faceDir: Offset(1, 0),
+        focusJoint: Offset(0.52, 0.70),
       );
       const b = _PoseFrame(
         head: Offset(0.50, 0.21),
         shoulder: Offset(0.50, 0.33),
         hip: Offset(0.50, 0.54),
-        knee: Offset(0.63, 0.54),
-        foot: Offset(0.63, 0.70),
+        knee: Offset(0.64, 0.54),
+        foot: Offset(0.64, 0.70),
         kneeBack: Offset(0.47, 0.70),
         footBack: Offset(0.47, 0.84),
-        elbow: Offset(0.40, 0.42),
-        hand: Offset(0.33, 0.34),
+        elbow: Offset(0.41, 0.42),
+        hand: Offset(0.34, 0.34),
         elbowBack: Offset(0.58, 0.46),
-        handBack: Offset(0.64, 0.53),
-        focusJoint: Offset(0.63, 0.54),
+        handBack: Offset(0.65, 0.52),
+        faceDir: Offset(1, 0),
+        focusJoint: Offset(0.64, 0.54),
       );
       return (a, b);
 
     case PoseKind.calfRaise:
       const a = _PoseFrame(
-        head: Offset(0.50, 0.24),
-        shoulder: Offset(0.50, 0.36),
-        hip: Offset(0.50, 0.56),
-        knee: Offset(0.50, 0.70),
-        foot: Offset(0.52, 0.84),
-        elbow: Offset(0.43, 0.46),
-        hand: Offset(0.38, 0.54),
-        focusJoint: Offset(0.50, 0.76),
+        head: Offset(0.50, 0.25),
+        shoulder: Offset(0.50, 0.37),
+        hip: Offset(0.50, 0.57),
+        knee: Offset(0.50, 0.71),
+        foot: Offset(0.53, 0.84),
+        elbow: Offset(0.44, 0.47),
+        hand: Offset(0.39, 0.55),
+        faceDir: Offset(1, 0),
+        focusJoint: Offset(0.50, 0.78),
       );
       const b = _PoseFrame(
         head: Offset(0.50, 0.19),
         shoulder: Offset(0.50, 0.31),
         hip: Offset(0.50, 0.51),
         knee: Offset(0.50, 0.65),
-        foot: Offset(0.52, 0.80),
-        elbow: Offset(0.43, 0.41),
-        hand: Offset(0.38, 0.49),
-        focusJoint: Offset(0.50, 0.72),
+        foot: Offset(0.53, 0.84),
+        elbow: Offset(0.44, 0.41),
+        hand: Offset(0.39, 0.49),
+        faceDir: Offset(1, 0),
+        focusJoint: Offset(0.50, 0.71),
       );
       return (a, b);
 
     case PoseKind.catCow:
       const a = _PoseFrame(
-        head: Offset(0.26, 0.52),
-        shoulder: Offset(0.37, 0.59),
-        hip: Offset(0.62, 0.58),
-        knee: Offset(0.62, 0.78),
+        head: Offset(0.25, 0.48),
+        shoulder: Offset(0.37, 0.57),
+        spineMid: Offset(0.49, 0.66),
+        hip: Offset(0.62, 0.57),
+        knee: Offset(0.62, 0.77),
         foot: Offset(0.72, 0.82),
         elbow: Offset(0.37, 0.70),
         hand: Offset(0.37, 0.82),
-        focusJoint: Offset(0.50, 0.62),
+        faceDir: Offset(-0.9, -0.3),
+        focusJoint: Offset(0.49, 0.65),
+        hasMat: true,
       );
       const b = _PoseFrame(
         head: Offset(0.27, 0.63),
-        shoulder: Offset(0.37, 0.54),
+        shoulder: Offset(0.37, 0.55),
+        spineMid: Offset(0.50, 0.42),
         hip: Offset(0.62, 0.56),
-        knee: Offset(0.62, 0.78),
+        knee: Offset(0.62, 0.77),
         foot: Offset(0.72, 0.82),
         elbow: Offset(0.37, 0.69),
         hand: Offset(0.37, 0.82),
-        focusJoint: Offset(0.50, 0.48),
+        faceDir: Offset(-0.3, 0.9),
+        focusJoint: Offset(0.50, 0.45),
+        hasMat: true,
       );
       return (a, b);
 
@@ -481,7 +562,9 @@ class _PoseFrame {
         footBack: Offset(0.30, 0.83),
         elbow: Offset(0.52, 0.52),
         hand: Offset(0.60, 0.58),
+        faceDir: Offset(1, 0),
         focusJoint: Offset(0.48, 0.62),
+        hasMat: true,
       );
       const b = _PoseFrame(
         head: Offset(0.56, 0.32),
@@ -493,53 +576,69 @@ class _PoseFrame {
         footBack: Offset(0.28, 0.83),
         elbow: Offset(0.60, 0.54),
         hand: Offset(0.67, 0.60),
+        faceDir: Offset(1, 0),
         focusJoint: Offset(0.56, 0.65),
+        hasMat: true,
       );
       return (a, b);
 
     case PoseKind.thoracicTwist:
       const a = _PoseFrame(
-        head: Offset(0.26, 0.70),
-        shoulder: Offset(0.38, 0.74),
+        head: Offset(0.24, 0.72),
+        shoulder: Offset(0.37, 0.74),
         hip: Offset(0.58, 0.76),
-        knee: Offset(0.68, 0.66),
+        knee: Offset(0.68, 0.65),
         foot: Offset(0.58, 0.82),
-        elbow: Offset(0.30, 0.74),
-        hand: Offset(0.20, 0.74),
-        focusJoint: Offset(0.38, 0.74),
+        elbow: Offset(0.46, 0.66),
+        hand: Offset(0.57, 0.64),
+        elbowBack: Offset(0.46, 0.70),
+        handBack: Offset(0.57, 0.68),
+        faceDir: Offset(0.5, -0.4),
+        focusJoint: Offset(0.57, 0.64),
+        hasMat: true,
       );
       const b = _PoseFrame(
-        head: Offset(0.26, 0.70),
-        shoulder: Offset(0.38, 0.74),
+        head: Offset(0.24, 0.72),
+        shoulder: Offset(0.37, 0.74),
         hip: Offset(0.58, 0.76),
-        knee: Offset(0.68, 0.66),
+        knee: Offset(0.68, 0.65),
         foot: Offset(0.58, 0.82),
-        elbow: Offset(0.44, 0.58),
-        hand: Offset(0.54, 0.46),
-        focusJoint: Offset(0.44, 0.58),
+        elbow: Offset(0.34, 0.55),
+        hand: Offset(0.28, 0.39),
+        elbowBack: Offset(0.46, 0.70),
+        handBack: Offset(0.57, 0.68),
+        faceDir: Offset(0, -1),
+        focusJoint: Offset(0.28, 0.39),
+        hasMat: true,
       );
       return (a, b);
 
     case PoseKind.childsPose:
       const a = _PoseFrame(
-        head: Offset(0.32, 0.68),
-        shoulder: Offset(0.40, 0.70),
-        hip: Offset(0.64, 0.70),
+        head: Offset(0.32, 0.66),
+        shoulder: Offset(0.41, 0.68),
+        spineMid: Offset(0.53, 0.63),
+        hip: Offset(0.65, 0.69),
         knee: Offset(0.58, 0.82),
-        foot: Offset(0.74, 0.82),
-        elbow: Offset(0.26, 0.77),
+        foot: Offset(0.75, 0.82),
+        elbow: Offset(0.27, 0.76),
         hand: Offset(0.16, 0.81),
-        focusJoint: Offset(0.52, 0.70),
+        faceDir: Offset(-0.3, 0.9),
+        focusJoint: Offset(0.53, 0.66),
+        hasMat: true,
       );
       const b = _PoseFrame(
         head: Offset(0.30, 0.74),
-        shoulder: Offset(0.39, 0.74),
+        shoulder: Offset(0.40, 0.74),
+        spineMid: Offset(0.53, 0.71),
         hip: Offset(0.66, 0.74),
         knee: Offset(0.58, 0.82),
-        foot: Offset(0.74, 0.82),
-        elbow: Offset(0.24, 0.80),
+        foot: Offset(0.75, 0.82),
+        elbow: Offset(0.25, 0.80),
         hand: Offset(0.14, 0.82),
-        focusJoint: Offset(0.52, 0.74),
+        faceDir: Offset(0, 1),
+        focusJoint: Offset(0.53, 0.72),
+        hasMat: true,
       );
       return (a, b);
   }
@@ -766,7 +865,8 @@ class _PosePillButton extends StatelessWidget {
   }
 }
 
-/// CustomPainter drawing a clean, minimalist 2-pose exercise diagram.
+/// CustomPainter drawing a proportional capsule-silhouette 2-pose exercise diagram
+/// with directional motion cue, mat/chair/wall context, and head orientation.
 class WorkoutPosePainter extends CustomPainter {
   const WorkoutPosePainter({
     required this.poseKind,
@@ -785,23 +885,110 @@ class WorkoutPosePainter extends CustomPainter {
 
     Offset pt(Offset p) => Offset(p.dx * size.width, p.dy * size.height);
 
-    // Subtle floor mat line
+    // Subtle floor line
     final floorPaint = Paint()
-      ..color = C.lavender.withValues(alpha: 0.22)
+      ..color = C.lavender.withValues(alpha: 0.24)
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(
-      Offset(size.width * 0.1, size.height * 0.85),
-      Offset(size.width * 0.9, size.height * 0.85),
+      Offset(size.width * 0.08, size.height * 0.85),
+      Offset(size.width * 0.92, size.height * 0.85),
       floorPaint,
     );
 
-    if (frame.hasWall) {
-      canvas.drawLine(
-        Offset(size.width * 0.23, size.height * 0.14),
-        Offset(size.width * 0.23, size.height * 0.85),
-        floorPaint,
+    // Exercise mat pad for floor movements
+    if (frame.hasMat) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            size.width * 0.11,
+            size.height * 0.835,
+            size.width * 0.78,
+            4.5,
+          ),
+          const Radius.circular(3),
+        ),
+        Paint()..color = accent.withValues(alpha: 0.25),
       );
+    }
+
+    // Wall prop for wall push-ups
+    if (frame.hasWall) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            size.width * 0.21,
+            size.height * 0.13,
+            5,
+            size.height * 0.72,
+          ),
+          const Radius.circular(3),
+        ),
+        Paint()..color = C.lavender.withValues(alpha: 0.28),
+      );
+    }
+
+    // Chair prop for chair/bodyweight squat
+    if (frame.hasChair) {
+      final chairPaint = Paint()
+        ..color = C.lavender.withValues(alpha: 0.24)
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round;
+      // Backrest & rear leg
+      canvas.drawLine(
+        Offset(size.width * 0.24, size.height * 0.48),
+        Offset(size.width * 0.24, size.height * 0.85),
+        chairPaint,
+      );
+      // Seat
+      canvas.drawLine(
+        Offset(size.width * 0.24, size.height * 0.67),
+        Offset(size.width * 0.40, size.height * 0.67),
+        chairPaint,
+      );
+      // Front leg
+      canvas.drawLine(
+        Offset(size.width * 0.39, size.height * 0.67),
+        Offset(size.width * 0.39, size.height * 0.85),
+        chairPaint,
+      );
+    }
+
+    // Motion direction arrow from Start focusJoint -> End focusJoint
+    if (start.focusJoint != null && end.focusJoint != null) {
+      final sPt = pt(start.focusJoint!);
+      final ePt = pt(end.focusJoint!);
+      final delta = ePt - sPt;
+      if (delta.distance > 10) {
+        final dir = delta / delta.distance;
+        final arrowStart = sPt + dir * 4;
+        final arrowEnd = ePt - dir * 4;
+        final arrowPaint = Paint()
+          ..color = Pastel.mint.withValues(alpha: 0.55)
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(arrowStart, arrowEnd, arrowPaint);
+        final angle = math.atan2(dir.dy, dir.dx);
+        const headLen = 6.0;
+        canvas.drawLine(
+          arrowEnd,
+          arrowEnd -
+              Offset(
+                math.cos(angle - 0.55) * headLen,
+                math.sin(angle - 0.55) * headLen,
+              ),
+          arrowPaint,
+        );
+        canvas.drawLine(
+          arrowEnd,
+          arrowEnd -
+              Offset(
+                math.cos(angle + 0.55) * headLen,
+                math.sin(angle + 0.55) * headLen,
+              ),
+          arrowPaint,
+        );
+      }
     }
 
     // Active muscle / joint halo
@@ -809,33 +996,43 @@ class WorkoutPosePainter extends CustomPainter {
       final fj = pt(frame.focusJoint!);
       canvas.drawCircle(
         fj,
-        18,
-        Paint()..color = accent.withValues(alpha: 0.22),
+        17,
+        Paint()..color = accent.withValues(alpha: 0.18),
       );
       canvas.drawCircle(
         fj,
-        10,
+        9.5,
         Paint()
-          ..color = accent.withValues(alpha: 0.5)
+          ..color = accent.withValues(alpha: 0.48)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.5,
       );
     }
 
     final backLimbPaint = Paint()
-      ..color = C.violet.withValues(alpha: 0.55)
-      ..strokeWidth = 6
-      ..strokeCap = StrokeCap.round;
+      ..color = C.violet.withValues(alpha: 0.45)
+      ..strokeWidth = 9
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
-    final limbPaint = Paint()
+    final upperLimbPaint = Paint()
+      ..color = C.mist.withValues(alpha: 0.92)
+      ..strokeWidth = 9.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final lowerLimbPaint = Paint()
       ..color = C.mist
-      ..strokeWidth = 7
-      ..strokeCap = StrokeCap.round;
+      ..strokeWidth = 10.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
     final torsoPaint = Paint()
       ..color = accent
-      ..strokeWidth = 8.5
-      ..strokeCap = StrokeCap.round;
+      ..strokeWidth = 14
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
 
     final hip = pt(frame.hip);
     final shoulder = pt(frame.shoulder);
@@ -860,26 +1057,46 @@ class WorkoutPosePainter extends CustomPainter {
     }
 
     // Primary lower limb
-    canvas.drawLine(hip, knee, limbPaint);
-    canvas.drawLine(knee, foot, limbPaint);
+    canvas.drawLine(hip, knee, lowerLimbPaint);
+    canvas.drawLine(knee, foot, lowerLimbPaint);
 
-    // Torso
-    canvas.drawLine(hip, shoulder, torsoPaint);
+    // Torso (curved quadratic Bezier when spineMid is defined, e.g. Cat-Cow)
+    if (frame.spineMid != null) {
+      final mid = pt(frame.spineMid!);
+      final path = Path()
+        ..moveTo(hip.dx, hip.dy)
+        ..quadraticBezierTo(mid.dx, mid.dy, shoulder.dx, shoulder.dy);
+      canvas.drawPath(path, torsoPaint);
+    } else {
+      canvas.drawLine(hip, shoulder, torsoPaint);
+    }
 
     // Primary upper limb
-    canvas.drawLine(shoulder, elbow, limbPaint);
-    canvas.drawLine(elbow, hand, limbPaint);
+    canvas.drawLine(shoulder, elbow, upperLimbPaint);
+    canvas.drawLine(elbow, hand, upperLimbPaint);
 
-    // Head
-    canvas.drawCircle(head, 11, Paint()..color = C.mist);
+    // Small hand & foot caps for anatomical clarity
+    canvas.drawCircle(hand, 4, Paint()..color = accent.withValues(alpha: 0.85));
+    canvas.drawCircle(foot, 4.5, Paint()..color = C.mist);
+
+    // Head silhouette + subtle gaze direction dot
+    canvas.drawCircle(head, 11.5, Paint()..color = C.mist);
     canvas.drawCircle(
       head,
-      11,
+      11.5,
       Paint()
         ..color = accent
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeWidth = 2.2,
     );
+    if (frame.faceDir != null && frame.faceDir!.distance > 0.1) {
+      final d = frame.faceDir! / frame.faceDir!.distance;
+      canvas.drawCircle(
+        head + d * 5.2,
+        2.3,
+        Paint()..color = C.voidBg.withValues(alpha: 0.78),
+      );
+    }
   }
 
   @override

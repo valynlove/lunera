@@ -69,9 +69,17 @@ class _WorkoutCoachPageState extends ConsumerState<WorkoutCoachPage> {
   Future<void> _startRoutine(
     WorkoutRoutine routine, {
     required bool lightMode,
+    PrepTier? prepOverride,
   }) async {
     HapticFeedback.lightImpact();
-    final effective = lightMode ? applyLightMode(routine) : routine;
+    final level = ref.read(workoutProvider).profile.level;
+    final scaled = lightMode ? applyLightMode(routine) : routine;
+    final effective = resolveRoutineWithPrep(
+      scaled,
+      level: level,
+      isLightMode: lightMode,
+      overrideTier: prepOverride,
+    );
     final notice = await Navigator.of(context).push<String>(
       MaterialPageRoute<String>(
         builder: (_) => WorkoutSessionPage(
@@ -111,74 +119,156 @@ class _WorkoutCoachPageState extends ConsumerState<WorkoutCoachPage> {
   }
 
   void _openRoutinePreview(WorkoutRoutine routine, {required bool lightMode}) {
-    final effective = lightMode ? applyLightMode(routine) : routine;
+    final level = ref.read(workoutProvider).profile.level;
+    final scaled = lightMode ? applyLightMode(routine) : routine;
+    PrepTier? prepOverride = prepTierFromKey(routine.prepTier);
+    final hasPrep = routine.includeWarmup || routine.includeCooldown;
     final previewMood = lightMode
         ? CoachMood.gentle
-        : (effective.category == 'recovery'
-            ? CoachMood.stretch
-            : CoachMood.ready);
+        : (scaled.category == 'recovery' ? CoachMood.stretch : CoachMood.ready);
+
     showSheet(
       context,
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          final effective = resolveRoutineWithPrep(
+            scaled,
+            level: level,
+            isLightMode: lightMode,
+            overrideTier: prepOverride,
+          );
+          final autoTier =
+              defaultPrepTierForLevel(level, isLightMode: lightMode);
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CoachAvatar(
-                mood: previewMood,
-                size: 58,
-                glowColor: lightMode ? Pastel.mint : C.lavender,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      effective.title,
-                      style: display(24,
-                          color: Colors.white, weight: FontWeight.w600),
+              Row(
+                children: [
+                  CoachAvatar(
+                    mood: previewMood,
+                    size: 58,
+                    glowColor: lightMode ? Pastel.mint : C.lavender,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          effective.title,
+                          style: display(24,
+                              color: Colors.white, weight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '~${effective.estimatedMinutes} min · ${categorySubtitle(effective.category)}',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Pastel.mist.withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '~${effective.estimatedMinutes} min · ${categorySubtitle(effective.category)}',
+                  ),
+                ],
+              ),
+              if (hasPrep) ...[
+                gap(12),
+                Text(
+                  tr('Warm-up & cool-down duration (NHS / ACSM)'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Pastel.mist.withValues(alpha: 0.8),
+                  ),
+                ),
+                gap(6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: Text(
+                        '${tr('Auto')} (${prepTierLabel(autoTier)})',
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                      selected: prepOverride == null,
+                      onSelected: (_) =>
+                          setSheetState(() => prepOverride = null),
+                    ),
+                    for (final tier in PrepTier.values)
+                      ChoiceChip(
+                        label: Text(
+                          prepTierLabel(tier),
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        selected: prepOverride == tier,
+                        onSelected: (_) =>
+                            setSheetState(() => prepOverride = tier),
+                      ),
+                  ],
+                ),
+              ],
+              gap(14),
+              for (var i = 0; i < effective.items.length; i++) ...[
+                if (i == 0 ||
+                    effective.items[i].phase !=
+                        effective.items[i - 1].phase) ...[
+                  if (i > 0) gap(6),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(
+                      switch (effective.items[i].phase) {
+                        'warmup' => tr('Warm-up'),
+                        'cooldown' => tr('Cool-down'),
+                        _ => tr('Main Workout'),
+                      },
                       style: TextStyle(
-                        fontSize: 12.5,
-                        color: Pastel.mist.withValues(alpha: 0.8),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: switch (effective.items[i].phase) {
+                          'warmup' => Pastel.mint,
+                          'cooldown' => Pastel.sky,
+                          _ => C.lavender,
+                        },
                       ),
                     ),
-                  ],
+                  ),
+                ],
+                _ExercisePreviewRow(item: effective.items[i], index: i + 1),
+                if (i < effective.items.length - 1) gap(10),
+              ],
+              gap(18),
+              SizedBox(
+                width: double.infinity,
+                child: pillButton(
+                  tr('Start session'),
+                  () {
+                    Navigator.pop(sheetContext);
+                    _startRoutine(
+                      routine,
+                      lightMode: lightMode,
+                      prepOverride: prepOverride,
+                    );
+                  },
+                  icon: LucideIcons.play,
                 ),
               ),
             ],
-          ),
-          gap(14),
-          for (var i = 0; i < effective.items.length; i++) ...[
-            _ExercisePreviewRow(item: effective.items[i], index: i + 1),
-            if (i < effective.items.length - 1) gap(10),
-          ],
-          gap(18),
-          SizedBox(
-            width: double.infinity,
-            child: pillButton(
-              tr('Start session'),
-              () {
-                Navigator.pop(context);
-                _startRoutine(routine, lightMode: lightMode);
-              },
-              icon: LucideIcons.play,
-            ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 
   void _openCustomRoutineBuilder([WorkoutRoutine? existing]) {
+    final level = ref.read(workoutProvider).profile.level;
     showSheet(
       context,
       _CustomRoutineBuilderSheet(
         existing: existing,
+        defaultLevel: level,
         onSave: (routine) async {
           await ref.read(workoutProvider.notifier).saveCustomRoutine(routine);
         },
@@ -1581,9 +1671,11 @@ class _CustomRoutineBuilderSheet extends StatefulWidget {
   const _CustomRoutineBuilderSheet({
     required this.onSave,
     this.existing,
+    this.defaultLevel = 'gentle',
   });
 
   final WorkoutRoutine? existing;
+  final String defaultLevel;
   final Future<void> Function(WorkoutRoutine routine) onSave;
 
   @override
@@ -1595,7 +1687,16 @@ class _CustomRoutineBuilderSheetState
     extends State<_CustomRoutineBuilderSheet> {
   late final TextEditingController _titleCtrl;
   late List<WorkoutExerciseItem> _items;
+  late bool _includeWarmup;
+  late bool _includeCooldown;
+  PrepTier? _prepTier;
+  late List<WorkoutExerciseItem> _warmupItems;
+  late List<WorkoutExerciseItem> _cooldownItems;
+  String _catalogTarget = 'main'; // 'warmup' | 'main' | 'cooldown'
   bool _saving = false;
+
+  PrepTier get _effectiveTier =>
+      _prepTier ?? defaultPrepTierForLevel(widget.defaultLevel);
 
   @override
   void initState() {
@@ -1612,6 +1713,21 @@ class _CustomRoutineBuilderSheetState
           sets: 2,
           reps: 10,
         ),
+    ];
+    _includeWarmup = widget.existing?.includeWarmup ?? false;
+    _includeCooldown = widget.existing?.includeCooldown ?? false;
+    _prepTier = prepTierFromKey(widget.existing?.prepTier);
+    _warmupItems = [
+      if (widget.existing != null && widget.existing!.warmupItems.isNotEmpty)
+        ...widget.existing!.warmupItems
+      else if (_includeWarmup)
+        ...buildWarmupItems('custom', _effectiveTier),
+    ];
+    _cooldownItems = [
+      if (widget.existing != null && widget.existing!.cooldownItems.isNotEmpty)
+        ...widget.existing!.cooldownItems
+      else if (_includeCooldown)
+        ...buildCooldownItems('custom', _effectiveTier),
     ];
   }
 
@@ -1636,6 +1752,11 @@ class _CustomRoutineBuilderSheetState
       isCustom: true,
       estimatedMinutes: est,
       items: _items,
+      includeWarmup: _includeWarmup,
+      includeCooldown: _includeCooldown,
+      prepTier: _prepTier != null ? prepTierKey(_prepTier!) : null,
+      warmupItems: _includeWarmup ? _warmupItems : const [],
+      cooldownItems: _includeCooldown ? _cooldownItems : const [],
       updatedAt: DateTime.now(),
     );
     await widget.onSave(routine);
@@ -1644,13 +1765,25 @@ class _CustomRoutineBuilderSheetState
 
   void _addCatalogExercise(ExerciseSpec spec) {
     HapticFeedback.selectionClick();
+    final targetList = switch (_catalogTarget) {
+      'warmup' when _includeWarmup => _warmupItems,
+      'cooldown' when _includeCooldown => _cooldownItems,
+      _ => _items,
+    };
+    final phase = switch (_catalogTarget) {
+      'warmup' when _includeWarmup => 'warmup',
+      'cooldown' when _includeCooldown => 'cooldown',
+      _ => 'main',
+    };
     setState(() {
-      _items.add(
+      targetList.add(
         WorkoutExerciseItem(
           exerciseId: spec.id,
-          sets: spec.baseSets.$1,
+          sets: phase == 'main' ? spec.baseSets.$1 : 1,
           reps: spec.isTimed ? null : spec.baseRepsOrSec.$1,
           seconds: spec.isTimed ? spec.baseRepsOrSec.$1 : null,
+          restSeconds: phase == 'main' ? 45 : 15,
+          phase: phase,
         ),
       );
     });
@@ -1658,6 +1791,7 @@ class _CustomRoutineBuilderSheetState
 
   @override
   Widget build(BuildContext context) {
+    final autoTier = defaultPrepTierForLevel(widget.defaultLevel);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1688,7 +1822,133 @@ class _CustomRoutineBuilderSheetState
             hintText: tr('e.g. Evening Posture & Core'),
           ),
         ),
-        gap(16),
+        gap(14),
+        // Optional Warm-up & Cool-down (NHS / ACSM)
+        SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('Include warm-up (NHS / ACSM)'),
+              style: const TextStyle(fontSize: 13.5, color: Colors.white)),
+          subtitle: Text(
+            tr('Dynamic mobility to prepare joints & raise heart rate.'),
+            style: TextStyle(
+              fontSize: 11.5,
+              color: Pastel.mist.withValues(alpha: 0.72),
+            ),
+          ),
+          value: _includeWarmup,
+          onChanged: (v) {
+            setState(() {
+              _includeWarmup = v;
+              if (v && _warmupItems.isEmpty) {
+                _warmupItems = buildWarmupItems('custom', _effectiveTier);
+              }
+              if (!v && _catalogTarget == 'warmup') _catalogTarget = 'main';
+            });
+          },
+        ),
+        SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('Include cool-down (NHS / ACSM)'),
+              style: const TextStyle(fontSize: 13.5, color: Colors.white)),
+          subtitle: Text(
+            tr('Static stretches & calm breathing to lower heart rate safely.'),
+            style: TextStyle(
+              fontSize: 11.5,
+              color: Pastel.mist.withValues(alpha: 0.72),
+            ),
+          ),
+          value: _includeCooldown,
+          onChanged: (v) {
+            setState(() {
+              _includeCooldown = v;
+              if (v && _cooldownItems.isEmpty) {
+                _cooldownItems = buildCooldownItems('custom', _effectiveTier);
+              }
+              if (!v && _catalogTarget == 'cooldown') _catalogTarget = 'main';
+            });
+          },
+        ),
+        if (_includeWarmup || _includeCooldown) ...[
+          gap(6),
+          Text(
+            tr('Warm-up & cool-down duration'),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Pastel.mist.withValues(alpha: 0.8),
+            ),
+          ),
+          gap(6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              ChoiceChip(
+                label: Text(
+                  '${tr('Auto')} (${prepTierLabel(autoTier)})',
+                  style: const TextStyle(fontSize: 11.5),
+                ),
+                selected: _prepTier == null,
+                onSelected: (_) {
+                  setState(() {
+                    _prepTier = null;
+                    if (_includeWarmup) {
+                      _warmupItems =
+                          buildWarmupItems('custom', _effectiveTier);
+                    }
+                    if (_includeCooldown) {
+                      _cooldownItems =
+                          buildCooldownItems('custom', _effectiveTier);
+                    }
+                  });
+                },
+              ),
+              for (final tier in PrepTier.values)
+                ChoiceChip(
+                  label: Text(
+                    prepTierLabel(tier),
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                  selected: _prepTier == tier,
+                  onSelected: (_) {
+                    setState(() {
+                      _prepTier = tier;
+                      if (_includeWarmup) {
+                        _warmupItems = buildWarmupItems('custom', tier);
+                      }
+                      if (_includeCooldown) {
+                        _cooldownItems = buildCooldownItems('custom', tier);
+                      }
+                    });
+                  },
+                ),
+            ],
+          ),
+        ],
+        if (_includeWarmup) ...[
+          gap(14),
+          Text(
+            tr('Warm-up ({0})', [_warmupItems.length]),
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: Pastel.mint,
+            ),
+          ),
+          gap(8),
+          for (var i = 0; i < _warmupItems.length; i++) ...[
+            _BuilderItemTile(
+              item: _warmupItems[i],
+              onChanged: (updated) =>
+                  setState(() => _warmupItems[i] = updated),
+              onRemove: _warmupItems.length <= 1
+                  ? null
+                  : () => setState(() => _warmupItems.removeAt(i)),
+            ),
+            gap(8),
+          ],
+        ],
+        gap(14),
         Text(
           tr('Exercises ({0})', [_items.length]),
           style: const TextStyle(
@@ -1708,6 +1968,29 @@ class _CustomRoutineBuilderSheetState
           ),
           gap(8),
         ],
+        if (_includeCooldown) ...[
+          gap(14),
+          Text(
+            tr('Cool-down ({0})', [_cooldownItems.length]),
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: Pastel.sky,
+            ),
+          ),
+          gap(8),
+          for (var i = 0; i < _cooldownItems.length; i++) ...[
+            _BuilderItemTile(
+              item: _cooldownItems[i],
+              onChanged: (updated) =>
+                  setState(() => _cooldownItems[i] = updated),
+              onRemove: _cooldownItems.length <= 1
+                  ? null
+                  : () => setState(() => _cooldownItems.removeAt(i)),
+            ),
+            gap(8),
+          ],
+        ],
         gap(10),
         Text(
           tr('Add movement from official catalog'),
@@ -1717,6 +2000,36 @@ class _CustomRoutineBuilderSheetState
             color: C.lavender,
           ),
         ),
+        if (_includeWarmup || _includeCooldown) ...[
+          gap(6),
+          Wrap(
+            spacing: 6,
+            children: [
+              if (_includeWarmup)
+                ChoiceChip(
+                  label: Text(tr('Add to Warm-up'),
+                      style: const TextStyle(fontSize: 11.5)),
+                  selected: _catalogTarget == 'warmup',
+                  onSelected: (_) =>
+                      setState(() => _catalogTarget = 'warmup'),
+                ),
+              ChoiceChip(
+                label: Text(tr('Add to Main'),
+                    style: const TextStyle(fontSize: 11.5)),
+                selected: _catalogTarget == 'main',
+                onSelected: (_) => setState(() => _catalogTarget = 'main'),
+              ),
+              if (_includeCooldown)
+                ChoiceChip(
+                  label: Text(tr('Add to Cool-down'),
+                      style: const TextStyle(fontSize: 11.5)),
+                  selected: _catalogTarget == 'cooldown',
+                  onSelected: (_) =>
+                      setState(() => _catalogTarget = 'cooldown'),
+                ),
+            ],
+          ),
+        ],
         gap(8),
         Wrap(
           spacing: 8,

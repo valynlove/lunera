@@ -1,13 +1,14 @@
 import 'dart:convert';
-import 'dart:ui' as ui;
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../l10n.dart';
 import '../lock.dart';
@@ -17,8 +18,46 @@ import '../schedule.dart';
 import '../theme.dart';
 import 'responsive.dart';
 
+const _appChannel = MethodChannel('com.example.ritme/app_utils');
+
+/// Saves [m]'s photo to the device gallery (Android MediaStore) or hands off to share/download.
+/// Returns `true` if saved, `null` if handed to the share sheet, or `false` on failure.
+Future<bool?> _saveMomentPhoto(Moment m) async {
+  if (!m.hasPhoto) return false;
+  try {
+    final bytes = base64Decode(m.photoBase64!);
+    if (bytes.isEmpty) return false;
+    final isPng = bytes.length >= 2 && bytes[0] == 0x89 && bytes[1] == 0x50;
+    final mime = isPng ? 'image/png' : 'image/jpeg';
+    final ext = isPng ? 'png' : 'jpg';
+    final name = 'lunera_${m.id}.$ext';
+
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        final ok = await _appChannel.invokeMethod<bool>(
+          'saveImageToGallery',
+          {'bytes': bytes, 'name': name, 'mime': mime},
+        );
+        if (ok == true) return true;
+      } catch (_) {}
+    }
+
+    final file = XFile.fromData(bytes, mimeType: mime, name: name);
+    if (kIsWeb) {
+      await file.saveTo(name);
+      return true;
+    }
+    await Lock.instance.suppressLockDuring(
+      () => Share.shareXFiles([file], fileNameOverrides: [name]),
+    );
+    return null;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Halaman album visual kenangan dan tonggak transisi (Lunera Moments).
-/// Menyimpan foto kenangan dan catatan refleksi secara privat dan aman di perangkat lokal.
+/// Menyimpan foto kenangan dan catatan refleksi yang tersinkronisasi privat ke akun pengguna.
 class MomentsPage extends ConsumerStatefulWidget {
   const MomentsPage({super.key});
 
@@ -37,6 +76,21 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
       backgroundColor: Colors.transparent,
       builder: (_) => _MomentEditorSheet(existing: existing),
     );
+  }
+
+  Future<void> _savePhoto(Moment m) async {
+    HapticFeedback.selectionClick();
+    final res = await _saveMomentPhoto(m);
+    if (!mounted) return;
+    if (res == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('Photo saved to gallery.'))),
+      );
+    } else if (res == false) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr("Couldn't save the photo."))),
+      );
+    }
   }
 
   void _viewFullscreen(Moment m) {
@@ -109,12 +163,22 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
                       ),
                     ],
                     const SizedBox(height: 16),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => Navigator.pop(d),
-                        child: Text(tr('Close')),
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (m.hasPhoto) ...[
+                          TextButton.icon(
+                            icon: const Icon(LucideIcons.download, size: 16),
+                            label: Text(tr('Save to Gallery')),
+                            onPressed: () => _savePhoto(m),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        TextButton(
+                          onPressed: () => Navigator.pop(d),
+                          child: Text(tr('Close')),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -246,7 +310,7 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
                         ),
                         gap(6),
                         Text(
-                          tr('Capture transition milestones, affirming outfits, self-love reflections, or anniversary smiles. All photos remain 100% private on your device.'),
+                          tr('Capture transition milestones, affirming outfits, self-love reflections, or anniversary smiles. Moments sync privately to your account so they appear on all your signed-in devices.'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12,
@@ -277,6 +341,7 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
                           journeyStart: journeyStart,
                           onTap: () => _viewFullscreen(m),
                           onEdit: () => _openEditor(m),
+                          onSave: m.hasPhoto ? () => _savePhoto(m) : null,
                           onDelete: () => _confirmDelete(m),
                         ),
                     ],
@@ -296,6 +361,7 @@ class _MomentCard extends StatelessWidget {
     this.journeyStart,
     required this.onTap,
     required this.onEdit,
+    this.onSave,
     required this.onDelete,
   });
 
@@ -303,6 +369,7 @@ class _MomentCard extends StatelessWidget {
   final DateTime? journeyStart;
   final VoidCallback onTap;
   final VoidCallback onEdit;
+  final VoidCallback? onSave;
   final VoidCallback onDelete;
 
   @override
@@ -395,6 +462,7 @@ class _MomentCard extends StatelessWidget {
                             size: 16, color: C.iconDefault),
                         onSelected: (action) {
                           if (action == 'edit') onEdit();
+                          if (action == 'save') onSave?.call();
                           if (action == 'delete') onDelete();
                         },
                         itemBuilder: (context) => [
@@ -408,6 +476,17 @@ class _MomentCard extends StatelessWidget {
                               ],
                             ),
                           ),
+                          if (onSave != null)
+                            PopupMenuItem(
+                              value: 'save',
+                              child: Row(
+                                children: [
+                                  const Icon(LucideIcons.download, size: 16),
+                                  const SizedBox(width: 8),
+                                  Text(tr('Save to Gallery')),
+                                ],
+                              ),
+                            ),
                           PopupMenuItem(
                             value: 'delete',
                             child: Row(
@@ -499,25 +578,6 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
     super.dispose();
   }
 
-  Future<Uint8List> _downscaleImageIfNeeded(Uint8List rawBytes) async {
-    if (rawBytes.lengthInBytes <= 400 * 1024) return rawBytes;
-    try {
-      final codec = await ui.instantiateImageCodec(
-        rawBytes,
-        targetWidth: 1080,
-      );
-      final frame = await codec.getNextFrame();
-      final data = await frame.image.toByteData(format: ui.ImageByteFormat.png);
-      if (data != null) {
-        final processed = data.buffer.asUint8List();
-        if (processed.lengthInBytes < rawBytes.lengthInBytes) {
-          return processed;
-        }
-      }
-    } catch (_) {}
-    return rawBytes;
-  }
-
   Future<void> _pickPhoto() async {
     await Lock.instance.suppressLockDuring(() async {
       Uint8List? bytes;
@@ -536,14 +596,23 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
               label: 'images', extensions: ['jpg', 'png', 'jpeg', 'webp']);
           final f = await openFile(acceptedTypeGroups: const [group]);
           if (f != null) {
-            final raw = await f.readAsBytes();
-            bytes = await _downscaleImageIfNeeded(raw);
+            bytes = await f.readAsBytes();
           }
         } catch (_) {}
       }
-      if (bytes != null && mounted) {
-        setState(() => _photoBase64 = base64Encode(bytes!));
+      if (bytes == null) return;
+      final fitted = await fitMomentPhoto(bytes);
+      if (!mounted) return;
+      if (fitted == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+                tr('This photo is too large to sync. Try a smaller image.')),
+          ),
+        );
+        return;
       }
+      setState(() => _photoBase64 = fitted);
     });
   }
 
