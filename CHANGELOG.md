@@ -4,6 +4,29 @@ All notable changes to the **Lunera** personal health & therapy tracking applica
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.3] - 2026-11-30
+
+### Added
+- **Lunera Moments Cloud Sync (`lib/moments.dart`, `lib/repo.dart`):** Added real-time Cloud Firestore synchronization (`users/{uid}/moments/{id}`) for signed-in accounts, with automatic one-time migration of existing local moments so entries appear across devices while retaining offline-first support.
+- **Save Moment Photo to Gallery (`lib/ui/moments_page.dart`, `android/app/src/main/kotlin/com/example/ritme/MainActivity.kt`):** Added a manual **Save to Gallery** action in the fullscreen moment viewer and card menu (saving to `Pictures/Lunera` via Android `MediaStore`, with share/download fallback on other platforms).
+
+### Changed
+- **Moment Photo Compression & Cloud Backup Handling (`lib/moments.dart`, `lib/repo.dart`, `lib/ui/moments_page.dart`):** Automatically compresses oversized photos to JPEG within Firestore's document size budget (`kMaxMomentPhotoChars`), updated the empty-state privacy copy to reflect private account sync, and excluded live-synced Moments from single-document Cloud Backups (`saveBackup`) to stay within the 900 KB limit.
+
+## [2.3.2] - 2026-11-29
+
+### Added
+- **NHS & ACSM Warm-up & Cool-down Phases (`lib/workout_catalog.dart`, `lib/models.dart`, `lib/ui/sanctuary/workout_page.dart`, `lib/ui/sanctuary/workout_session_page.dart`):** Added structured dynamic warm-up and static cool-down phases to preset programs and optionally to Custom Routines (with editable warm-up/cool-down exercises), featuring `Light`, `Basic`, and `Advanced` duration tiers that automatically follow the main workout level (`Gentle`, `Steady`, `Active`) with manual override support.
+- **Movement Transition Rests (`lib/ui/sanctuary/workout_session_page.dart`):** Added automatic phase-calibrated rest countdowns between exercises with a *"Next up"* preview and *"Start next"* skip control.
+- **Unilateral & Alternating Side Support (`lib/workout_catalog.dart`, `lib/ui/sanctuary/workout_session_page.dart`):** Added `SideMode` (`bilateral`, `alternating`, `unilateral`) to `ExerciseSpec` so unilateral movements guide full sets on one side first (with a Right/Left swap option and a 15-second side-switch rest) before completing the opposite side and advancing.
+- **Workout Pose Silhouette & Biomechanical Fixes (`lib/ui/sanctuary/workout_pose_painter.dart`):** Upgraded `WorkoutPosePainter` from thin stick figures to proportional capsule silhouettes with head orientation indicators, exercise mat/chair/wall props, curved spine support (Cat-Cow, Child's Pose), directional motion arrows, and corrected joint trajectories across all 19 poses.
+- **Quick Workout Access (`lib/ui/home.dart`, `android/app/src/main/kotlin/com/example/ritme/MainActivity.kt`):** Added a floating **Workout** action button on the Home tab and Android launcher long-press app shortcuts (**Start Workout** and **Movement Coach**) routed via `lunera://workout/*`.
+
+## [2.3.1] - 2026-11-29
+
+### Fixed
+- **Lab Calibration Bounds Guard (`lib/sim.dart`, `test/sim_test.dart`):** Excluded non-positive and non-finite lab values from `calibration()` and clamped the resulting curve scaling factor to `[0.1, 10.0]` to prevent extreme or inverted curve scaling from invalid inputs.
+
 ## [2.3.0] - 2026-11-26
 
 ### Added

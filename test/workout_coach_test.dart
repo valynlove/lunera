@@ -134,14 +134,18 @@ void main() {
     });
 
     test('trough window pre-selects Light Mode and applyLightMode scales sets down', () {
-      final now = DateTime(2026, 11, 25, 22, 0);
+      final rawNow = DateTime.now();
+      final today = DateTime(rawNow.year, rawNow.month, rawNow.day);
+      final now = DateTime(today.year, today.month, today.day, 22, 0);
+      final start = today.subtract(const Duration(days: 13));
+      final priorAt = today.subtract(const Duration(days: 6)).add(const Duration(hours: 20));
       final injTherapy = Therapy(
         id: 't_ev',
         hormoneId: 'estradiol',
         name: 'Estradiol Valerate',
         dose: 4,
         doseUnit: 'mg',
-        start: DateTime(2026, 11, 12),
+        start: start,
         everyDays: 7,
         route: 'inj',
         times: const ['20:00'],
@@ -149,7 +153,7 @@ void main() {
       final priorLog = DoseLog(
         id: 'log_old',
         therapyId: 't_ev',
-        at: DateTime(2026, 11, 19, 20, 0),
+        at: priorAt,
       );
 
       final rec = evaluateCoachContext(
@@ -158,7 +162,7 @@ void main() {
         workoutLogs: const [],
         therapies: [injTherapy],
         doseLogs: [priorLog],
-        prefs: const Prefs(),
+        prefs: const Prefs(dayStart: 0),
       );
       expect(rec.kind, equals(CoachContextKind.troughGentle));
       expect(rec.suggestLightMode, isTrue);
@@ -426,6 +430,99 @@ void main() {
       await workoutWidgetBackgroundCallback(Uri.parse('lunera://workout/rest'));
       final afterResume = await WorkoutController.loadDirect();
       expect(afterResume.profile.skippedDateIso, isNull);
+    });
+
+    test('NHS/ACSM prep tiers auto-map from level and preserve backward compatibility', () {
+      expect(defaultPrepTierForLevel('gentle'), equals(PrepTier.light));
+      expect(defaultPrepTierForLevel('steady'), equals(PrepTier.basic));
+      expect(defaultPrepTierForLevel('active'), equals(PrepTier.advanced));
+      expect(defaultPrepTierForLevel('active', isLightMode: true), equals(PrepTier.light));
+
+      final presets = buildPresetRoutines('steady');
+      final fem = presets.firstWhere((r) => r.id == 'preset_feminizing');
+      expect(fem.includeWarmup, isTrue);
+      expect(fem.includeCooldown, isTrue);
+
+      final resolved = resolveRoutineWithPrep(fem, level: 'steady');
+      expect(resolved.items.first.phase, equals('warmup'));
+      expect(resolved.items.last.phase, equals('cooldown'));
+      expect(resolved.items.where((i) => i.phase == 'main').length, equals(fem.items.length));
+
+      // Backward compatibility for legacy custom routine JSON without prep fields
+      final legacy = WorkoutRoutine.from('custom_legacy', {
+        'title': 'Legacy',
+        'items': [
+          {'exerciseId': 'glute_bridge', 'sets': 2, 'reps': 10},
+        ],
+        'updatedAt': DateTime(2026, 1, 1).toIso8601String(),
+      });
+      expect(legacy.includeWarmup, isFalse);
+      expect(legacy.includeCooldown, isFalse);
+      expect(legacy.prepTier, isNull);
+    });
+
+    testWidgets('WorkoutSessionPage guides unilateral sides before next exercise transition',
+        (tester) async {
+      L10n.notifier.value = 'en';
+      final sp = await SharedPreferences.getInstance();
+      final routine = WorkoutRoutine(
+        id: 'test_unilateral',
+        title: 'Unilateral & Transition Test',
+        category: 'feminizing',
+        isCustom: false,
+        updatedAt: DateTime(2026, 1, 1),
+        items: const [
+          WorkoutExerciseItem(
+            exerciseId: 'side_lying_clamshell',
+            sets: 1,
+            reps: 10,
+            restSeconds: 30,
+          ),
+          WorkoutExerciseItem(
+            exerciseId: 'glute_bridge',
+            sets: 1,
+            reps: 10,
+            restSeconds: 30,
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(sp)],
+          child: MaterialApp(
+            theme: buildTheme(Brightness.dark),
+            home: WorkoutSessionPage(routine: routine),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Starts on Right side of Side-Lying Clamshell
+      expect(find.text('Side-Lying Clamshell'), findsOneWidget);
+      expect(find.text('Sets checklist · Right side'), findsOneWidget);
+
+      // Complete Side 1 -> switches to Left side with 15s side-switch rest, stays on Clamshell
+      await tester.tap(find.text('Complete set'));
+      await tester.pump();
+      expect(find.text('Side-Lying Clamshell'), findsOneWidget);
+      expect(find.text('Switch to Left side · 15s'), findsOneWidget);
+      expect(find.text('Ready now'), findsOneWidget);
+
+      // Skip side-switch rest -> Left side checklist is active; complete Left side -> triggers transition rest
+      await tester.tap(find.text('Ready now'));
+      await tester.pump();
+      expect(find.text('Sets checklist · Left side'), findsOneWidget);
+
+      await tester.tap(find.text('Complete set'));
+      await tester.pump();
+      expect(find.text('Next up: Glute Bridge'), findsOneWidget);
+      expect(find.text('Start next'), findsOneWidget);
+
+      // Tap Start next -> moves to Glute Bridge
+      await tester.tap(find.text('Start next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Glute Bridge'), findsOneWidget);
     });
   });
 }

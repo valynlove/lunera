@@ -30,9 +30,14 @@ class WorkoutSessionPage extends ConsumerStatefulWidget {
   ConsumerState<WorkoutSessionPage> createState() => _WorkoutSessionPageState();
 }
 
+enum _RestKind { betweenSets, sideSwitch, nextExercise }
+
 class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
   late final DateTime _startedAt;
   late final List<List<bool>> _completedSets;
+  late final List<List<bool>> _completedSetsSide2;
+  late final List<bool> _startWithRight;
+  late final List<int> _activeSide;
   late final List<bool> _easierVariant;
 
   int _index = 0;
@@ -44,6 +49,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
 
   Timer? _restTimer;
   int? _restSecondsLeft;
+  _RestKind? _restKind;
 
   Timer? _holdTimer;
   int? _holdSecondsLeft;
@@ -57,6 +63,14 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
       for (final item in widget.routine.items)
         List<bool>.filled(item.sets, false),
     ];
+    _completedSetsSide2 = [
+      for (final item in widget.routine.items)
+        exerciseById(item.exerciseId)?.sideMode == SideMode.unilateral
+            ? List<bool>.filled(item.sets, false)
+            : <bool>[],
+    ];
+    _startWithRight = List<bool>.filled(widget.routine.items.length, true);
+    _activeSide = List<int>.filled(widget.routine.items.length, 0);
     _easierVariant = [
       for (final item in widget.routine.items) item.useEasierVariant,
     ];
@@ -74,13 +88,52 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
 
   ExerciseSpec? get _currentSpec => exerciseById(_currentItem.exerciseId);
 
-  int get _totalCompletedSets => _completedSets.fold<int>(
+  SideMode get _currentSideMode =>
+      _currentSpec?.sideMode ?? SideMode.bilateral;
+
+  bool get _isUnilateral => _currentSideMode == SideMode.unilateral;
+
+  String _sideLabel(int exIdx, int sideIdx) {
+    final rightFirst = _startWithRight[exIdx];
+    final isRight = (sideIdx == 0) ? rightFirst : !rightFirst;
+    return isRight ? tr('Right side') : tr('Left side');
+  }
+
+  List<bool> get _activeSetsList =>
+      (_isUnilateral && _activeSide[_index] == 1)
+          ? _completedSetsSide2[_index]
+          : _completedSets[_index];
+
+  bool _isExerciseFullyDone(int exIdx) {
+    final s1 = _completedSets[exIdx].every((d) => d);
+    final s2 = _completedSetsSide2[exIdx].isEmpty ||
+        _completedSetsSide2[exIdx].every((d) => d);
+    return s1 && s2;
+  }
+
+  int get _totalCompletedSets =>
+      _completedSets.fold<int>(
+        0,
+        (sum, list) => sum + list.where((done) => done).length,
+      ) +
+      _completedSetsSide2.fold<int>(
         0,
         (sum, list) => sum + list.where((done) => done).length,
       );
 
   int get _totalPlannedSets =>
-      _completedSets.fold<int>(0, (sum, list) => sum + list.length);
+      _completedSets.fold<int>(0, (sum, list) => sum + list.length) +
+      _completedSetsSide2.fold<int>(0, (sum, list) => sum + list.length);
+
+  int _transitionRestSeconds(int fromIdx, int toIdx) {
+    final fromPhase = widget.routine.items[fromIdx].phase;
+    final toPhase = widget.routine.items[toIdx].phase;
+    if (fromPhase == 'warmup' && toPhase == 'warmup') return 15;
+    if (fromPhase == 'warmup' && toPhase == 'main') return 30;
+    if (fromPhase == 'main' && toPhase == 'cooldown') return 30;
+    if (fromPhase == 'cooldown' && toPhase == 'cooldown') return 15;
+    return widget.isLightMode ? 30 : widget.routine.items[fromIdx].restSeconds;
+  }
 
   void _resetHoldTimerForCurrent() {
     _holdTimer?.cancel();
@@ -89,9 +142,12 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
         widget.routine.items.isNotEmpty ? _currentItem.seconds : null;
   }
 
-  void _startRestTimer(int seconds) {
+  void _startRestTimer(int seconds, _RestKind kind) {
     _restTimer?.cancel();
-    setState(() => _restSecondsLeft = seconds);
+    setState(() {
+      _restSecondsLeft = seconds;
+      _restKind = kind;
+    });
     _restTimer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) {
         t.cancel();
@@ -101,17 +157,30 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
       if (next <= 0) {
         t.cancel();
         HapticFeedback.lightImpact();
-        setState(() => _restSecondsLeft = null);
+        _finishRestAction();
       } else {
         setState(() => _restSecondsLeft = next);
       }
     });
   }
 
+  void _finishRestAction() {
+    final kind = _restKind;
+    if (kind == _RestKind.nextExercise &&
+        _index < widget.routine.items.length - 1) {
+      _goToExercise(_index + 1);
+      return;
+    }
+    setState(() {
+      _restSecondsLeft = null;
+      _restKind = null;
+    });
+  }
+
   void _skipRest() {
     HapticFeedback.selectionClick();
     _restTimer?.cancel();
-    setState(() => _restSecondsLeft = null);
+    _finishRestAction();
   }
 
   void _addRestTime() {
@@ -155,26 +224,54 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
 
   void _toggleSet(int setIdx) {
     HapticFeedback.lightImpact();
-    final wasDone = _completedSets[_index][setIdx];
+    final activeList = _activeSetsList;
+    final wasDone = activeList[setIdx];
     setState(() {
-      _completedSets[_index][setIdx] = !wasDone;
+      activeList[setIdx] = !wasDone;
     });
     if (!wasDone) {
-      final allDoneForExercise = _completedSets[_index].every((d) => d);
-      if (!allDoneForExercise) {
-        _startRestTimer(_currentItem.restSeconds);
-      } else {
-        _restTimer?.cancel();
-        setState(() => _restSecondsLeft = null);
+      final activeSideDone = activeList.every((d) => d);
+      if (!activeSideDone) {
+        _startRestTimer(_currentItem.restSeconds, _RestKind.betweenSets);
+      } else if (_isUnilateral &&
+          _activeSide[_index] == 0 &&
+          !_completedSetsSide2[_index].every((d) => d)) {
+        setState(() {
+          _activeSide[_index] = 1;
+          _resetHoldTimerForCurrent();
+        });
+        _startRestTimer(15, _RestKind.sideSwitch);
+      } else if (_isExerciseFullyDone(_index)) {
+        if (_index < widget.routine.items.length - 1) {
+          _startRestTimer(
+            _transitionRestSeconds(_index, _index + 1),
+            _RestKind.nextExercise,
+          );
+        } else {
+          _restTimer?.cancel();
+          setState(() {
+            _restSecondsLeft = null;
+            _restKind = null;
+          });
+        }
       }
     }
   }
 
   void _completeNextIncompleteSet() {
-    final sets = _completedSets[_index];
+    final sets = _activeSetsList;
     final nextIdx = sets.indexWhere((done) => !done);
     if (nextIdx >= 0) {
       _toggleSet(nextIdx);
+      return;
+    }
+    if (_isUnilateral &&
+        _activeSide[_index] == 0 &&
+        !_completedSetsSide2[_index].every((d) => d)) {
+      setState(() {
+        _activeSide[_index] = 1;
+        _resetHoldTimerForCurrent();
+      });
       return;
     }
     _goNextOrFinish();
@@ -185,9 +282,29 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
     _restTimer?.cancel();
     setState(() {
       _restSecondsLeft = null;
+      _restKind = null;
       _index = nextIndex.clamp(0, widget.routine.items.length - 1);
       _resetHoldTimerForCurrent();
     });
+  }
+
+  void _skipCurrentPhase() {
+    final phase = _currentItem.phase;
+    final nextIdx = widget.routine.items
+        .indexWhere((item) => item.phase != phase, _index + 1);
+    if (nextIdx >= 0) {
+      _goToExercise(nextIdx);
+    } else {
+      _restTimer?.cancel();
+      _holdTimer?.cancel();
+      HapticFeedback.mediumImpact();
+      setState(() {
+        _restSecondsLeft = null;
+        _restKind = null;
+        _holdRunning = false;
+        _showEffortCheck = true;
+      });
+    }
   }
 
   void _goNextOrFinish() {
@@ -199,6 +316,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
       HapticFeedback.mediumImpact();
       setState(() {
         _restSecondsLeft = null;
+        _restKind = null;
         _holdRunning = false;
         _showEffortCheck = true;
       });
@@ -300,12 +418,19 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
     final title = item.customName?.trim().isNotEmpty == true
         ? item.customName!.trim()
         : (spec?.name ?? item.exerciseId);
-    final sets = _completedSets[_index];
-    final allExerciseDone = sets.every((d) => d);
+    final sets = _activeSetsList;
+    final allExerciseDone = _isExerciseFullyDone(_index);
     final isLast = _index == widget.routine.items.length - 1;
     final targetLabel = item.isTimed
         ? tr('{0} sec hold / pace', [item.seconds ?? 30])
         : tr('{0} reps', [item.reps ?? 10]);
+
+    final (phaseLabel, phaseColor) = switch (item.phase) {
+      'warmup' => (tr('Warm-up'), Pastel.mint),
+      'cooldown' => (tr('Cool-down'), Pastel.sky),
+      _ => (tr('Main Workout'), C.lavender),
+    };
+    final isPrepPhase = item.phase == 'warmup' || item.phase == 'cooldown';
 
     return Column(
       children: [
@@ -327,31 +452,73 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      tr('Exercise {0} of {1}',
-                          [_index + 1, widget.routine.items.length]),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: C.lavender,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: phaseColor.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: phaseColor.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Text(
+                            phaseLabel,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: phaseColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          tr('Exercise {0} of {1}',
+                              [_index + 1, widget.routine.items.length]),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: C.lavender,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(999),
                       child: LinearProgressIndicator(
                         value: (_index + 1) / widget.routine.items.length,
                         minHeight: 5,
                         backgroundColor: C.nebula,
-                        valueColor: const AlwaysStoppedAnimation(C.aurora),
+                        valueColor: AlwaysStoppedAnimation(
+                          isPrepPhase ? phaseColor : C.aurora,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+              if (isPrepPhase) ...[
+                const SizedBox(width: 6),
+                TextButton(
+                  onPressed: _skipCurrentPhase,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  child: Text(
+                    item.phase == 'warmup'
+                        ? tr('Skip warm-up')
+                        : tr('Skip cool-down'),
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                ),
+              ],
               if (widget.isLightMode) ...[
-                const SizedBox(width: 10),
+                const SizedBox(width: 6),
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -511,7 +678,9 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                         ),
                         gap(4),
                         Text(
-                          '${sets.length} ${tr('sets')} · $targetLabel',
+                          _isUnilateral
+                              ? '${sets.length} ${tr('sets')} / ${tr('side')} · $targetLabel'
+                              : '${sets.length} ${tr('sets')} · $targetLabel',
                           style: const TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
@@ -519,6 +688,25 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                             fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
+                        if (_currentSideMode == SideMode.alternating) ...[
+                          gap(6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: C.lavender.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              tr('Alternate L/R within each set'),
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: C.lavender,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -536,6 +724,60 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                     ),
                 ],
               ),
+
+              if (_isUnilateral) ...[
+                gap(10),
+                Row(
+                  children: [
+                    for (var side = 0; side < 2; side++) ...[
+                      Expanded(
+                        child: ChoiceChip(
+                          label: SizedBox(
+                            width: double.infinity,
+                            child: Text(
+                              _sideLabel(_index, side),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          avatar: Icon(
+                            (side == 0
+                                    ? _completedSets[_index].every((d) => d)
+                                    : _completedSetsSide2[_index]
+                                        .every((d) => d))
+                                ? LucideIcons.circleCheck
+                                : LucideIcons.circleDot,
+                            size: 15,
+                          ),
+                          selected: _activeSide[_index] == side,
+                          onSelected: (_) {
+                            HapticFeedback.selectionClick();
+                            setState(() {
+                              _activeSide[_index] = side;
+                              _resetHoldTimerForCurrent();
+                            });
+                          },
+                        ),
+                      ),
+                      if (side == 0) const SizedBox(width: 8),
+                    ],
+                    const SizedBox(width: 4),
+                    IconButton(
+                      tooltip: tr('Swap starting side'),
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          _startWithRight[_index] = !_startWithRight[_index];
+                        });
+                      },
+                      icon: const Icon(LucideIcons.arrowLeftRight, size: 18),
+                    ),
+                  ],
+                ),
+              ],
 
               if (_easierVariant[_index] && spec != null) ...[
                 gap(10),
@@ -573,6 +815,16 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
               if (_restSecondsLeft != null) ...[
                 gap(12),
                 Builder(builder: (context) {
+                  final nextItem = _index < widget.routine.items.length - 1
+                      ? widget.routine.items[_index + 1]
+                      : null;
+                  final nextSpec = nextItem != null
+                      ? exerciseById(nextItem.exerciseId)
+                      : null;
+                  final nextName = nextItem?.customName?.trim().isNotEmpty == true
+                      ? nextItem!.customName!.trim()
+                      : (nextSpec?.name ?? nextItem?.exerciseId ?? '');
+
                   final restCues = <(CoachMood, String)>[
                     (CoachMood.hydrate, tr('Sip water whenever you need.')),
                     (
@@ -584,8 +836,34 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                       tr('Next set is yours whenever you are ready.')
                     ),
                   ];
-                  final (restMood, restCueText) =
+                  final (restMood, defaultCueText) =
                       restCues[_restCueIndex % restCues.length];
+
+                  final (bannerTitle, bannerSubtitle, bannerMood, skipLabel) =
+                      switch (_restKind) {
+                    _RestKind.sideSwitch => (
+                        tr('Switch to {0} · {1}s', [
+                          _sideLabel(_index, _activeSide[_index]),
+                          _restSecondsLeft!,
+                        ]),
+                        tr('Get comfortable on the other side.'),
+                        CoachMood.ready,
+                        tr('Ready now'),
+                      ),
+                    _RestKind.nextExercise => (
+                        tr('Next movement in {0}s', [_restSecondsLeft!]),
+                        tr('Next up: {0}', [nextName]),
+                        CoachMood.cheer,
+                        tr('Start next'),
+                      ),
+                    _ => (
+                        tr('Catch your breath · {0}s', [_restSecondsLeft!]),
+                        defaultCueText,
+                        restMood,
+                        tr('Skip'),
+                      ),
+                  };
+
                   return AppCard(
                     highlight: true,
                     padding: const EdgeInsets.symmetric(
@@ -598,7 +876,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                             setState(() => _restCueIndex++);
                           },
                           child: CoachAvatar(
-                            mood: restMood,
+                            mood: bannerMood,
                             size: 72,
                             glowColor: Pastel.mint,
                           ),
@@ -609,8 +887,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                tr('Catch your breath · {0}s',
-                                    [_restSecondsLeft!]),
+                                bannerTitle,
                                 style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
@@ -619,7 +896,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                                 ),
                               ),
                               Text(
-                                restCueText,
+                                bannerSubtitle,
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Pastel.mist.withValues(alpha: 0.8),
@@ -634,7 +911,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                         ),
                         TextButton(
                           onPressed: _skipRest,
-                          child: Text(tr('Skip')),
+                          child: Text(skipLabel),
                         ),
                       ],
                     ),
@@ -688,7 +965,9 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      tr('Sets checklist'),
+                      _isUnilateral
+                          ? '${tr('Sets checklist')} · ${_sideLabel(_index, _activeSide[_index])}'
+                          : tr('Sets checklist'),
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,

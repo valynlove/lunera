@@ -161,6 +161,33 @@ void main() {
       expect(levelAt(intakes, t0.add(const Duration(hours: 12))), greaterThan(10.0));
       expect(levelAt(intakes, t0.add(const Duration(days: 31))), equals(0.0));
     });
+
+    test('calibration ignores non-positive/non-finite labs and clamps scale to [0.1, 10.0]', () {
+      final pk = pkOf('e2_valerate')!;
+      final t0 = DateTime(2026, 11, 1, 8, 0);
+      final t1 = t0.add(const Duration(hours: 24));
+      final intakes = [Intake(t0, 4.0, pk)];
+      final simAtT1 = levelAt(intakes, t1);
+      expect(simAtT1, greaterThan(1.0));
+
+      final invalidOnly = [
+        Lab(id: 'z', hormoneId: 'estradiol', at: t1, value: 0.0, unit: 'pg/mL'),
+        Lab(id: 'neg', hormoneId: 'estradiol', at: t1, value: -50.0, unit: 'pg/mL'),
+        Lab(id: 'nan', hormoneId: 'estradiol', at: t1, value: double.nan, unit: 'pg/mL'),
+      ];
+      expect(calibration(intakes, invalidOnly), equals((1.0, 0)));
+
+      final highOutlier = [
+        ...invalidOnly,
+        Lab(id: 'hi', hormoneId: 'estradiol', at: t1, value: simAtT1 * 50.0, unit: 'pg/mL'),
+      ];
+      expect(calibration(intakes, highOutlier), equals((10.0, 1)));
+
+      final lowOutlier = [
+        Lab(id: 'lo', hormoneId: 'estradiol', at: t1, value: simAtT1 * 0.01, unit: 'pg/mL'),
+      ];
+      expect(calibration(intakes, lowOutlier), equals((0.1, 1)));
+    });
   });
 }
 

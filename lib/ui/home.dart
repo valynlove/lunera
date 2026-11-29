@@ -441,27 +441,60 @@ class HomePage extends ConsumerWidget {
       );
     }
 
-    return ListView(
-      padding: context.pagePadding(top: 12, bottom: 32),
+    return Stack(
       children: [
-        AdaptivePageFrame(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              header,
-              const SizedBox(height: 16),
-              if (ths.isEmpty) ...[
-                if (overdue.isNotEmpty)
-                  OverdueAlertBanner(
-                    overdue: overdue,
-                    onReview: () =>
-                        showOverdueSheet(context, overdue, logs, supplies, prefs),
-                  ),
-                AlertsCard(supplies: supplies),
-                buildEmptyState(),
-              ] else
-                buildPopulatedContent(),
-            ],
+        ListView(
+          padding: context.pagePadding(top: 12, bottom: 92),
+          children: [
+            AdaptivePageFrame(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  header,
+                  const SizedBox(height: 16),
+                  if (ths.isEmpty) ...[
+                    if (overdue.isNotEmpty)
+                      OverdueAlertBanner(
+                        overdue: overdue,
+                        onReview: () => showOverdueSheet(
+                            context, overdue, logs, supplies, prefs),
+                      ),
+                    AlertsCard(supplies: supplies),
+                    buildEmptyState(),
+                  ] else
+                    buildPopulatedContent(),
+                ],
+              ),
+            ),
+          ],
+        ),
+        Positioned(
+          right: 16,
+          bottom: 16,
+          child: FloatingActionButton.extended(
+            heroTag: 'home_workout_fab',
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                    builder: (_) => const WorkoutCoachPage()),
+              );
+            },
+            backgroundColor: C.nebula,
+            foregroundColor: Colors.white,
+            elevation: 4,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(color: C.lavender.withValues(alpha: 0.42)),
+            ),
+            icon: const Icon(LucideIcons.dumbbell, size: 18, color: C.lavender),
+            label: Text(
+              tr('Workout'),
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ),
       ],

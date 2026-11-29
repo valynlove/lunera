@@ -157,18 +157,19 @@ List<FlSpot> simSpots(List<Intake> xs, DateTime t0, DateTime t1, {double scale =
   ];
 }
 
-/// Faktor skala (median lab / simulasi) dan jumlah hasil lab yang dipakai.
+/// Faktor skala (median lab / simulasi, dibatasi 0.1..10.0) dan jumlah hasil lab yang dipakai.
 (double, int) calibration(List<Intake> xs, List<Lab> labs) {
   final r = <double>[];
   for (final l in labs) {
-    if (l.cmp != null) continue;
+    if (l.cmp != null || !l.base.isFinite || l.base <= 0) continue;
     final s = levelAt(xs, l.at);
     if (s > 1) r.add(l.base / s);
   }
   if (r.isEmpty) return (1.0, 0);
   r.sort();
   final mid = r.length ~/ 2;
-  return (r.length.isOdd ? r[mid] : (r[mid - 1] + r[mid]) / 2, r.length);
+  final median = r.length.isOdd ? r[mid] : (r[mid - 1] + r[mid]) / 2;
+  return (median.clamp(0.1, 10.0).toDouble(), r.length);
 }
 
 /// Asupan perkiraan dari jadwal mendatang (dosis bawaan terapi), untuk pratinjau kurva.

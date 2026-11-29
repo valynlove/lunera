@@ -7,8 +7,9 @@ DateTime _d(dynamic t) {
   if (t is Timestamp) return t.toDate();
   if (t is DateTime) return t;
   if (t is String) return DateTime.parse(t);
-  if (t is Map && t.containsKey(r'$ts'))
+  if (t is Map && t.containsKey(r'$ts')) {
     return DateTime.parse(t[r'$ts'] as String);
+  }
   return (t as Timestamp).toDate();
 }
 
@@ -58,8 +59,9 @@ const presets = <HormonePreset>[
       'prolactin', 'Prolactin', {'ng/mL': 1, 'mIU/L': 1 / 21.2, 'µg/L': 1}),
 ];
 HormonePreset presetOf(String id) {
-  if (id == 'blocker')
+  if (id == 'blocker') {
     return const HormonePreset('blocker', 'Anti-androgen (Blocker)', {'mg': 1});
+  }
   return presets.firstWhere((p) => p.id == id, orElse: () => presets.first);
 }
 
@@ -1280,8 +1282,9 @@ class BodyMeasurement {
 
   /// Teks ringkas ukuran sepatu untuk ditampilkan di kartu pakaian
   String? get displayShoeSize {
-    if (shoeSize != null && shoeSize!.trim().isNotEmpty)
+    if (shoeSize != null && shoeSize!.trim().isNotEmpty) {
       return shoeSize!.trim();
+    }
     final res = shoeSizeResult;
     if (res == null) return null;
     return 'EU ${res.eu} (US W ${res.usWomen})';
@@ -1547,6 +1550,7 @@ class WorkoutExerciseItem {
     this.seconds,
     this.restSeconds = 45,
     this.useEasierVariant = false,
+    this.phase = 'main',
   });
 
   final String exerciseId;
@@ -1556,6 +1560,7 @@ class WorkoutExerciseItem {
   final int? seconds;
   final int restSeconds;
   final bool useEasierVariant;
+  final String phase; // warmup | main | cooldown
 
   bool get isTimed => seconds != null && seconds! > 0;
 
@@ -1569,6 +1574,7 @@ class WorkoutExerciseItem {
     bool clearSeconds = false,
     int? restSeconds,
     bool? useEasierVariant,
+    String? phase,
   }) =>
       WorkoutExerciseItem(
         exerciseId: exerciseId ?? this.exerciseId,
@@ -1578,6 +1584,7 @@ class WorkoutExerciseItem {
         seconds: clearSeconds ? null : (seconds ?? this.seconds),
         restSeconds: (restSeconds ?? this.restSeconds).clamp(10, 180),
         useEasierVariant: useEasierVariant ?? this.useEasierVariant,
+        phase: phase ?? this.phase,
       );
 
   Map<String, dynamic> toMap() => {
@@ -1589,12 +1596,16 @@ class WorkoutExerciseItem {
         if (seconds != null) 'seconds': seconds,
         'restSeconds': restSeconds,
         if (useEasierVariant) 'useEasierVariant': useEasierVariant,
+        if (phase != 'main') 'phase': phase,
       };
 
   factory WorkoutExerciseItem.fromMap(Map<String, dynamic> m) {
     final sets = ((m['sets'] as num?)?.toInt() ?? 2).clamp(1, 8);
     final reps = (m['reps'] as num?)?.toInt();
     final seconds = (m['seconds'] as num?)?.toInt();
+    final rawPhase = m['phase'] as String?;
+    final phase =
+        rawPhase == 'warmup' || rawPhase == 'cooldown' ? rawPhase! : 'main';
     return WorkoutExerciseItem(
       exerciseId: m['exerciseId'] as String? ?? 'glute_bridge',
       customName: m['customName'] as String?,
@@ -1603,6 +1614,7 @@ class WorkoutExerciseItem {
       seconds: seconds != null && seconds > 0 ? seconds.clamp(5, 600) : null,
       restSeconds: ((m['restSeconds'] as num?)?.toInt() ?? 45).clamp(10, 180),
       useEasierVariant: m['useEasierVariant'] == true,
+      phase: phase,
     );
   }
 }
@@ -1616,6 +1628,11 @@ class WorkoutRoutine {
     this.isCustom = true,
     this.estimatedMinutes = 15,
     this.items = const [],
+    this.includeWarmup = false,
+    this.includeCooldown = false,
+    this.prepTier,
+    this.warmupItems = const [],
+    this.cooldownItems = const [],
     required this.updatedAt,
   });
 
@@ -1626,6 +1643,11 @@ class WorkoutRoutine {
   final bool isCustom;
   final int estimatedMinutes;
   final List<WorkoutExerciseItem> items;
+  final bool includeWarmup;
+  final bool includeCooldown;
+  final String? prepTier; // null (auto) | light | basic | advanced
+  final List<WorkoutExerciseItem> warmupItems;
+  final List<WorkoutExerciseItem> cooldownItems;
   final DateTime updatedAt;
 
   WorkoutRoutine copyWith({
@@ -1635,6 +1657,12 @@ class WorkoutRoutine {
     bool? isCustom,
     int? estimatedMinutes,
     List<WorkoutExerciseItem>? items,
+    bool? includeWarmup,
+    bool? includeCooldown,
+    String? prepTier,
+    bool clearPrepTier = false,
+    List<WorkoutExerciseItem>? warmupItems,
+    List<WorkoutExerciseItem>? cooldownItems,
     DateTime? updatedAt,
   }) =>
       WorkoutRoutine(
@@ -1644,6 +1672,11 @@ class WorkoutRoutine {
         isCustom: isCustom ?? this.isCustom,
         estimatedMinutes: estimatedMinutes ?? this.estimatedMinutes,
         items: items ?? this.items,
+        includeWarmup: includeWarmup ?? this.includeWarmup,
+        includeCooldown: includeCooldown ?? this.includeCooldown,
+        prepTier: clearPrepTier ? null : (prepTier ?? this.prepTier),
+        warmupItems: warmupItems ?? this.warmupItems,
+        cooldownItems: cooldownItems ?? this.cooldownItems,
         updatedAt: updatedAt ?? this.updatedAt,
       );
 
@@ -1654,28 +1687,47 @@ class WorkoutRoutine {
         'isCustom': isCustom,
         'estimatedMinutes': estimatedMinutes,
         'items': [for (final item in items) item.toMap()],
+        if (includeWarmup) 'includeWarmup': true,
+        if (includeCooldown) 'includeCooldown': true,
+        if (prepTier != null) 'prepTier': prepTier,
+        if (warmupItems.isNotEmpty)
+          'warmupItems': [for (final item in warmupItems) item.toMap()],
+        if (cooldownItems.isNotEmpty)
+          'cooldownItems': [for (final item in cooldownItems) item.toMap()],
         'updatedAt': updatedAt.toIso8601String(),
       };
 
-  factory WorkoutRoutine.from(String id, Map<String, dynamic> m) =>
-      WorkoutRoutine(
-        id: (m['id'] is String && (m['id'] as String).trim().isNotEmpty)
-            ? m['id'] as String
-            : id,
-        title: m['title'] as String? ?? 'Custom Routine',
-        category: m['category'] as String? ?? 'custom',
-        isCustom: m['isCustom'] != false,
-        estimatedMinutes:
-            ((m['estimatedMinutes'] as num?)?.toInt() ?? 15).clamp(3, 120),
-        items: m['items'] is List
-            ? [
-                for (final x in m['items'] as List)
-                  if (x is Map)
-                    WorkoutExerciseItem.fromMap(x.cast<String, dynamic>()),
-              ]
-            : const [],
-        updatedAt: _optDate(m['updatedAt']) ?? DateTime.now(),
-      );
+  factory WorkoutRoutine.from(String id, Map<String, dynamic> m) {
+    final rawPrep = m['prepTier'] as String?;
+    final prepTier =
+        rawPrep == 'light' || rawPrep == 'basic' || rawPrep == 'advanced'
+            ? rawPrep
+            : null;
+    List<WorkoutExerciseItem> parseItems(dynamic raw) => raw is List
+        ? [
+            for (final x in raw)
+              if (x is Map)
+                WorkoutExerciseItem.fromMap(x.cast<String, dynamic>()),
+          ]
+        : const [];
+    return WorkoutRoutine(
+      id: (m['id'] is String && (m['id'] as String).trim().isNotEmpty)
+          ? m['id'] as String
+          : id,
+      title: m['title'] as String? ?? 'Custom Routine',
+      category: m['category'] as String? ?? 'custom',
+      isCustom: m['isCustom'] != false,
+      estimatedMinutes:
+          ((m['estimatedMinutes'] as num?)?.toInt() ?? 15).clamp(3, 120),
+      items: parseItems(m['items']),
+      includeWarmup: m['includeWarmup'] == true,
+      includeCooldown: m['includeCooldown'] == true,
+      prepTier: prepTier,
+      warmupItems: parseItems(m['warmupItems']),
+      cooldownItems: parseItems(m['cooldownItems']),
+      updatedAt: _optDate(m['updatedAt']) ?? DateTime.now(),
+    );
+  }
 }
 
 /// Completed workout session entry for guilt-free progress & pacing calibration.

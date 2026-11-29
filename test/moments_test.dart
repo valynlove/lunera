@@ -1,6 +1,11 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,6 +47,77 @@ void main() {
     test('categoryOfMoment fallback defaults to first category', () {
       final cat = categoryOfMoment('unknown_category');
       expect(cat.id, 'milestone');
+    });
+  });
+
+  group('Moments Cloud Sync & Compression Tests', () {
+    test('fitMomentPhoto preserves small bytes as base64', () async {
+      final small = Uint8List.fromList([1, 2, 3]);
+      final result = await fitMomentPhoto(small);
+      expect(result, base64Encode(small));
+    });
+
+    test('fitMomentPhoto compresses large noisy PNG to JPEG under limit',
+        () async {
+      final rng = math.Random(42);
+      final large = img.Image(width: 2500, height: 2500);
+      for (final p in large) {
+        p
+          ..r = rng.nextInt(256)
+          ..g = rng.nextInt(256)
+          ..b = rng.nextInt(256)
+          ..a = 255;
+      }
+      final pngBytes = Uint8List.fromList(img.encodePng(large));
+      expect(pngBytes.length, greaterThan(700000));
+
+      final fitted = await fitMomentPhoto(pngBytes);
+      expect(fitted, isNotNull);
+      expect(fitted!.length, lessThanOrEqualTo(kMaxMomentPhotoChars));
+
+      final decoded = base64Decode(fitted);
+      expect(decoded.length, greaterThanOrEqualTo(2));
+      expect(decoded[0], 0xFF);
+      expect(decoded[1], 0xD8);
+    });
+
+    test('fitMomentPhoto returns null for undecodable oversized bytes',
+        () async {
+      final invalid = Uint8List(800000);
+      final fitted = await fitMomentPhoto(invalid);
+      expect(fitted, isNull);
+    });
+
+    test('mergeForFirstSync prefers remote items and keeps local-only items',
+        () {
+      final t1 = DateTime(2026, 11, 1);
+      final t2 = DateTime(2026, 11, 2);
+      final remote = [
+        Moment(id: 'a', at: t1, title: 'R'),
+      ];
+      final local = [
+        Moment(id: 'a', at: t1, title: 'L'),
+        Moment(id: 'b', at: t2, title: 'Local Only'),
+      ];
+
+      final merged = MomentsController.mergeForFirstSync(remote, local);
+      expect(merged.length, 2);
+      final a = merged.firstWhere((m) => m.id == 'a');
+      expect(a.title, 'R');
+      expect(merged.first.id, 'b');
+    });
+
+    test('fitMomentForCloud clears photo when oversized base64 is invalid',
+        () async {
+      final badB64 = base64Encode(Uint8List(800000));
+      final m = Moment(
+        id: 'bad_photo',
+        at: DateTime(2026, 11, 1),
+        title: 'Bad Photo',
+        photoBase64: badB64,
+      );
+      final fitted = await fitMomentForCloud(m);
+      expect(fitted.hasPhoto, isFalse);
     });
   });
 

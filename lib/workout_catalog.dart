@@ -1,6 +1,30 @@
 import 'l10n.dart';
 import 'models.dart';
 
+/// How left/right sides are trained for a movement.
+enum SideMode {
+  /// Both sides work simultaneously (e.g. squats, glute bridges, planks).
+  bilateral,
+
+  /// Both sides alternate within a single set (e.g. dead bug, bird dog).
+  alternating,
+
+  /// Full sets are completed on one side before switching to the other side.
+  unilateral,
+}
+
+/// Duration tier for NHS/ACSM-guided warm-up and cool-down phases.
+enum PrepTier {
+  /// ~2–3 min: 2 concise movements, 1 set each.
+  light,
+
+  /// ~5 min: standard NHS/ACSM baseline (2–3 movements).
+  basic,
+
+  /// ~8–10 min: full ACSM warm-up/cool-down (3–4 movements).
+  advanced,
+}
+
 /// 2-pose diagram identifiers rendered by [WorkoutPosePainter].
 enum PoseKind {
   gluteBridge,
@@ -43,6 +67,7 @@ class ExerciseSpec {
     required this.breathCueId,
     required this.easierVariantEn,
     required this.easierVariantId,
+    this.sideMode = SideMode.bilateral,
     this.sourceRef = 'WHO / NHS / ACE',
   });
 
@@ -62,6 +87,7 @@ class ExerciseSpec {
   final String breathCueId;
   final String easierVariantEn;
   final String easierVariantId;
+  final SideMode sideMode;
   final String sourceRef;
 
   String get name => L10n.code == 'id' ? nameId : nameEn;
@@ -139,6 +165,7 @@ const List<ExerciseSpec> workoutExercises = [
     breathCueId: 'Tarik napas saat turun; buang napas halus saat mendorong naik.',
     easierVariantEn: 'Use a shallow quarter-range dip while holding a sturdy chair.',
     easierVariantId: 'Turun seperempat kedalaman saja sambil berpegangan pada kursi yang kokoh.',
+    sideMode: SideMode.unilateral,
     sourceRef: 'ACE Exercise Library',
   ),
   ExerciseSpec(
@@ -166,6 +193,7 @@ const List<ExerciseSpec> workoutExercises = [
     breathCueId: 'Buang napas saat membuka lutut atas; tarik napas saat menutup.',
     easierVariantEn: 'Reduce the opening height and rest your head comfortably on your arm.',
     easierVariantId: 'Kurangi tinggi bukaan lutut dan sandarkan kepala dengan nyaman di lengan.',
+    sideMode: SideMode.unilateral,
     sourceRef: 'ACE Exercise Library',
   ),
   ExerciseSpec(
@@ -193,6 +221,7 @@ const List<ExerciseSpec> workoutExercises = [
     breathCueId: 'Buang napas lembut saat mengangkat; tarik napas saat kembali.',
     easierVariantEn: 'Perform standing while holding a wall and lifting the leg slightly out.',
     easierVariantId: 'Lakukan sambil berdiri berpegangan dinding dan angkat kaki ke samping sedikit.',
+    sideMode: SideMode.unilateral,
     sourceRef: 'ACE Exercise Library',
   ),
   ExerciseSpec(
@@ -220,6 +249,7 @@ const List<ExerciseSpec> workoutExercises = [
     breathCueId: 'Buang napas saat meluruskan kaki dan tangan; tarik napas saat kembali.',
     easierVariantEn: 'Keep arms steady at your sides and alternate gentle heel taps to the floor.',
     easierVariantId: 'Biarkan lengan di samping badan dan sentuhkan tumit bergantian ringan ke lantai.',
+    sideMode: SideMode.alternating,
     sourceRef: 'ACE Exercise Library',
   ),
   ExerciseSpec(
@@ -247,6 +277,7 @@ const List<ExerciseSpec> workoutExercises = [
     breathCueId: 'Buang napas saat menjulurkan tangan dan kaki; tarik napas saat kembali.',
     easierVariantEn: 'Slide just one foot back along the floor without lifting both limbs together.',
     easierVariantId: 'Geser satu kaki ke belakang menyentuh lantai tanpa mengangkat tangan bersamaan.',
+    sideMode: SideMode.alternating,
     sourceRef: 'ACE Exercise Library / NHS',
   ),
 
@@ -440,6 +471,7 @@ const List<ExerciseSpec> workoutExercises = [
     breathCueId: 'Jaga ritme napas stabil—usahakan tetap bisa berbicara dengan nyaman.',
     easierVariantEn: 'March at a slower walking cadence with lower knee lifts.',
     easierVariantId: 'Jalan di tempat dengan tempo lebih santai dan angkatan lutut rendah.',
+    sideMode: SideMode.alternating,
     sourceRef: 'WHO Physical Activity Guidelines / NHS',
   ),
   ExerciseSpec(
@@ -550,6 +582,7 @@ const List<ExerciseSpec> workoutExercises = [
     breathCueId: 'Rilekskan bahu dan hembuskan napas perlahan selama peregangan.',
     easierVariantEn: 'Keep both feet standing in a shallow step and hold a chair.',
     easierVariantId: 'Lakukan sambil berdiri dengan langkah pendek berpegangan kursi.',
+    sideMode: SideMode.unilateral,
     sourceRef: 'ACE Exercise Library / NHS',
   ),
   ExerciseSpec(
@@ -577,6 +610,7 @@ const List<ExerciseSpec> workoutExercises = [
     breathCueId: 'Buang napas saat dada terbuka; tarik napas saat lengan kembali.',
     easierVariantEn: 'Rest your opened hand on a pillow instead of reaching all the way to the floor.',
     easierVariantId: 'Letakkan tangan yang terbuka di atas bantal tanpa memaksa menyentuh lantai.',
+    sideMode: SideMode.unilateral,
     sourceRef: 'ACE Exercise Library',
   ),
   ExerciseSpec(
@@ -684,6 +718,8 @@ List<WorkoutRoutine> buildPresetRoutines(
       category: 'feminizing',
       isCustom: false,
       estimatedMinutes: estMin,
+      includeWarmup: true,
+      includeCooldown: true,
       updatedAt: now,
       items: itemsFor([
         'glute_bridge',
@@ -699,6 +735,8 @@ List<WorkoutRoutine> buildPresetRoutines(
       category: 'masculinizing',
       isCustom: false,
       estimatedMinutes: estMin,
+      includeWarmup: true,
+      includeCooldown: true,
       updatedAt: now,
       items: itemsFor([
         'push_up',
@@ -714,6 +752,8 @@ List<WorkoutRoutine> buildPresetRoutines(
       category: 'bone_heart',
       isCustom: false,
       estimatedMinutes: estMin - 2,
+      includeWarmup: true,
+      includeCooldown: true,
       updatedAt: now,
       items: itemsFor([
         'brisk_step_march',
@@ -759,5 +799,177 @@ WorkoutRoutine buildEaseBackInRoutine(String focus) {
         if (exerciseById(id) case final spec?)
           _itemFromSpec(spec, 'gentle', restSeconds: 30).copyWith(sets: 2),
     ],
+  );
+}
+
+/// Maps main workout pace level (and Light Mode) to the default NHS/ACSM prep tier.
+PrepTier defaultPrepTierForLevel(String level, {bool isLightMode = false}) {
+  if (isLightMode) return PrepTier.light;
+  return switch (level) {
+    'active' => PrepTier.advanced,
+    'steady' => PrepTier.basic,
+    _ => PrepTier.light,
+  };
+}
+
+PrepTier? prepTierFromKey(String? key) => switch (key) {
+      'light' => PrepTier.light,
+      'basic' => PrepTier.basic,
+      'advanced' => PrepTier.advanced,
+      _ => null,
+    };
+
+String prepTierKey(PrepTier tier) => switch (tier) {
+      PrepTier.light => 'light',
+      PrepTier.basic => 'basic',
+      PrepTier.advanced => 'advanced',
+    };
+
+String prepTierLabel(PrepTier tier) => switch (tier) {
+      PrepTier.light => tr('Light (~2–3 min)'),
+      PrepTier.basic => tr('Basic (~5 min)'),
+      PrepTier.advanced => tr('Advanced (~8–10 min)'),
+    };
+
+int prepTierMinutes(PrepTier tier) => switch (tier) {
+      PrepTier.light => 2,
+      PrepTier.basic => 5,
+      PrepTier.advanced => 8,
+    };
+
+/// Builds NHS/ACSM-aligned dynamic warm-up movements (light aerobic + joint mobility).
+List<WorkoutExerciseItem> buildWarmupItems(String category, PrepTier tier) {
+  final ids = switch ((category, tier)) {
+    (_, PrepTier.light) => ['brisk_step_march', 'cat_cow'],
+    ('masculinizing', PrepTier.basic) => [
+        'brisk_step_march',
+        'cat_cow',
+        'open_book_twist',
+      ],
+    (_, PrepTier.basic) => ['brisk_step_march', 'cat_cow', 'glute_bridge'],
+    ('masculinizing', PrepTier.advanced) => [
+        'brisk_step_march',
+        'cat_cow',
+        'open_book_twist',
+        'wall_push_up',
+      ],
+    (_, PrepTier.advanced) => [
+        'brisk_step_march',
+        'cat_cow',
+        'glute_bridge',
+        'chair_bodyweight_squat',
+      ],
+  };
+
+  final sets = tier == PrepTier.advanced ? 2 : 1;
+  final timedSec = switch (tier) {
+    PrepTier.light => 25,
+    PrepTier.basic => 35,
+    PrepTier.advanced => 40,
+  };
+  final reps = switch (tier) {
+    PrepTier.light => 8,
+    PrepTier.basic => 10,
+    PrepTier.advanced => 12,
+  };
+
+  return [
+    for (final id in ids)
+      if (exerciseById(id) case final spec?)
+        WorkoutExerciseItem(
+          exerciseId: spec.id,
+          sets: sets,
+          reps: spec.isTimed ? null : reps,
+          seconds: spec.isTimed ? timedSec : null,
+          restSeconds: 15,
+          phase: 'warmup',
+        ),
+  ];
+}
+
+/// Builds NHS/ACSM-aligned cool-down movements (deceleration + 10–30s static stretches + breath).
+List<WorkoutExerciseItem> buildCooldownItems(String category, PrepTier tier) {
+  final ids = switch ((category, tier)) {
+    (_, PrepTier.light) => ['kneeling_hip_stretch', 'childs_pose_breath'],
+    ('masculinizing', PrepTier.basic) => [
+        'open_book_twist',
+        'cat_cow',
+        'childs_pose_breath',
+      ],
+    (_, PrepTier.basic) => [
+        'kneeling_hip_stretch',
+        'open_book_twist',
+        'childs_pose_breath',
+      ],
+    (_, PrepTier.advanced) => [
+        'cat_cow',
+        'kneeling_hip_stretch',
+        'open_book_twist',
+        'childs_pose_breath',
+      ],
+  };
+
+  final sets = tier == PrepTier.advanced ? 2 : 1;
+  final holdSec = switch (tier) {
+    PrepTier.light => 20,
+    PrepTier.basic => 30,
+    PrepTier.advanced => 30,
+  };
+
+  return [
+    for (final id in ids)
+      if (exerciseById(id) case final spec?)
+        WorkoutExerciseItem(
+          exerciseId: spec.id,
+          sets: sets,
+          reps: spec.isTimed ? null : 8,
+          seconds: spec.isTimed ? holdSec : null,
+          restSeconds: 15,
+          phase: 'cooldown',
+        ),
+  ];
+}
+
+/// Resolves a [WorkoutRoutine] into a flat, session-ready routine with
+/// optional NHS/ACSM warm-up & cool-down phases attached.
+WorkoutRoutine resolveRoutineWithPrep(
+  WorkoutRoutine routine, {
+  required String level,
+  bool isLightMode = false,
+  PrepTier? overrideTier,
+}) {
+  final tier = overrideTier ??
+      prepTierFromKey(routine.prepTier) ??
+      defaultPrepTierForLevel(level, isLightMode: isLightMode);
+
+  final alreadyExpanded = routine.items
+      .any((i) => i.phase == 'warmup' || i.phase == 'cooldown');
+  if (alreadyExpanded) return routine;
+
+  final mainItems = [
+    for (final item in routine.items) item.copyWith(phase: 'main'),
+  ];
+
+  final warmup = routine.includeWarmup
+      ? (routine.warmupItems.isNotEmpty
+          ? [for (final w in routine.warmupItems) w.copyWith(phase: 'warmup')]
+          : buildWarmupItems(routine.category, tier))
+      : const <WorkoutExerciseItem>[];
+
+  final cooldown = routine.includeCooldown
+      ? (routine.cooldownItems.isNotEmpty
+          ? [
+              for (final c in routine.cooldownItems)
+                c.copyWith(phase: 'cooldown'),
+            ]
+          : buildCooldownItems(routine.category, tier))
+      : const <WorkoutExerciseItem>[];
+
+  final extraMin = (warmup.isNotEmpty ? prepTierMinutes(tier) : 0) +
+      (cooldown.isNotEmpty ? prepTierMinutes(tier) : 0);
+
+  return routine.copyWith(
+    estimatedMinutes: (routine.estimatedMinutes + extraMin).clamp(3, 120),
+    items: [...warmup, ...mainItems, ...cooldown],
   );
 }
