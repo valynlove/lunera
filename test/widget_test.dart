@@ -57,12 +57,12 @@ void main() {
   });
   group('Lunera App Metadata & Smoke Tests', () {
     test('UpdateCheckerService version check configuration', () {
-      expect(UpdateCheckerService.currentVersion, equals('3.0.1'));
+      expect(UpdateCheckerService.currentVersion, equals('3.0.2'));
     });
 
     test('AppChangelog releases metadata is populated and ordered', () {
       expect(AppChangelog.releases, isNotEmpty);
-      expect(AppChangelog.releases.first.version, equals('3.0.1'));
+      expect(AppChangelog.releases.first.version, equals('3.0.2'));
       expect(AppChangelog.releases.first.isCurrent, isTrue);
       expect(AppChangelog.releases.first.changes, isNotEmpty);
     });
@@ -337,7 +337,7 @@ void main() {
     });
 
     testWidgets(
-        'SettingsPage renders settings sections and preferences cleanly',
+        'SettingsPage renders minimalist grouped settings and bottom sheets cleanly',
         (tester) async {
       L10n.notifier.value = 'en';
       tester.view.physicalSize = const Size(1080, 2400);
@@ -357,19 +357,16 @@ void main() {
         ),
       );
       expect(find.byType(SettingsPage), findsOneWidget);
-      expect(find.text(tr('Therapy & Clinical')), findsOneWidget);
-      expect(find.text(tr('Reminders & Privacy')), findsOneWidget);
-      expect(find.text(tr('Security & Privacy')), findsOneWidget);
-      expect(find.text(tr('Preferences')), findsOneWidget);
-      expect(find.text(tr('Appearance')), findsNothing);
+      expect(find.text(tr('Therapy & Reminders')), findsOneWidget);
+      expect(find.text(tr('Privacy & Data')), findsOneWidget);
+      expect(find.text(tr('App & Widgets')), findsOneWidget);
+      expect(find.text(tr('About')), findsOneWidget);
       expect(find.text(tr('Language')), findsOneWidget);
 
-      // Verify PillTabs segmentation
-      expect(find.text(tr('Clinical')), findsOneWidget);
-      await tester.tap(find.text(tr('Clinical')));
+      // Tap Units & Schedule row to verify progressive-disclosure sheet opens
+      await tester.tap(find.text(tr('Units & Schedule')));
       await tester.pumpAndSettle();
-      expect(find.text(tr('Therapy & Clinical')), findsOneWidget);
-      expect(find.text(tr('Preferences')), findsNothing);
+      expect(find.text(tr('Hormone Level Units')), findsOneWidget);
     });
 
     testWidgets(
@@ -1623,7 +1620,8 @@ void main() {
                   children: [
                     const CalmReveal(
                       delayMs: 40,
-                      child: AppCard(solid: true, child: Text('Solid Form Card')),
+                      child:
+                          AppCard(solid: true, child: Text('Solid Form Card')),
                     ),
                     AppCard(
                       highlight: true,

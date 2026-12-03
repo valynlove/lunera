@@ -107,33 +107,70 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
     final moodBar =
         drawMood ? (sim.isNotEmpty ? 1 : 0) + (dots.isNotEmpty ? 1 : 0) : -1;
 
+    final hColor = hormoneColor(widget.hormoneId);
+    final tokens = context.lunera;
     final chart = LineChart(LineChartData(
       minX: 0,
       maxX: total,
       minY: 0,
       maxY: top,
       gridData: FlGridData(
-          drawVerticalLine: false,
-          getDrawingHorizontalLine: (_) =>
-              FlLine(color: fg.withValues(alpha: .08), strokeWidth: 1)),
+        drawVerticalLine: false,
+        getDrawingHorizontalLine: (_) => FlLine(
+          color: fg.withValues(alpha: .08),
+          strokeWidth: 1,
+          dashArray: [3, 5],
+        ),
+      ),
       borderData: FlBorderData(show: false),
       titlesData: FlTitlesData(
         topTitles: const AxisTitles(),
         rightTitles: const AxisTitles(),
-        leftTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: true, reservedSize: 40)),
+        leftTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: true,
+            reservedSize: 38,
+            getTitlesWidget: (v, m) {
+              if (v == m.max || v == m.min && v != 0) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Text(
+                  v >= 100 ? v.round().toString() : fmt(v),
+                  style: tabular(TextStyle(
+                    fontSize: 10.5,
+                    color: tokens.textSecondary.withValues(alpha: 0.78),
+                    fontWeight: FontWeight.w500,
+                  )),
+                  textAlign: TextAlign.right,
+                ),
+              );
+            },
+          ),
+        ),
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            reservedSize: 30,
+            reservedSize: 28,
             interval: math.max(total / 4, 1),
-            getTitlesWidget: (v, m) => Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
+            getTitlesWidget: (v, m) {
+              if (v <= 0.01 || v >= total - 0.01) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
                   DateFormat('d MMM', L10n.code)
                       .format(from.add(Duration(minutes: (v * 1440).round()))),
-                  style: const TextStyle(fontSize: 11)),
-            ),
+                  style: tabular(TextStyle(
+                    fontSize: 10.5,
+                    color: tokens.textSecondary.withValues(alpha: 0.78),
+                    fontWeight: FontWeight.w500,
+                  )),
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -141,43 +178,122 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
           ? null
           : RangeAnnotations(horizontalRangeAnnotations: [
               HorizontalRangeAnnotation(
-                  y1: bandD[0],
-                  y2: bandD[1],
-                  color: Pastel.mint.withValues(alpha: .12)),
+                y1: bandD[0],
+                y2: bandD[1],
+                color: Pastel.mint.withValues(alpha: .10),
+              ),
             ]),
       lineTouchData: LineTouchData(
+        handleBuiltInTouches: true,
+        getTouchedSpotIndicator: (barData, spotIndexes) => [
+          for (final _ in spotIndexes)
+            TouchedSpotIndicatorData(
+              FlLine(
+                color: tokens.textPrimary.withValues(alpha: 0.34),
+                strokeWidth: 1.2,
+                dashArray: [3, 3],
+              ),
+              FlDotData(
+                show: true,
+                getDotPainter: (spot, percent, bar, idx) => FlDotCirclePainter(
+                  radius: 5.5,
+                  color: tokens.textPrimary,
+                  strokeWidth: 2.5,
+                  strokeColor: hColor,
+                ),
+              ),
+            ),
+        ],
         touchTooltipData: LineTouchTooltipData(
+          tooltipPadding:
+              const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          tooltipRoundedRadius: 12,
+          tooltipBorder: BorderSide(
+            color: hColor.withValues(alpha: 0.45),
+            width: 1,
+          ),
+          getTooltipColor: (_) =>
+              tokens.elevatedSurface.withValues(alpha: 0.94),
           getTooltipItems: (touched) => [
             for (final s in touched)
               LineTooltipItem(
                 s.barIndex == moodBar
                     ? tr(moods[moodEntries[s.spotIndex].mood]?.$1 ?? '')
                     : (s.barIndex == dotBar && s.spotIndex < visibleLabs.length
-                        ? '${visibleLabs[s.spotIndex].prefix}${fmt(s.y)}'
-                        : fmt(s.y)),
-                const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.w700),
+                        ? '${visibleLabs[s.spotIndex].prefix}${fmt(s.y)} $u'
+                        : '${fmt(s.y)} $u'),
+                tabular(TextStyle(
+                  color: tokens.textPrimary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12.5,
+                )),
+                children: [
+                  TextSpan(
+                    text:
+                        '\n${DateFormat('d MMM · HH:mm', L10n.code).format(from.add(Duration(minutes: (s.x * 1440).round())))}',
+                    style: tabular(TextStyle(
+                      color: tokens.textSecondary,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 10.5,
+                    )),
+                  ),
+                ],
               ),
           ],
         ),
       ),
-      extraLinesData: ExtraLinesData(verticalLines: [
-        VerticalLine(
+      extraLinesData: ExtraLinesData(
+        horizontalLines: [
+          if (bandD != null) ...[
+            HorizontalLine(
+              y: bandD[0],
+              color: Pastel.mint.withValues(alpha: 0.28),
+              strokeWidth: 1,
+              dashArray: [3, 4],
+            ),
+            HorizontalLine(
+              y: bandD[1],
+              color: Pastel.mint.withValues(alpha: 0.28),
+              strokeWidth: 1,
+              dashArray: [3, 4],
+            ),
+          ],
+        ],
+        verticalLines: [
+          VerticalLine(
             x: nowX,
-            color: Pastel.lilac.withValues(alpha: .40),
-            strokeWidth: 1.8,
-            dashArray: [4, 4]),
-      ]),
+            color: Pastel.lilac.withValues(alpha: .48),
+            strokeWidth: 1.4,
+            dashArray: [3, 4],
+            label: VerticalLineLabel(
+              show: true,
+              alignment: Alignment.topRight,
+              padding: const EdgeInsets.only(left: 5, top: 2),
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+                color: Pastel.lilac.withValues(alpha: 0.92),
+              ),
+              labelResolver: (_) => tr('NOW'),
+            ),
+          ),
+        ],
+      ),
       lineBarsData: [
         if (sim.isNotEmpty)
           LineChartBarData(
             spots: sim,
             isCurved: true,
-            curveSmoothness: 0.35,
+            curveSmoothness: 0.36,
             preventCurveOverShooting: true,
-            color: hormoneColor(widget.hormoneId),
-            barWidth: 3.5,
+            color: hColor,
+            barWidth: 2.8,
             isStrokeCapRound: true,
+            shadow: Shadow(
+              color: hColor.withValues(alpha: 0.50),
+              blurRadius: 9,
+            ),
             dotData: const FlDotData(show: false),
             belowBarData: BarAreaData(
               show: true,
@@ -185,9 +301,11 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  hormoneColor(widget.hormoneId).withValues(alpha: .24),
-                  hormoneColor(widget.hormoneId).withValues(alpha: .01),
+                  hColor.withValues(alpha: .30),
+                  tokens.brandLavender.withValues(alpha: .09),
+                  hColor.withValues(alpha: .0),
                 ],
+                stops: const [0.0, 0.58, 1.0],
               ),
             ),
           ),
@@ -196,15 +314,15 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
             spots: dots,
             isCurved: !hasSim,
             preventCurveOverShooting: true,
-            color: hormoneColor(widget.hormoneId),
-            barWidth: hasSim ? 0 : 3.5,
+            color: hColor,
+            barWidth: hasSim ? 0 : 2.8,
             isStrokeCapRound: true,
             dotData: FlDotData(
               getDotPainter: (s, pc, b, i) => FlDotCirclePainter(
-                radius: 6,
+                radius: 5.5,
                 color: surface,
-                strokeWidth: 3.5,
-                strokeColor: hormoneColor(widget.hormoneId),
+                strokeWidth: 2.8,
+                strokeColor: tokens.secondary,
               ),
             ),
           ),
@@ -214,10 +332,12 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
             color: Colors.transparent,
             barWidth: 0,
             dotData: FlDotData(
-                getDotPainter: (s, pc, b, i) => FlDotCirclePainter(
-                    radius: 5,
-                    color: moodColor(moodEntries[i].mood),
-                    strokeWidth: 0)),
+              getDotPainter: (s, pc, b, i) => FlDotCirclePainter(
+                radius: 4.5,
+                color: moodColor(moodEntries[i].mood),
+                strokeWidth: 0,
+              ),
+            ),
           ),
       ],
     ));
@@ -229,7 +349,6 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
     final estText = est == null ? '' : lvl(est);
     final pt = !widget.compact && hasSim ? peakTrough(sim) : null;
     final lastLab = labs.isNotEmpty ? labs.last : null;
-    final hColor = hormoneColor(widget.hormoneId);
     bool? inRange;
     if (band != null && lastLab != null) {
       inRange = lastLab.base >= band[0] && lastLab.base <= band[1];
@@ -390,8 +509,8 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
                   const SizedBox(width: 12),
                   if (sparkPoints.isNotEmpty)
                     SizedBox(
-                      width: 100,
-                      height: 60,
+                      width: 116,
+                      height: 62,
                       child: _spark(sparkPoints, hColor),
                     )
                   else
@@ -472,41 +591,62 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
         ],
       ),
       if (est != null) ...[
-        gap(4),
-        Text.rich(TextSpan(
-            text: estText,
-            style: display(38, color: C.mist),
+        gap(12),
+        if (pt != null)
+          Row(
             children: [
-              TextSpan(
-                  text: tr(' {0} now', [u]),
-                  style: TextStyle(
-                      fontSize: 13.5,
-                      color: Pastel.cream.withValues(alpha: 0.88),
-                      fontWeight: FontWeight.w500)),
-            ])),
+              Expanded(
+                child: _GlassKpiTile(
+                  label: tr('Est. now'),
+                  value: estText,
+                  unit: u,
+                  accent: hColor,
+                  focal: true,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _GlassKpiTile(
+                  label: tr('Window peak'),
+                  value: lvl(pt.peak),
+                  unit: u,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _GlassKpiTile(
+                  label: tr('Window trough'),
+                  value: lvl(pt.trough),
+                  unit: u,
+                  valueColor: tokens.brandLavender,
+                ),
+              ),
+            ],
+          )
+        else
+          Text.rich(TextSpan(
+              text: estText,
+              style: display(38, color: C.mist),
+              children: [
+                TextSpan(
+                    text: tr(' {0} now', [u]),
+                    style: TextStyle(
+                        fontSize: 13.5,
+                        color: Pastel.cream.withValues(alpha: 0.88),
+                        fontWeight: FontWeight.w500)),
+              ])),
         if (lastLab != null) ...[
-          const SizedBox(height: 2),
+          gap(8),
           Text(
             tr('Latest lab: {0} {1} ({2})',
                 ['${lastLab.prefix}${fmt(lastLab.base / f)}', u, _date(lastLab.at)]),
-            style: TextStyle(
+            style: tabular(TextStyle(
                 fontSize: 11.5,
                 color: Pastel.mist.withValues(alpha: 0.85),
-                fontWeight: FontWeight.w500),
+                fontWeight: FontWeight.w500)),
           ),
         ],
-        if (pt != null) ...[
-          const SizedBox(height: 2),
-          Text(
-            tr('Window peak ≈ {0} {1} · trough ≈ {2} {1}',
-                [lvl(pt.peak), u, lvl(pt.trough)]),
-            style: TextStyle(
-                fontSize: 11.5,
-                color: Pastel.mist.withValues(alpha: 0.85),
-                fontWeight: FontWeight.w500),
-          ),
-        ],
-        gap(10),
+        gap(12),
       ],
       if (!widget.compact && d != 0)
         Row(children: [
@@ -515,17 +655,18 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
               HapticFeedback.selectionClick();
               setState(() => off++);
             },
-            icon: const Icon(LucideIcons.chevronLeft),
+            icon: const Icon(LucideIcons.chevronLeft, size: 18),
+            visualDensity: VisualDensity.compact,
           ),
           Expanded(
             child: Center(
               child: Text(
                 tr('{0} to {1}',
                     [DateFormat('d MMM', L10n.code).format(from), _date(to)]),
-                style: TextStyle(
+                style: tabular(TextStyle(
                     fontSize: 12,
                     color: Pastel.mist.withValues(alpha: 0.88),
-                    fontWeight: FontWeight.w500),
+                    fontWeight: FontWeight.w600)),
               ),
             ),
           ),
@@ -536,10 +677,29 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
                     setState(() => off--);
                   }
                 : null,
-            icon: const Icon(LucideIcons.chevronRight),
+            icon: const Icon(LucideIcons.chevronRight, size: 18),
+            visualDensity: VisualDensity.compact,
           ),
         ]),
-      SizedBox(height: widget.compact ? 185 : 280, child: chart),
+      Container(
+        padding: const EdgeInsets.fromLTRB(8, 14, 12, 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              tokens.sectionBackground.withValues(alpha: 0.62),
+              tokens.background.withValues(alpha: 0.36),
+            ],
+          ),
+          border: Border.all(
+            color: tokens.glassHighlight.withValues(alpha: 0.28),
+            width: 0.9,
+          ),
+        ),
+        child: SizedBox(height: widget.compact ? 180 : 256, child: chart),
+      ),
       gap(12),
       PillTabs<int>(
         items: [
@@ -573,35 +733,39 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
         },
       ),
       if (!widget.compact && (hasSim || moodEntries.isNotEmpty)) ...[
-        gap(8),
-        Wrap(spacing: 8, runSpacing: 4, children: [
+        gap(10),
+        Wrap(spacing: 8, runSpacing: 6, children: [
           if (hasSim)
-            FilterChip(
-              avatar: const Icon(LucideIcons.calendarClock, size: 16),
-              label: Text(tr('Include upcoming doses')),
+            _GlassFilterPill(
+              icon: LucideIcons.calendarClock,
+              label: tr('Include upcoming doses'),
               selected: project,
-              onSelected: (v) {
+              accent: hColor,
+              onTap: () {
                 HapticFeedback.selectionClick();
-                setState(() => project = v);
+                setState(() => project = !project);
               },
             ),
           if (hasSim && nCal > 0)
-            FilterChip(
-              label: Text(tr('Fit to lab results ({0})', [nCal])),
+            _GlassFilterPill(
+              icon: LucideIcons.sparkles,
+              label: tr('Fit to lab results ({0})', [nCal]),
               selected: cal,
-              onSelected: (v) {
+              accent: tokens.secondary,
+              onTap: () {
                 HapticFeedback.selectionClick();
-                setState(() => cal = v);
+                setState(() => cal = !cal);
               },
             ),
           if (moodEntries.isNotEmpty)
-            FilterChip(
-              avatar: const Icon(LucideIcons.smile, size: 16),
-              label: Text(tr('Mood')),
+            _GlassFilterPill(
+              icon: LucideIcons.smile,
+              label: tr('Mood'),
               selected: showMood,
-              onSelected: (v) {
+              accent: tokens.brandLavender,
+              onTap: () {
                 HapticFeedback.selectionClick();
-                setState(() => showMood = v);
+                setState(() => showMood = !showMood);
               },
             ),
         ]),
@@ -634,7 +798,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(LucideIcons.circle, size: 12, color: hColor),
+                Icon(LucideIcons.circle, size: 12, color: tokens.secondary),
                 const SizedBox(width: 5),
                 Text(tr('lab result'),
                     style: TextStyle(
@@ -726,5 +890,162 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
         ],
       ],
     ]);
+  }
+}
+
+class _GlassKpiTile extends StatelessWidget {
+  const _GlassKpiTile({
+    required this.label,
+    required this.value,
+    required this.unit,
+    this.accent,
+    this.valueColor,
+    this.focal = false,
+  });
+
+  final String label;
+  final String value;
+  final String unit;
+  final Color? accent;
+  final Color? valueColor;
+  final bool focal;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    final tint = accent ?? tokens.brandLavender;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(15),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: focal
+              ? [
+                  tint.withValues(alpha: 0.22),
+                  tokens.surface.withValues(alpha: 0.78),
+                ]
+              : [
+                  tokens.elevatedSurface.withValues(alpha: 0.62),
+                  tokens.sectionBackground.withValues(alpha: 0.72),
+                ],
+        ),
+        border: Border.all(
+          color: focal
+              ? tint.withValues(alpha: 0.42)
+              : tokens.glassHighlight.withValues(alpha: 0.32),
+          width: 0.9,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: tokens.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: tabular(TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: valueColor ?? tokens.textPrimary,
+                height: 1.1,
+              )),
+            ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            unit,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10,
+              color: tokens.textSecondary.withValues(alpha: 0.80),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GlassFilterPill extends StatelessWidget {
+  const _GlassFilterPill({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              color: selected
+                  ? accent.withValues(alpha: 0.18)
+                  : tokens.sectionBackground.withValues(alpha: 0.50),
+              border: Border.all(
+                color: selected
+                    ? accent.withValues(alpha: 0.55)
+                    : tokens.glassHighlight.withValues(alpha: 0.30),
+                width: 0.9,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 14,
+                  color: selected ? accent : tokens.textSecondary,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? tokens.textPrimary : tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

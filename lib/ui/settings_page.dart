@@ -43,7 +43,6 @@ class SettingsPage extends ConsumerStatefulWidget {
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _busyCloud = false;
   bool _hydrationNotify = false;
-  int _tab = 0;
 
   @override
   void initState() {
@@ -353,16 +352,425 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final syncState = ref.watch(syncStateProvider);
 
     final theme = Theme.of(context);
-    final muted = Pastel.mist.withValues(alpha: 0.85);
+    final tokens = context.lunera;
+    final muted = tokens.textSecondary;
 
-    final therapySection = Column(
+    final notifSummary = !AppNotifier.instance.supported
+        ? tr('Mobile only')
+        : !p.notify
+            ? tr('Off')
+            : switch (p.discreetNotify) {
+                'wellness' => tr('Wellness'),
+                'minimal' => tr('Minimal'),
+                _ => tr('Standard'),
+              };
+
+    final syncCard = AppCard(
+      highlight: user != null && syncState.status == SyncStatus.error,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        if (user == null) {
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const WelcomePage()),
+          );
+        } else {
+          _showAccountSyncSheet(context, user);
+        }
+      },
+      child: Row(
+        children: [
+          iconBadge(
+            user == null ? LucideIcons.cloudOff : _syncStatusIcon(syncState.status),
+            user == null ? Pastel.lilac : _syncStatusColor(syncState.status),
+            size: 40,
+            iconSize: 20,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      user == null
+                          ? tr('Guest Mode (Offline)')
+                          : tr('Real-Time Cloud Sync'),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                    if (user != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: _syncStatusColor(syncState.status)
+                              .withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: _syncStatusColor(syncState.status)
+                                .withValues(alpha: 0.35),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          _syncStatusBadge(syncState.status),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: _syncStatusColor(syncState.status),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  user == null
+                      ? tr('Stored locally. Sign in to enable cloud sync.')
+                      : _syncStatusSubtitle(syncState),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: muted,
+                    fontSize: 12,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(LucideIcons.chevronRight, size: 18, color: C.iconDefault),
+        ],
+      ),
+    );
+
+    final therapyGroup = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: tr('Therapy & Clinical')),
+        SectionHeader(title: tr('Therapy & Reminders')),
         AppCard(
+          padding: EdgeInsets.zero,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _SettingsNavRow(
+                icon: LucideIcons.slidersHorizontal,
+                accent: Pastel.lilac,
+                title: tr('Units & Schedule'),
+                subtitle: tr('Hormone units, day start & HRT counter'),
+                trailingLabel:
+                    '${p.unitOf('estradiol')} · ${ds.format(context)}',
+                onTap: () => _showUnitsScheduleSheet(context),
+              ),
+              const Divider(height: 1, indent: 64),
+              _SettingsNavRow(
+                icon: LucideIcons.accessibility,
+                accent: Pastel.rose,
+                title: tr('Injection Site Rotation & Health'),
+                subtitle: tr('Rest countdowns & rotation zones'),
+                onTap: () => showSheet(context, const SiteRotationSheet()),
+              ),
+              const Divider(height: 1, indent: 64),
+              _SettingsNavRow(
+                icon: LucideIcons.bell,
+                accent: Pastel.butter,
+                title: tr('Notifications'),
+                subtitle: tr('Dose alarms, lockscreen privacy & hydration'),
+                trailingLabel: notifSummary,
+                onTap: () => _showNotificationsSheet(context),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final privacyDataGroup = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(title: tr('Privacy & Data')),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              ValueListenableBuilder<AppLockState>(
+                valueListenable: Lock.instance.state,
+                builder: (context, lockState, _) => _SettingsNavRow(
+                  icon: LucideIcons.lock,
+                  accent: lockState.enabled ? Pastel.mint : Pastel.lilac,
+                  title: tr('App PIN & Biometrics'),
+                  subtitle: lockState.enabled
+                      ? (lockState.bio
+                          ? tr('PIN + Biometrics active')
+                          : tr('6-digit PIN active'))
+                      : tr('6-digit PIN, biometrics & decoy calculator'),
+                  trailingLabel: lockState.enabled ? tr('On') : tr('Off'),
+                  trailingColor: lockState.enabled ? Pastel.mint : null,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                        builder: (_) => const SecurityPage()),
+                  ),
+                ),
+              ),
+              const Divider(height: 1, indent: 64),
+              _SettingsNavRow(
+                icon: LucideIcons.databaseBackup,
+                accent: Pastel.sky,
+                title: tr('Backup & Restore'),
+                subtitle: tr('Encrypted JSON, CSV history & cloud snapshots'),
+                onTap: () => _showBackupSheet(context),
+              ),
+              const Divider(height: 1, indent: 64),
+              _SettingsNavRow(
+                icon: LucideIcons.stethoscope,
+                accent: Pastel.lilac,
+                title: tr('Doctor visit summary'),
+                subtitle: tr('Share PDF or text summary of labs & doses'),
+                onTap: _shareDoctorReport,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final appGroup = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(title: tr('App & Widgets')),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(
+                  children: [
+                    iconBadge(LucideIcons.globe, Pastel.sky),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        tr('Language'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _CompactLangSwitch(
+                      value: L10n.code,
+                      onChanged: (c) {
+                        HapticFeedback.selectionClick();
+                        L10n.set(c);
+                        _save(p.copy(locale: c));
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, indent: 64),
+              _SettingsNavRow(
+                icon: LucideIcons.layoutGrid,
+                accent: Pastel.lilac,
+                title: tr('Widgets & Coach'),
+                subtitle: tr('Pin 5 home widgets, privacy mask & coach'),
+                onTap: () => _showWidgetsCoachSheet(context),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final aboutGroup = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(title: tr('About')),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: _SettingsNavRow(
+            icon: updateInfo != null ? LucideIcons.download : LucideIcons.info,
+            accent: updateInfo != null ? C.coral : Pastel.rose,
+            title: 'Lunera v${UpdateCheckerService.currentVersion}',
+            subtitle: updateInfo != null
+                ? 'v${UpdateCheckerService.currentVersion} ➔ v${updateInfo.latestVersion} (${tr('Update Available!')})'
+                : tr('Updates, changelog, disclaimer & sample data'),
+            trailingLabel: updateInfo != null ? tr('NEW') : null,
+            trailingColor: updateInfo != null ? C.coral : null,
+            onTap: () => _showAboutToolsSheet(context, updateInfo),
+          ),
+        ),
+      ],
+    );
+
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: context.pagePadding(top: 16, bottom: 48),
+          children: [
+            AdaptivePageFrame(
+              maxWidth: 920,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AdaptivePageHeader(
+                    title: tr('Settings'),
+                    onBack: () => Navigator.pop(context),
+                  ),
+                  gap(14),
+                  syncCard,
+                  AdaptiveSplitView(
+                    primaryFlex: 1,
+                    secondaryFlex: 1,
+                    primary: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [therapyGroup, privacyDataGroup],
+                    ),
+                    secondary: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [appGroup, aboutGroup],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAccountSyncSheet(BuildContext context, User user) {
+    showSheet<void>(
+      context,
+      Consumer(
+        builder: (sheetCtx, sheetRef, _) {
+          final syncState = sheetRef.watch(syncStateProvider);
+          final muted = sheetCtx.lunera.textSecondary;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                tr('Real-Time Cloud Sync'),
+                style: Theme.of(sheetCtx)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              gap(4),
+              Text(
+                user.email ?? user.displayName ?? tr('Signed in'),
+                style: TextStyle(fontSize: 13, color: muted),
+              ),
+              gap(14),
+              AppCard(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    iconBadge(_syncStatusIcon(syncState.status),
+                        _syncStatusColor(syncState.status)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _syncStatusBadge(syncState.status),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: _syncStatusColor(syncState.status),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _syncStatusSubtitle(syncState),
+                            style: TextStyle(fontSize: 12, color: muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              gap(14),
+              FilledButton.icon(
+                onPressed: _busyCloud
+                    ? null
+                    : () async {
+                        Navigator.pop(sheetCtx);
+                        await _saveCloudBackup();
+                      },
+                icon: _busyCloud
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(LucideIcons.cloudUpload, size: 18),
+                label: Text(tr('Save Cloud Backup Now')),
+              ),
+              gap(8),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.pop(sheetCtx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(builder: (_) => const DataPage()),
+                  );
+                },
+                icon: const Icon(LucideIcons.clock, size: 18),
+                label: Text(tr('Manage Cloud Backups')),
+              ),
+              gap(8),
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: C.amber),
+                onPressed: () async {
+                  Navigator.pop(sheetCtx);
+                  final signedOut = await confirmAndSignOut(context);
+                  if (signedOut && context.mounted) {
+                    Navigator.pop(context);
+                  }
+                },
+                icon: const Icon(LucideIcons.logOut, size: 18),
+                label: Text(tr('Sign out')),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showUnitsScheduleSheet(BuildContext context) {
+    showSheet<void>(
+      context,
+      Consumer(
+        builder: (sheetCtx, sheetRef, _) {
+          final p = sheetRef.watch(prefsProvider).value ?? const Prefs();
+          final ds = TimeOfDay(hour: p.dayStart ~/ 60, minute: p.dayStart % 60);
+          final theme = Theme.of(sheetCtx);
+          final muted = sheetCtx.lunera.textSecondary;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                tr('Units & Schedule'),
+                style: theme.textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              gap(14),
               Text(tr('Hormone Level Units'),
                   style: theme.textTheme.labelLarge),
               gap(10),
@@ -389,8 +797,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         children: [
                           for (final u in h.units.keys)
                             ChoiceChip(
-                              label:
-                                  Text(u, style: const TextStyle(fontSize: 12)),
+                              label: Text(u,
+                                  style: const TextStyle(fontSize: 12)),
                               selected: p.unitOf(h.id) == u,
                               visualDensity: VisualDensity.compact,
                               onSelected: (_) {
@@ -408,47 +816,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               const Divider(height: 20),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Pastel.lilac.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(LucideIcons.accessibility,
-                      size: 20, color: Pastel.lilac),
-                ),
-                title: Text(tr('Injection Site Rotation & Health'),
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w600, fontSize: 14)),
-                subtitle: Text(
-                    tr('Inspect zone health, rest countdowns, and rotation history.'),
-                    style: TextStyle(fontSize: 12, color: muted)),
-                trailing: Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.iconDefault),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  showSheet(context, const SiteRotationSheet());
-                },
-              ),
-              const Divider(height: 20),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
                 title: Text(tr('Day starts at')),
                 subtitle: Text(
                     tr('Doses past midnight are counted toward yesterday.')),
-                trailing: Text(ds.format(context),
-                    style:
-                        tabular(const TextStyle(fontWeight: FontWeight.w700))),
+                trailing: Text(
+                  ds.format(sheetCtx),
+                  style: tabular(const TextStyle(fontWeight: FontWeight.w700)),
+                ),
                 onTap: () async {
                   HapticFeedback.selectionClick();
-                  final t =
-                      await showTimePicker(context: context, initialTime: ds);
+                  final t = await showTimePicker(
+                      context: sheetCtx, initialTime: ds);
                   if (t != null) {
                     _save(p.copy(dayStart: t.hour * 60 + t.minute));
                   }
                 },
               ),
-              const Divider(height: 16),
+              const Divider(height: 12),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(tr('Count HRT therapy duration')),
@@ -460,545 +844,269 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 },
               ),
             ],
-          ),
-        ),
-      ],
+          );
+        },
+      ),
     );
+  }
 
-    final privacySection = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(title: tr('Reminders & Privacy')),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              SwitchListTile(
-                secondary: iconBadge(LucideIcons.alarmClock, Pastel.butter),
-                title: Text(
-                  tr('Dose reminders'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14),
+  void _showNotificationsSheet(BuildContext context) {
+    showSheet<void>(
+      context,
+      StatefulBuilder(
+        builder: (sheetCtx, setSheetState) => Consumer(
+          builder: (ctx, sheetRef, _) {
+            final p = sheetRef.watch(prefsProvider).value ?? const Prefs();
+            final muted = ctx.lunera.textSecondary;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  tr('Notifications'),
+                  style: Theme.of(ctx)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
-                subtitle: Text(
-                  AppNotifier.instance.supported
-                      ? tr(
-                          'Notifications appear at scheduled times, even offline.')
-                      : tr('Only available on Android and iOS apps.'),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                value: p.notify,
-                onChanged: !AppNotifier.instance.supported
-                    ? null
-                    : (v) async {
-                        HapticFeedback.selectionClick();
-                        if (v &&
-                            !await AppNotifier.instance.requestPermission()) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                  content: Text(tr(
-                                      'Notification permission was denied. Enable it in system settings.'))),
-                            );
-                          }
-                          return;
-                        }
-                        _save(p.copy(notify: v));
-                      },
-              ),
-              if (AppNotifier.instance.supported && p.notify) ...[
-                const Divider(height: 1, indent: 68),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        tr('Notification Privacy (Lockscreen Masking)'),
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w700, fontSize: 13),
-                      ),
-                      gap(4),
-                      Text(
-                        tr('Disguise notification text to protect your privacy when received in public or around family.'),
-                        style: TextStyle(fontSize: 12, color: muted),
-                      ),
-                      gap(10),
-                      PillTabs<String>(
-                        items: [
-                          ('off', tr('Standard')),
-                          ('wellness', tr('Wellness & Routine')),
-                          ('minimal', tr('Minimal')),
-                        ],
-                        value: p.discreetNotify,
-                        onChanged: (mode) {
-                          HapticFeedback.selectionClick();
-                          _save(p.copy(discreetNotify: mode));
-                        },
-                      ),
-                      gap(12),
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          AppNotifier.instance.test(p);
-                        },
-                        icon: const Icon(LucideIcons.bellRing, size: 18),
-                        label: Text(tr('Send test notification')),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              if (AppNotifier.instance.supported) ...[
-                const Divider(height: 1, indent: 68),
+                gap(10),
                 SwitchListTile(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  secondary: iconBadge(LucideIcons.droplet, Pastel.sky),
-                  title: Text(
-                    tr('Hydration reminders'),
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w600, fontSize: 14),
-                  ),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(tr('Dose reminders'),
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(
-                    tr('Gentle daily water reminders at 10:00, 14:00, 18:00 & 21:00.'),
+                    AppNotifier.instance.supported
+                        ? tr('Notifications appear at scheduled times, even offline.')
+                        : tr('Only available on Android and iOS apps.'),
                     style: TextStyle(fontSize: 12, color: muted),
                   ),
-                  value: _hydrationNotify,
-                  onChanged: (v) async {
-                    HapticFeedback.selectionClick();
-                    if (v &&
-                        !await AppNotifier.instance.requestPermission()) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
+                  value: p.notify,
+                  onChanged: !AppNotifier.instance.supported
+                      ? null
+                      : (v) async {
+                          HapticFeedback.selectionClick();
+                          if (v &&
+                              !await AppNotifier.instance.requestPermission()) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(tr(
+                                      'Notification permission was denied. Enable it in system settings.')),
+                                ),
+                              );
+                            }
+                            return;
+                          }
+                          _save(p.copy(notify: v));
+                        },
+                ),
+                if (AppNotifier.instance.supported && p.notify) ...[
+                  const Divider(height: 16),
+                  Text(
+                    tr('Notification Privacy (Lockscreen Masking)'),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                  gap(4),
+                  Text(
+                    tr('Disguise notification text to protect your privacy when received in public or around family.'),
+                    style: TextStyle(fontSize: 12, color: muted),
+                  ),
+                  gap(10),
+                  PillTabs<String>(
+                    items: [
+                      ('off', tr('Standard')),
+                      ('wellness', tr('Wellness & Routine')),
+                      ('minimal', tr('Minimal')),
+                    ],
+                    value: p.discreetNotify,
+                    onChanged: (mode) {
+                      HapticFeedback.selectionClick();
+                      _save(p.copy(discreetNotify: mode));
+                    },
+                  ),
+                  gap(12),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      HapticFeedback.lightImpact();
+                      try {
+                        await AppNotifier.instance.test(p);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(tr('Test notification sent.')),
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
                               content: Text(tr(
-                                  'Notification permission was denied. Enable it in system settings.'))),
-                        );
+                                'Failed to send test notification: {0}',
+                                [e],
+                              )),
+                            ),
+                          );
+                        }
                       }
-                      return;
-                    }
-                    setState(() => _hydrationNotify = v);
-                    await AppNotifier.instance
-                        .setHydrationReminderEnabled(v, p);
-                  },
-                ),
+                    },
+                    icon: const Icon(LucideIcons.bellRing, size: 18),
+                    label: Text(tr('Send test notification')),
+                  ),
+                ],
+                if (AppNotifier.instance.supported) ...[
+                  const Divider(height: 20),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(tr('Hydration reminders'),
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(
+                      tr('Gentle daily water reminders at 10:00, 14:00, 18:00 & 21:00.'),
+                      style: TextStyle(fontSize: 12, color: muted),
+                    ),
+                    value: _hydrationNotify,
+                    onChanged: (v) async {
+                      HapticFeedback.selectionClick();
+                      if (v &&
+                          !await AppNotifier.instance.requestPermission()) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(tr(
+                                  'Notification permission was denied. Enable it in system settings.')),
+                            ),
+                          );
+                        }
+                        return;
+                      }
+                      setState(() => _hydrationNotify = v);
+                      setSheetState(() {});
+                      await AppNotifier.instance
+                          .setHydrationReminderEnabled(v, p);
+                    },
+                  ),
+                ],
               ],
-            ],
-          ),
-        ),
-        SectionHeader(title: tr('Security & Privacy')),
-        ValueListenableBuilder<AppLockState>(
-          valueListenable: Lock.instance.state,
-          builder: (context, lockState, _) {
-            final timeoutLabel = switch (lockState.delayMin) {
-              0 => tr('Immediately'),
-              5 => tr('5 minutes'),
-              _ => tr('1 minute'),
-            };
-            return AppCard(
-              padding: EdgeInsets.zero,
-              child: ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: iconBadge(
-                  LucideIcons.lock,
-                  lockState.enabled ? Pastel.mint : Pastel.lilac,
-                ),
-                title: Text(
-                  tr('App PIN & Biometrics'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                subtitle: Text(
-                  lockState.enabled
-                      ? (lockState.bio
-                          ? tr('Active (PIN + Biometrics) • Timeout: {0}',
-                              [timeoutLabel])
-                          : tr('Active (PIN) • Timeout: {0}', [timeoutLabel]))
-                      : tr(
-                          'Protect your therapy logs with a 6-digit PIN and biometrics.'),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                trailing: Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.iconDefault),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                        builder: (_) => const SecurityPage()),
-                  );
-                },
-              ),
             );
           },
         ),
-      ],
+      ),
     );
+  }
 
-    final dataSection = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(title: tr('Cloud Sync & Storage')),
-        AppCard(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (user == null) ...[
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Pastel.lilac.withValues(alpha: 0.16),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        LucideIcons.cloudOff,
-                        color: Pastel.lilac,
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            tr('Guest Mode (Offline)'),
-                            style: theme.textTheme.titleSmall
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            tr('Your records are stored locally on this device. Sign in to back up and sync across devices.'),
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
-                    ),
-                    icon: const Icon(LucideIcons.logIn, size: 18),
-                    label: Text(tr('Sign In / Create Account')),
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                          builder: (_) => const WelcomePage()),
-                    ),
-                  ),
-                ),
-              ] else ...[
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: _syncStatusColor(syncState.status)
-                            .withValues(alpha: 0.16),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        _syncStatusIcon(syncState.status),
-                        color: _syncStatusColor(syncState.status),
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  tr('Real-Time Cloud Sync'),
-                                  style: theme.textTheme.titleSmall
-                                      ?.copyWith(fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: _syncStatusColor(syncState.status)
-                                      .withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  _syncStatusBadge(syncState.status),
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: _syncStatusColor(syncState.status),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _syncStatusSubtitle(syncState),
-                            style: theme.textTheme.bodySmall
-                                ?.copyWith(color: muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 10),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                        icon: _busyCloud
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(LucideIcons.cloudUpload, size: 16),
-                        label: Text(tr('Save Cloud Backup Now')),
-                        onPressed: _busyCloud ? null : _saveCloudBackup,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 10),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                        icon: const Icon(LucideIcons.clock, size: 16),
-                        label: Text(tr('Manage Cloud Backups')),
-                        onPressed: () {
-                          HapticFeedback.selectionClick();
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                                builder: (_) => const DataPage()),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ],
+  void _showBackupSheet(BuildContext context) {
+    showSheet<void>(
+      context,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            tr('Backup & Restore'),
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
-        ),
-        SectionHeader(title: tr('Manual Backup & Export')),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: iconBadge(LucideIcons.upload, Pastel.mint),
-                title: Text(
-                  tr('Export backup file (JSON)'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                subtitle: Text(
-                  tr('Save or share a copy of all your therapy data.'),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                trailing: Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.iconDefault),
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  _exportFile();
-                },
-              ),
-              const Divider(height: 1, indent: 68),
-              ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: iconBadge(LucideIcons.stethoscope, Pastel.lilac),
-                title: Text(
-                  tr('Doctor visit summary'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                subtitle: Text(
-                  tr('Share a text summary of therapies, adherence and lab results'),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                trailing: Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.iconDefault),
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  _shareDoctorReport();
-                },
-              ),
-              const Divider(height: 1, indent: 68),
-              ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: iconBadge(LucideIcons.history, Pastel.butter),
-                title: Text(
-                  tr('Export dose history (CSV / JSON)'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                subtitle: Text(
-                  tr('Export your injection and dose log history only.'),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                trailing: Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.iconDefault),
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  showHistoryExportSheet(
-                    context,
-                    ref.read(logsProvider).value ?? const [],
-                    ref.read(therapiesProvider).value ?? const [],
-                  );
-                },
-              ),
-              const Divider(height: 1, indent: 68),
-              ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: iconBadge(LucideIcons.download, Pastel.lilac),
-                title: Text(
-                  tr('Import dose history (CSV / JSON)'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                subtitle: Text(
-                  tr('Merge injection and dose logs from a CSV or JSON history file.'),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                trailing: Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.iconDefault),
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  importDoseHistoryFile(context, ref);
-                },
-              ),
-              const Divider(height: 1, indent: 68),
-              ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: iconBadge(LucideIcons.download, Pastel.sky),
-                title: Text(
-                  tr('Import backup file (JSON)'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                subtitle: Text(
-                  tr('Merges or restores a backup file into this device.'),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                trailing: Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.iconDefault),
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  _importFile();
-                },
-              ),
-              const Divider(height: 1, indent: 68),
-              ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: iconBadge(LucideIcons.clock, Pastel.lilac),
-                title: Text(
-                  tr('Manage cloud backups & history'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                subtitle: Text(
-                  tr('View and restore past cloud snapshots'),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                trailing: Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.iconDefault),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(builder: (_) => const DataPage()),
-                  );
-                },
-              ),
-            ],
+          gap(10),
+          _SettingsNavRow(
+            icon: LucideIcons.upload,
+            accent: Pastel.mint,
+            title: tr('Export backup file (JSON)'),
+            subtitle: tr('Save or share a copy of all your therapy data.'),
+            onTap: () {
+              Navigator.pop(context);
+              _exportFile();
+            },
           ),
-        ),
-      ],
+          const Divider(height: 1),
+          _SettingsNavRow(
+            icon: LucideIcons.download,
+            accent: Pastel.sky,
+            title: tr('Import backup file (JSON)'),
+            subtitle: tr('Merges or restores a backup file into this device.'),
+            onTap: () {
+              Navigator.pop(context);
+              _importFile();
+            },
+          ),
+          const Divider(height: 1),
+          _SettingsNavRow(
+            icon: LucideIcons.history,
+            accent: Pastel.butter,
+            title: tr('Export dose history (CSV / JSON)'),
+            subtitle: tr('Export your injection and dose log history only.'),
+            onTap: () {
+              Navigator.pop(context);
+              showHistoryExportSheet(
+                context,
+                ref.read(logsProvider).value ?? const [],
+                ref.read(therapiesProvider).value ?? const [],
+              );
+            },
+          ),
+          const Divider(height: 1),
+          _SettingsNavRow(
+            icon: LucideIcons.fileUp,
+            accent: Pastel.lilac,
+            title: tr('Import dose history (CSV / JSON)'),
+            subtitle: tr(
+                'Merge injection and dose logs from a CSV or JSON history file.'),
+            onTap: () {
+              Navigator.pop(context);
+              importDoseHistoryFile(context, ref);
+            },
+          ),
+          const Divider(height: 1),
+          _SettingsNavRow(
+            icon: LucideIcons.clock,
+            accent: Pastel.lilac,
+            title: tr('Manage cloud backups & history'),
+            subtitle: tr('View and restore past cloud snapshots'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const DataPage()),
+              );
+            },
+          ),
+        ],
+      ),
     );
+  }
 
-    final generalSection = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(title: tr('Preferences')),
-        AppCard(
-          solid: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  void _showWidgetsCoachSheet(BuildContext context) {
+    showSheet<void>(
+      context,
+      Consumer(
+        builder: (sheetCtx, sheetRef, _) {
+          final p = sheetRef.watch(prefsProvider).value ?? const Prefs();
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(tr('Language'), style: theme.textTheme.labelLarge),
-              const SizedBox(height: 10),
-              PillTabs<String>(
-                items: const [('en', 'English'), ('id', 'Bahasa Indonesia')],
-                value: L10n.code,
-                onChanged: (c) {
-                  HapticFeedback.selectionClick();
-                  L10n.set(c);
-                  _save(p.copy(locale: c));
-                },
-              ),
-              const Divider(height: 24),
-              Text(tr('Home Screen Widgets'),
-                  style: theme.textTheme.labelLarge),
-              gap(4),
               Text(
-                tr('Long-press home screen, choose Widgets, then find Lunera: available Companion, Movement Coach, HRT counter, schedule, and level chart widgets.'),
-                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                tr('Widgets & Coach'),
+                style: Theme.of(sheetCtx)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 8),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: iconBadge(LucideIcons.layoutGrid, Pastel.lilac),
-                title: Text(tr('Browse & Pin Widgets')),
-                subtitle: Text(tr(
-                    'Preview all 5 Lunera widgets and pin them to your home screen.')),
-                trailing: Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.iconDefault),
+              gap(10),
+              _SettingsNavRow(
+                icon: LucideIcons.layoutGrid,
+                accent: Pastel.lilac,
+                title: tr('Browse & Pin Widgets'),
+                subtitle: tr(
+                    'Preview all 5 Lunera widgets and pin them to your home screen.'),
                 onTap: () {
-                  HapticFeedback.selectionClick();
+                  Navigator.pop(sheetCtx);
                   _showWidgetsGallerySheet(context);
                 },
               ),
-              const Divider(height: 16),
+              const Divider(height: 12),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(tr('Hide details on widgets')),
@@ -1010,7 +1118,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   _save(p.copy(widgetHide: v));
                 },
               ),
-              const Divider(height: 16),
+              const Divider(height: 12),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(tr('Show shortcut card on Home')),
@@ -1022,17 +1130,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   _save(p.copy(showWorkoutHomeCard: v));
                 },
               ),
-              const Divider(height: 8),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: iconBadge(LucideIcons.dumbbell, Pastel.mint),
-                title: Text(tr('Movement Coach')),
-                subtitle: Text(tr(
-                    'Configure HRT workout focus, baseline pace & gentle reminders.')),
-                trailing: Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.iconDefault),
+              const Divider(height: 12),
+              _SettingsNavRow(
+                icon: LucideIcons.dumbbell,
+                accent: Pastel.mint,
+                title: tr('Movement Coach'),
+                subtitle: tr(
+                    'Configure HRT workout focus, baseline pace & gentle reminders.'),
                 onTap: () {
-                  HapticFeedback.selectionClick();
+                  Navigator.pop(sheetCtx);
                   Navigator.push(
                     context,
                     MaterialPageRoute<void>(
@@ -1041,304 +1147,307 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 },
               ),
             ],
-          ),
-        ),
-        SectionHeader(title: tr('Account')),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: iconBadge(LucideIcons.logOut, C.amber),
-                title: Text(
-                  tr('Sign out'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                subtitle: Text(
-                  user?.email ?? user?.displayName ?? tr('Guest'),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                onTap: () async {
-                  HapticFeedback.selectionClick();
-                  final signedOut = await confirmAndSignOut(context);
-                  if (signedOut && context.mounted) {
-                    Navigator.pop(context);
-                  }
-                },
-              ),
-            ],
-          ),
-        ),
-        SectionHeader(title: tr('Sample Data')),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                tr('Populate your account with sample therapies, logs, lab results, and stock to test the app. All marked as "(sample)" and can be safely deleted.'),
-                style: theme.textTheme.bodySmall?.copyWith(color: muted),
-              ),
-              gap(10),
-              Wrap(
-                spacing: 8,
-                children: [
-                  OutlinedButton(
-                    onPressed: () async {
-                      HapticFeedback.selectionClick();
-                      if (!await confirm(
-                          context, tr('Add sample data to your account?'),
-                          ok: tr('Add'))) {
-                        return;
-                      }
-                      HapticFeedback.lightImpact();
-                      ref.read(repoProvider)?.addDemo();
-                    },
-                    child: Text(tr('Add')),
-                  ),
-                  OutlinedButton(
-                    onPressed: () async {
-                      HapticFeedback.selectionClick();
-                      if (!await confirm(context, tr('Delete all sample data?'),
-                          ok: tr('Delete'))) {
-                        return;
-                      }
-                      HapticFeedback.mediumImpact();
-                      ref.read(repoProvider)?.clearDemo();
-                    },
-                    child: Text(tr('Delete')),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        SectionHeader(title: tr('About & Support')),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: iconBadge(LucideIcons.info, Pastel.lilac),
-                title: Text(
-                  tr('About {0}', [appName]),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                subtitle: Text(
-                  tr('Personal health & therapy tracking application'),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                trailing: Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.iconDefault),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  _showAboutDialog(context);
-                },
-              ),
-              const Divider(height: 1, indent: 68),
-              ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: iconBadge(
-                  LucideIcons.download,
-                  updateInfo != null ? C.coral : Pastel.sky,
-                ),
-                title: Row(
-                  children: [
-                    Flexible(child: Text(tr('Check for Updates'))),
-                    if (updateInfo != null) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: C.coral,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          tr('NEW'),
-                          style: TextStyle(
-                            color: C.mist,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                subtitle: Text(
-                  updateInfo != null
-                      ? 'v${UpdateCheckerService.currentVersion} ➔ v${updateInfo.latestVersion} (${tr('Update Available!')})'
-                      : 'Lunera v${UpdateCheckerService.currentVersion}${kDebugMode ? ' (Dev)' : ''} • ${kDebugMode ? 'Debug Build' : 'Latest Release'}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: updateInfo != null ? C.coral : muted,
-                    fontWeight: updateInfo != null ? FontWeight.w700 : null,
-                  ),
-                ),
-                trailing: Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.iconDefault),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  if (updateInfo != null) {
-                    UpdateCheckerService.showUpdateDialog(context, updateInfo);
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(tr('Checking for updates...')),
-                        duration: const Duration(seconds: 1),
-                      ),
-                    );
-                    UpdateCheckerService.checkAndPromptUpdate(context,
-                        ref: ref, silentIfUpToDate: false);
-                  }
-                },
-              ),
-              const Divider(height: 1, indent: 68),
-              ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: iconBadge(LucideIcons.bookOpen, Pastel.rose),
-                title: Text(
-                  tr('Version Changelog'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                subtitle: Text(
-                  tr(
-                    "See what's new in v{version} and past releases",
-                    {'version': UpdateCheckerService.currentVersion},
-                  ),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                trailing: Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.iconDefault),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  showAppChangelogSheet(context);
-                },
-              ),
-              const Divider(height: 1, indent: 68),
-              ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: iconBadge(LucideIcons.code, Pastel.mint),
-                title: Text(
-                  tr('GitHub Repository'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                subtitle: Text(
-                  tr('View source code, release notes, and issue tracker.'),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                trailing: const Icon(LucideIcons.externalLink, size: 18),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  UpdateCheckerService.openUrl(
-                      'https://github.com/valynlove/lunera');
-                },
-              ),
-              const Divider(height: 1, indent: 68),
-              ListTile(
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                leading: iconBadge(LucideIcons.shieldCheck, C.amber),
-                title: Text(
-                  tr('Medical Disclaimer'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                subtitle: Text(
-                  tr('Lunera is a personal tracking tool and not a substitute for professional medical advice.'),
-                  style: TextStyle(fontSize: 12, color: muted),
-                ),
-                trailing: const Icon(LucideIcons.info, size: 18),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  _showDisclaimerDialog(context);
-                },
-              ),
-            ],
-          ),
-        ),
-      ],
+          );
+        },
+      ),
     );
+  }
 
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: context.pagePadding(top: 16, bottom: 48),
-          children: [
-            AdaptivePageFrame(
-              maxWidth: _tab == 0 ? 1080 : 760,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AdaptivePageHeader(
-                    title: tr('Settings'),
-                    onBack: () => Navigator.pop(context),
+  void _showAboutToolsSheet(BuildContext context, AppUpdateInfo? updateInfo) {
+    final muted = context.lunera.textSecondary;
+    showSheet<void>(
+      context,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            tr('About & Support'),
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          gap(10),
+          _SettingsNavRow(
+            icon: LucideIcons.download,
+            accent: updateInfo != null ? C.coral : Pastel.sky,
+            title: tr('Check for Updates'),
+            subtitle: updateInfo != null
+                ? 'v${UpdateCheckerService.currentVersion} ➔ v${updateInfo.latestVersion} (${tr('Update Available!')})'
+                : 'Lunera v${UpdateCheckerService.currentVersion}${kDebugMode ? ' (Dev)' : ''} • ${kDebugMode ? 'Debug Build' : 'Latest Release'}',
+            trailingLabel: updateInfo != null ? tr('NEW') : null,
+            trailingColor: updateInfo != null ? C.coral : null,
+            onTap: () {
+              Navigator.pop(context);
+              if (updateInfo != null) {
+                UpdateCheckerService.showUpdateDialog(context, updateInfo);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(tr('Checking for updates...')),
+                    duration: const Duration(seconds: 1),
                   ),
-                  gap(12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      child: PillTabs<int>(
-                        items: [
-                          (0, tr('All')),
-                          (1, tr('General')),
-                          (2, tr('Clinical')),
-                          (3, tr('Privacy')),
-                          (4, tr('Data')),
-                        ],
-                        value: _tab,
-                        onChanged: (v) {
-                          HapticFeedback.selectionClick();
-                          setState(() => _tab = v);
-                        },
-                      ),
-                    ),
-                  ),
-                  gap(16),
-                  if (_tab == 0)
-                    AdaptiveSplitView(
-                      primaryFlex: 1,
-                      secondaryFlex: 1,
-                      primary: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [therapySection, privacySection],
-                      ),
-                      secondary: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [dataSection, generalSection],
-                      ),
-                    )
-                  else if (_tab == 1)
-                    generalSection
-                  else if (_tab == 2)
-                    therapySection
-                  else if (_tab == 3)
-                    privacySection
-                  else
-                    dataSection,
-                ],
-              ),
+                );
+                UpdateCheckerService.checkAndPromptUpdate(context,
+                    ref: ref, silentIfUpToDate: false);
+              }
+            },
+          ),
+          const Divider(height: 1),
+          _SettingsNavRow(
+            icon: LucideIcons.bookOpen,
+            accent: Pastel.rose,
+            title: tr('Version Changelog'),
+            subtitle: tr(
+              "See what's new in v{version} and past releases",
+              {'version': UpdateCheckerService.currentVersion},
             ),
-          ],
-        ),
+            onTap: () {
+              Navigator.pop(context);
+              showAppChangelogSheet(context);
+            },
+          ),
+          const Divider(height: 1),
+          _SettingsNavRow(
+            icon: LucideIcons.info,
+            accent: Pastel.lilac,
+            title: tr('About {0}', [appName]),
+            subtitle: tr('Personal health & therapy tracking application'),
+            onTap: () {
+              Navigator.pop(context);
+              _showAboutDialog(context);
+            },
+          ),
+          const Divider(height: 1),
+          _SettingsNavRow(
+            icon: LucideIcons.code,
+            accent: Pastel.mint,
+            title: tr('GitHub Repository'),
+            subtitle: tr('View source code, release notes, and issue tracker.'),
+            onTap: () {
+              Navigator.pop(context);
+              UpdateCheckerService.openUrl(
+                  'https://github.com/valynlove/lunera');
+            },
+          ),
+          const Divider(height: 1),
+          _SettingsNavRow(
+            icon: LucideIcons.shieldCheck,
+            accent: C.amber,
+            title: tr('Medical Disclaimer'),
+            subtitle: tr(
+                'Lunera is a personal tracking tool and not a substitute for professional medical advice.'),
+            onTap: () {
+              Navigator.pop(context);
+              _showDisclaimerDialog(context);
+            },
+          ),
+          const Divider(height: 20),
+          Text(
+            tr('Sample Data'),
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+          gap(4),
+          Text(
+            tr('Populate your account with sample therapies, logs, lab results, and stock to test the app. All marked as "(sample)" and can be safely deleted.'),
+            style: TextStyle(fontSize: 12, color: muted),
+          ),
+          gap(10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: () async {
+                  HapticFeedback.selectionClick();
+                  if (!await confirm(
+                      context, tr('Add sample data to your account?'),
+                      ok: tr('Add'))) {
+                    return;
+                  }
+                  HapticFeedback.lightImpact();
+                  ref.read(repoProvider)?.addDemo();
+                },
+                child: Text(tr('Add')),
+              ),
+              OutlinedButton(
+                onPressed: () async {
+                  HapticFeedback.selectionClick();
+                  if (!await confirm(context, tr('Delete all sample data?'),
+                      ok: tr('Delete'))) {
+                    return;
+                  }
+                  HapticFeedback.mediumImpact();
+                  ref.read(repoProvider)?.clearDemo();
+                },
+                child: Text(tr('Delete')),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
   void _showWidgetsGallerySheet(BuildContext context) {
     showSheet(context, const _WidgetsGallerySheet());
+  }
+}
+
+class _SettingsNavRow extends StatelessWidget {
+  const _SettingsNavRow({
+    required this.icon,
+    required this.accent,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.trailingLabel,
+    this.trailingColor,
+  });
+
+  final IconData icon;
+  final Color accent;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final String? trailingLabel;
+  final Color? trailingColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    return InkWell(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            iconBadge(icon, accent),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: tokens.textSecondary,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            if (trailingLabel != null) ...[
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 0,
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 112),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: (trailingColor ?? tokens.brandLavender)
+                        .withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: (trailingColor ?? tokens.brandLavender)
+                          .withValues(alpha: 0.30),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Text(
+                    trailingLabel!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tabular(TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: trailingColor ?? tokens.textSecondary,
+                    )),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(width: 6),
+            Icon(LucideIcons.chevronRight, size: 18, color: C.iconDefault),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactLangSwitch extends StatelessWidget {
+  const _CompactLangSwitch({
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    Widget item(String code, String label) {
+      final selected = value == code;
+      return InkWell(
+        onTap: () => onChanged(code),
+        borderRadius: BorderRadius.circular(8),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? C.cloudWhite : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: selected ? C.obsidianInk : tokens.textSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: tokens.sectionBackground.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(
+          color: tokens.glassHighlight.withValues(alpha: 0.40),
+          width: 0.9,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          item('en', 'EN'),
+          const SizedBox(width: 2),
+          item('id', 'ID'),
+        ],
+      ),
+    );
   }
 }
 

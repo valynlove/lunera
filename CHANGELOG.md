@@ -4,6 +4,19 @@ All notable changes to the **Lunera** personal health & therapy tracking applica
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.2] - 2026-12-03
+
+### Added
+- **True Glassmorphism & Subtle Non-Blocking Background Grain (`lib/theme.dart`, `docs/index.html`, `docs/style.css`):** Upgraded `AppCard`, `GlassHeroCard`, `glassAppBar`, `PillTabs`, and landing page panels with true semi-transparent smoked glass, blurred backdrops (`BackdropFilter` / `backdrop-filter`), crisp thin specular hairline borders, high WCAG AA text contrast, and a subtle low-opacity background film grain layer frozen behind foreground content (`IgnorePointer` / `pointer-events: none`).
+
+### Changed
+- **Glassy Levels Chart Redesign (`lib/ui/levels.dart`, `lib/ui/levels/level_panel.dart`, `lib/ui/levels/levels_page.dart`):** Upgraded hormone overview cards with luminous glowing gradient sparklines and endpoint indicators, and redesigned the full `LevelPanel` with a 3-up smoked-glass KPI strip (`Est. now`, `Window peak`, `Window trough`), recessed dark-glass chart canvas, glowing spline curve, mint target bounds, `NOW` indicator label, interactive frosted-glass scrubbing tooltip & crosshair, and sleek glass toggle pills.
+- **Minimalist Grouped Settings Hub (`lib/ui/settings_page.dart`):** Replaced the crowded 5-tab / 9-section Settings wall with a calm top Account & Cloud Sync status card and 4 minimalist groups (*Therapy & Reminders*, *Privacy & Data*, *App & Widgets*, *About*), moving hormone unit chips, notification controls, backup actions, widget preferences, and sample data into clean progressive-disclosure bottom sheets with inline `EN | ID` language switching.
+- **Responsive Mobile Landing Page Polish (`docs/index.html`, `docs/style.css`, `docs/script.js`):** Fixed cramped phone layouts (`<= 680px`) with a clean mobile capsule header (moving version/changelog into the menu drawer), balanced mobile hero typography and full-width CTAs, simplified Studio chrome (removing duplicate logo bar and tightening nested padding), compact 3-column metric readouts, stacked ledger rows, and contained background glows.
+
+### Fixed
+- **Release Build Notification Sound & R8 Shrinker Compatibility (`android/app/src/main/res/raw/keep.xml`, `android/app/proguard-rules.pro`, `android/app/build.gradle.kts`, `lib/notifications.dart`, `lib/ui/settings_page.dart`):** Added `res/raw/keep.xml` (`tools:keep="@raw/lunera_chime"`) so Android's release resource shrinker no longer strips `lunera_chime.wav` (which previously caused `invalid_sound` failures on test and scheduled notifications in release APKs), added `flutter_local_notifications` + Gson `TypeToken` ProGuard/R8 rules for reliable background alarm deserialization, hardened `AppNotifier.init()` with a local-offset timezone fallback, and surfaced explicit success/error SnackBar feedback on *Send test notification*.
+
 ## [3.0.1] - 2026-12-03
 
 ### Changed

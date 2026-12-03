@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter, PointMode;
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -75,12 +76,12 @@ class LuneraColors extends ThemeExtension<LuneraColors> {
     textPrimary: Color(0xFFF4F2FC), // Soft lavender-white ink (15.58:1)
     textSecondary: Color(0xFFA7A1C2), // Muted twilight lilac-slate (7.00:1)
     border: Color(0xFF312B50), // Quiet twilight violet hairline border
-    glassTop: Color(0xD6262140),
-    glassBottom: Color(0xE8171429),
-    glassFeaturedTop: Color(0xE0312859),
-    glassFeaturedBottom: Color(0xF019152E),
-    glassHighlight: Color(0x45D0BEFF),
-    glassChrome: Color(0xEB151226),
+    glassTop: Color(0xA82A234A), // Semi-transparent frosted glass (~66%)
+    glassBottom: Color(0xC217132A), // Deep smoked base (~76%) for AA contrast
+    glassFeaturedTop: Color(0xB8342A5E), // Featured glass (~72%)
+    glassFeaturedBottom: Color(0xCC1B1633), // Featured smoked base (~80%)
+    glassHighlight: Color(0x52D8C8FF), // Crisp thin specular rim
+    glassChrome: Color(0xCC151226),
     success: Color(0xFF7AC9A6),
     warning: Color(0xFFE6B87A),
     error: Color(0xFFE88B8B),
@@ -559,7 +560,9 @@ Widget appBackdrop(BuildContext context, Widget? child) {
   );
 }
 
-/// Quiet deep-twilight backdrop with logo-inspired lavender & sky-blue light.
+/// Quiet deep-twilight backdrop with logo-inspired lavender, sky-blue, and rose
+/// ambient planes plus an ultra-subtle non-interactive grain texture behind all
+/// foreground content.
 class _ObsidianBackdropCanvas extends StatelessWidget {
   const _ObsidianBackdropCanvas();
 
@@ -574,7 +577,7 @@ class _ObsidianBackdropCanvas extends StatelessWidget {
               center: const Alignment(-0.85, -0.90),
               radius: 1.12,
               colors: [
-                const Color(0xFF9474F4).withValues(alpha: 0.16),
+                const Color(0xFF9474F4).withValues(alpha: 0.20),
                 Colors.transparent,
               ],
             ),
@@ -586,15 +589,73 @@ class _ObsidianBackdropCanvas extends StatelessWidget {
               center: const Alignment(0.95, 0.85),
               radius: 1.08,
               colors: [
-                const Color(0xFF80C2FF).withValues(alpha: 0.09),
+                const Color(0xFF80C2FF).withValues(alpha: 0.12),
                 Colors.transparent,
               ],
             ),
           ),
         ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(0.75, -0.25),
+              radius: 0.92,
+              colors: [
+                const Color(0xFFE594B8).withValues(alpha: 0.08),
+                Colors.transparent,
+              ],
+            ),
+          ),
+        ),
+        const Positioned.fill(
+          child: CustomPaint(
+            painter: _SubtleGrainPainter(),
+          ),
+        ),
       ],
     );
   }
+}
+
+/// Deterministic, low-opacity background film grain frozen inside the root
+/// [RepaintBoundary] so it adds tactile depth without covering text or blocking
+/// pointer input.
+class _SubtleGrainPainter extends CustomPainter {
+  const _SubtleGrainPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rng = math.Random(42);
+    final count =
+        ((size.width * size.height) / 380).round().clamp(450, 1800);
+    final lightPts = <Offset>[];
+    final darkPts = <Offset>[];
+    for (var i = 0; i < count; i++) {
+      final pt = Offset(
+        rng.nextDouble() * size.width,
+        rng.nextDouble() * size.height,
+      );
+      if (i.isEven) {
+        lightPts.add(pt);
+      } else {
+        darkPts.add(pt);
+      }
+    }
+    final lightPaint = Paint()
+      ..color = const Color(0xFFF4F2FC).withValues(alpha: 0.032)
+      ..strokeWidth = 1.0
+      ..strokeCap = StrokeCap.square;
+    final darkPaint = Paint()
+      ..color = const Color(0xFF07060D).withValues(alpha: 0.048)
+      ..strokeWidth = 1.0
+      ..strokeCap = StrokeCap.square;
+    canvas.drawPoints(PointMode.points, lightPts, lightPaint);
+    canvas.drawPoints(PointMode.points, darkPts, darkPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SubtleGrainPainter oldDelegate) => false;
 }
 
 /// Selective frosted AppBar adapting cleanly between Gentle Living (Light)
@@ -622,15 +683,20 @@ PreferredSizeWidget glassAppBar(
     scrolledUnderElevation: 0,
     iconTheme: IconThemeData(color: fg),
     actionsIconTheme: IconThemeData(color: fg),
-    flexibleSpace: DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            tokens.glassChrome,
-            tokens.background.withValues(alpha: tokens.isDark ? 0.92 : 0.88),
-          ],
+    flexibleSpace: ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                tokens.glassChrome,
+                tokens.background.withValues(alpha: tokens.isDark ? 0.78 : 0.84),
+              ],
+            ),
+          ),
         ),
       ),
     ),
@@ -910,9 +976,12 @@ class PillTabs<T> extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: tokens.sectionBackground.withValues(alpha: 0.92),
+        color: tokens.sectionBackground.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: tokens.border),
+        border: Border.all(
+          color: tokens.glassHighlight.withValues(alpha: 0.45),
+          width: 0.9,
+        ),
       ),
       child: Row(children: [
         for (final it in items)
@@ -1177,8 +1246,18 @@ Future<T?> showSheet<T>(BuildContext c, Widget w) {
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: borderRadius,
-              color: tokens.surface,
-              border: Border.all(color: tokens.border, width: 1.0),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  tokens.glassFeaturedTop,
+                  tokens.glassFeaturedBottom,
+                ],
+              ),
+              border: Border.all(
+                color: tokens.glassHighlight.withValues(alpha: 0.45),
+                width: 1.0,
+              ),
               boxShadow: [
                 BoxShadow(
                   color: tokens.isDark
@@ -1191,37 +1270,43 @@ Future<T?> showSheet<T>(BuildContext c, Widget w) {
             ),
             child: ClipRRect(
               borderRadius: borderRadius,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 0),
-                      child: IconButton(
-                        onPressed: () => Navigator.of(b).pop(),
-                        icon: const Icon(LucideIcons.x, size: 20),
-                        tooltip: b.tr('Close'),
-                        constraints: const BoxConstraints(
-                          minWidth: 48,
-                          minHeight: 48,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 8, 0),
+                          child: IconButton(
+                            onPressed: () => Navigator.of(b).pop(),
+                            icon: const Icon(LucideIcons.x, size: 20),
+                            tooltip: b.tr('Close'),
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(
-                        24,
-                        0,
-                        24,
-                        MediaQuery.of(b).viewInsets.bottom + 24,
+                      Flexible(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.fromLTRB(
+                            24,
+                            0,
+                            24,
+                            MediaQuery.of(b).viewInsets.bottom + 24,
+                          ),
+                          child: w,
+                        ),
                       ),
-                      child: w,
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -1260,6 +1345,80 @@ class AppCard extends StatelessWidget {
     final borderRadius = BorderRadius.circular(radius);
     final rimAccent = accentColor ?? tokens.brandLavender;
 
+    final cardSurface = CustomPaint(
+      foregroundPainter: solid
+          ? null
+          : GlassRimBorderPainter(
+              radius: radius,
+              featured: highlight,
+              strokeWidth: highlight ? 1.15 : 0.95,
+              accentColor: rimAccent,
+              brightness: tokens.brightness,
+            ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: borderRadius,
+          color: solid ? tokens.surface : null,
+          border: solid
+              ? Border.all(
+                  color: highlight
+                      ? rimAccent.withValues(alpha: 0.55)
+                      : tokens.border,
+                )
+              : null,
+          gradient: solid
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: highlight
+                      ? [
+                          tokens.glassFeaturedTop,
+                          tokens.glassFeaturedBottom
+                        ]
+                      : [tokens.glassTop, tokens.glassBottom],
+                ),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: Stack(
+            children: [
+              if (!solid)
+                Positioned(
+                  top: 0,
+                  left: 20,
+                  right: 20,
+                  height: 1,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            tokens.glassHighlight.withValues(alpha: 0.0),
+                            tokens.glassHighlight,
+                            tokens.glassHighlight.withValues(alpha: 0.0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (onTap != null)
+                InkWell(
+                  onTap: onTap,
+                  borderRadius: borderRadius,
+                  hoverColor: tokens.primary.withValues(alpha: 0.05),
+                  focusColor: tokens.primary.withValues(alpha: 0.12),
+                  child: Padding(padding: padding, child: child),
+                )
+              else
+                Padding(padding: padding, child: child),
+            ],
+          ),
+        ),
+      ),
+    );
+
     final card = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
@@ -1275,76 +1434,12 @@ class AppCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: CustomPaint(
-          foregroundPainter: solid
-              ? null
-              : GlassRimBorderPainter(
-                  radius: radius,
-                  featured: highlight,
-                  strokeWidth: highlight ? 1.2 : 1.0,
-                  accentColor: rimAccent,
-                  brightness: tokens.brightness,
-                ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: borderRadius,
-              color: solid ? tokens.surface : null,
-              border: solid
-                  ? Border.all(
-                      color: highlight
-                          ? rimAccent.withValues(alpha: 0.55)
-                          : tokens.border,
-                    )
-                  : null,
-              gradient: solid
-                  ? null
-                  : LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: highlight
-                          ? [tokens.glassFeaturedTop, tokens.glassFeaturedBottom]
-                          : [tokens.glassTop, tokens.glassBottom],
-                    ),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: Stack(
-                children: [
-                  if (!solid)
-                    Positioned(
-                      top: 0,
-                      left: 20,
-                      right: 20,
-                      height: 1,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                tokens.glassHighlight.withValues(alpha: 0.0),
-                                tokens.glassHighlight,
-                                tokens.glassHighlight.withValues(alpha: 0.0),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (onTap != null)
-                    InkWell(
-                      onTap: onTap,
-                      borderRadius: borderRadius,
-                      hoverColor: tokens.primary.withValues(alpha: 0.05),
-                      focusColor: tokens.primary.withValues(alpha: 0.12),
-                      child: Padding(padding: padding, child: child),
-                    )
-                  else
-                    Padding(padding: padding, child: child),
-                ],
+        child: solid
+            ? cardSurface
+            : BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                child: cardSurface,
               ),
-            ),
-          ),
-        ),
       ),
     );
 
@@ -1400,31 +1495,33 @@ class GlassHeroCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: CustomPaint(
-          foregroundPainter: GlassRimBorderPainter(
-            radius: radius,
-            featured: true,
-            strokeWidth: 1.2,
-            accentColor: accent,
-            brightness: tokens.brightness,
-          ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: borderRadius,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? [
-                        tokens.elevatedSurface.withValues(alpha: 0.88),
-                        tokens.surface.withValues(alpha: 0.94),
-                      ]
-                    : [
-                        Colors.white.withValues(alpha: 0.92),
-                        tokens.sectionBackground.withValues(alpha: 0.86),
-                      ],
-              ),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: CustomPaint(
+            foregroundPainter: GlassRimBorderPainter(
+              radius: radius,
+              featured: true,
+              strokeWidth: 1.1,
+              accentColor: accent,
+              brightness: tokens.brightness,
             ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: borderRadius,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: isDark
+                      ? [
+                          tokens.glassFeaturedTop,
+                          tokens.glassFeaturedBottom,
+                        ]
+                      : [
+                          Colors.white.withValues(alpha: 0.88),
+                          tokens.sectionBackground.withValues(alpha: 0.82),
+                        ],
+                ),
+              ),
             child: Material(
               color: Colors.transparent,
               child: Stack(
@@ -1480,6 +1577,7 @@ class GlassHeroCard extends StatelessWidget {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

@@ -92,8 +92,8 @@ class LevelsPage extends ConsumerWidget {
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: Text(tr('Levels'),
-                          style: display(isWide ? 36 : 40)),
+                      child:
+                          Text(tr('Levels'), style: display(isWide ? 36 : 40)),
                     ),
                   ),
                   if (guideBtn != null) guideBtn,
@@ -255,87 +255,79 @@ class _LevelCard extends ConsumerWidget {
         accentColor: hColor,
         onTap: () {
           HapticFeedback.selectionClick();
-          Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => HormonePage(hormoneId)));
+          Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => HormonePage(hormoneId)));
         },
         child: Row(children: [
           Expanded(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: hColor,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          p.name,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: C.mist),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: hColor,
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    tr('Lab result, {0}', [_date(last.at)]),
-                    style: tabular(TextStyle(
-                        fontSize: 12,
-                        color: Pastel.mist.withValues(alpha: 0.85))),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  gap(8),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text.rich(TextSpan(
-                        text: '${last.prefix}${fmt(last.base / f)}',
-                        style: tabular(display(36, color: C.mist)),
-                        children: [
-                          TextSpan(
-                              text: ' $u',
-                              style: TextStyle(
-                                  fontSize: 14,
-                                  color: Pastel.cream.withValues(alpha: 0.88),
-                                  fontWeight: FontWeight.w500)),
-                        ])),
-                  ),
-                  if (delta != null) ...[
-                    gap(4),
-                    Text(
-                      tr('{0} {1}% from previous test', [
-                        delta >= 0 ? '↑' : '↓',
-                        delta.abs().toStringAsFixed(0)
-                      ]),
-                      style: tabular(TextStyle(
-                          fontSize: 11.5,
-                          color: Pastel.mist.withValues(alpha: 0.90),
-                          fontWeight: FontWeight.w500)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      p.name,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700, color: C.mist),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  ],
-                  if (status != null) status,
-                ]),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                tr('Lab result, {0}', [_date(last.at)]),
+                style: tabular(TextStyle(
+                    fontSize: 12, color: Pastel.mist.withValues(alpha: 0.85))),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              gap(8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text.rich(TextSpan(
+                    text: '${last.prefix}${fmt(last.base / f)}',
+                    style: tabular(display(36, color: C.mist)),
+                    children: [
+                      TextSpan(
+                          text: ' $u',
+                          style: TextStyle(
+                              fontSize: 14,
+                              color: Pastel.cream.withValues(alpha: 0.88),
+                              fontWeight: FontWeight.w500)),
+                    ])),
+              ),
+              if (delta != null) ...[
+                gap(4),
+                Text(
+                  tr('{0} {1}% from previous test',
+                      [delta >= 0 ? '↑' : '↓', delta.abs().toStringAsFixed(0)]),
+                  style: tabular(TextStyle(
+                      fontSize: 11.5,
+                      color: Pastel.mist.withValues(alpha: 0.90),
+                      fontWeight: FontWeight.w500)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+              if (status != null) status,
+            ]),
           ),
           const SizedBox(width: 12),
           SizedBox(
-              width: 100,
-              height: 60,
+              width: 116,
+              height: 62,
               child: _spark([for (final l in recent) l.base], hColor)),
         ]),
       ),
@@ -434,12 +426,11 @@ class _TroughReminderCardState extends ConsumerState<_TroughReminderCard> {
           'Last bloodwork was {0} {0?day|days} ago — consider a routine 3-month check-in.',
           [reminder.daysSinceLastLab!]);
     } else {
-      routineText = tr(
-          'Last bloodwork: {0} {0?day|days} ago • Next 3-month check: {1}',
-          [
-            reminder.daysSinceLastLab!,
-            df.format(reminder.nextRoutineLabDate!),
-          ]);
+      routineText =
+          tr('Last bloodwork: {0} {0?day|days} ago • Next 3-month check: {1}', [
+        reminder.daysSinceLastLab!,
+        df.format(reminder.nextRoutineLabDate!),
+      ]);
     }
 
     final daysBadge = reminder.daysUntilTarget;
@@ -507,7 +498,8 @@ class _TroughReminderCardState extends ConsumerState<_TroughReminderCard> {
                 if (slot != null) ...[
                   const SizedBox(height: 4),
                   Text(
-                    tr('Best trough blood-draw window: right before {0} on {1}',
+                    tr(
+                        'Best trough blood-draw window: right before {0} on {1}',
                         [
                           slot.t.name,
                           DateFormat('EEE, d MMM • HH:mm', L10n.code)
