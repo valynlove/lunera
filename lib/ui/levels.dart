@@ -25,33 +25,53 @@ part 'levels/lab_sheet.dart';
 
 String _date(DateTime d) => DateFormat('d MMM y', L10n.code).format(d);
 
-Widget _spark(List<double> ys, [Color? color]) => LineChart(LineChartData(
-      gridData: const FlGridData(show: false),
-      titlesData: const FlTitlesData(show: false),
-      borderData: FlBorderData(show: false),
-      lineTouchData: const LineTouchData(enabled: false),
-      lineBarsData: [
-        LineChartBarData(
-          spots: [
-            for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i])
-          ],
-          isCurved: true,
-          curveSmoothness: 0.35,
-          preventCurveOverShooting: true,
-          color: color ?? C.peony,
-          barWidth: 3,
-          isStrokeCapRound: true,
-          belowBarData: BarAreaData(
-            show: true,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                (color ?? C.peony).withValues(alpha: .24),
-                (color ?? C.peony).withValues(alpha: .02),
-              ],
-            ),
+Widget _spark(List<double> ys, [Color? color]) {
+  final c = color ?? C.peony;
+  final spots = [
+    for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i]),
+  ];
+  return LineChart(LineChartData(
+    gridData: const FlGridData(show: false),
+    titlesData: const FlTitlesData(show: false),
+    borderData: FlBorderData(show: false),
+    lineTouchData: const LineTouchData(enabled: false),
+    lineBarsData: [
+      LineChartBarData(
+        spots: spots,
+        isCurved: true,
+        curveSmoothness: 0.36,
+        preventCurveOverShooting: true,
+        color: c,
+        barWidth: 2.6,
+        isStrokeCapRound: true,
+        shadow: Shadow(
+          color: c.withValues(alpha: 0.45),
+          blurRadius: 7,
+        ),
+        dotData: FlDotData(
+          show: spots.isNotEmpty,
+          checkToShowDot: (spot, barData) => spot.x == spots.last.x,
+          getDotPainter: (spot, percent, barData, index) => FlDotCirclePainter(
+            radius: 3.6,
+            color: C.mist,
+            strokeWidth: 2.2,
+            strokeColor: c,
           ),
         ),
-      ],
-    ));
+        belowBarData: BarAreaData(
+          show: true,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              c.withValues(alpha: .30),
+              c.withValues(alpha: .08),
+              c.withValues(alpha: .0),
+            ],
+            stops: const [0.0, 0.62, 1.0],
+          ),
+        ),
+      ),
+    ],
+  ));
+}

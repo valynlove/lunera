@@ -2314,4 +2314,44 @@ const Map<String, String> idStrings = {
   'Every (days)': 'Setiap (hari)',
   'Every {0} days': 'Setiap {0} hari',
   '{0}d': '{0}h',
+  // v3.0.2 Minimalist Settings & Glassy Levels Chart
+  'Therapy & Reminders': 'Terapi & Pengingat',
+  'Privacy & Data': 'Privasi & Data',
+  'App & Widgets': 'Aplikasi & Widget',
+  'About': 'Tentang',
+  'Units & Schedule': 'Satuan & Jadwal',
+  'Hormone units, day start & HRT counter':
+      'Satuan hormon, awal hari & penghitung HRT',
+  'Rest countdowns & rotation zones': 'Hitung mundur istirahat & zona rotasi',
+  'Notifications': 'Notifikasi',
+  'Dose alarms, lockscreen privacy & hydration':
+      'Alarm dosis, privasi layar kunci & hidrasi',
+  'Mobile only': 'Khusus ponsel',
+  'Wellness': 'Kesehatan',
+  'Off': 'Mati',
+  'On': 'Aktif',
+  'PIN + Biometrics active': 'PIN + Biometrik aktif',
+  '6-digit PIN active': 'PIN 6 digit aktif',
+  '6-digit PIN, biometrics & decoy calculator':
+      'PIN 6 digit, biometrik & kalkulator kamuflase',
+  'Backup & Restore': 'Cadangan & Pulihkan',
+  'Encrypted JSON, CSV history & cloud snapshots':
+      'JSON terenkripsi, riwayat CSV & snapshot cloud',
+  'Share PDF or text summary of labs & doses':
+      'Bagikan ringkasan PDF atau teks lab & dosis',
+  'Widgets & Coach': 'Widget & Pelatih',
+  'Pin 5 home widgets, privacy mask & coach':
+      'Sematkan 5 widget, samaran privasi & pelatih',
+  'Updates, changelog, disclaimer & sample data':
+      'Pembaruan, catatan rilis, penafian & data sampel',
+  'Stored locally. Sign in to enable cloud sync.':
+      'Tersimpan lokal. Masuk untuk mengaktifkan sinkronisasi cloud.',
+  'Signed in': 'Sudah masuk',
+  'Est. now': 'Est. saat ini',
+  'Window peak': 'Puncak rentang',
+  'Window trough': 'Trough rentang',
+  'NOW': 'KINI',
+  'Test notification sent.': 'Notifikasi uji coba dikirim.',
+  'Failed to send test notification: {0}':
+      'Gagal mengirim notifikasi uji coba: {0}',
 };

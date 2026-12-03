@@ -42,10 +42,46 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
-      version: '3.0.1',
+      version: '3.0.2',
       dateEn: 'December 3, 2026',
       dateId: '3 Desember 2026',
       isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'True Glassmorphism & Subtle Background Grain: Upgraded app panels and the landing page with semi-transparent blurred smoked glass, thin hairline specular rims, high-contrast typography, and a low-opacity background grain texture that never covers text or blocks taps.',
+          textId:
+              'Glassmorphism Nyata & Tekstur Grain Latar Halus: Memperbarui panel aplikasi dan landing page dengan kaca semi-transparan buram, garis tepi tipis berkilau, teks kontras tinggi, serta tekstur grain halus di latar yang tidak menutupi teks maupun menghalangi klik.',
+        ),
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Glassy Levels Chart & Minimalist Settings Hub: Redesigned hormone charts with a 3-up KPI glass strip, glowing curve & interactive frosted crosshair tooltip, and simplified Settings into 4 calm groups with clean bottom sheets and an inline EN/ID switch.',
+          textId:
+              'Grafik Levels Bergaya Glassy & Settings Minimalis: Mendesain ulang grafik hormon dengan strip KPI kaca 3 kolom, kurva bercahaya & tooltip crosshair kaca interaktif, serta meringkas halaman Settings menjadi 4 grup tenang dengan bottom sheet rapi dan tombol bahasa EN/ID inline.',
+        ),
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Mobile Landing Page Reflow: Made the web showcase breathable on phones with a decluttered capsule header, balanced Hero scale, compact Studio chrome, and cleaner card spacing.',
+          textId:
+              'Penyempurnaan Landing Page Mobile: Membuat tampilan landing page di HP lebih lega dengan header kapsul ringkas, tipografi Hero seimbang, bar Studio tanpa duplikasi, dan jarak kartu yang lebih nyaman.',
+        ),
+        ChangeItem(
+          type: ChangeType.fixed,
+          textEn:
+              'Release APK Notification Reliability: Kept lunera_chime.wav from being stripped by Android R8 resource shrinking via keep.xml, added ProGuard rules for scheduled notification receivers, hardened timezone initialization fallback, and added explicit status feedback on Send test notification.',
+          textId:
+              'Keandalan Notifikasi pada APK Release: Melindungi lunera_chime.wav agar tidak terhapus oleh resource shrinker R8 lewat keep.xml, menambahkan aturan ProGuard untuk jadwal notifikasi, memperkuat fallback zona waktu, serta menampilkan pesan status saat menekan tombol uji notifikasi.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.1',
+      dateEn: 'December 3, 2026',
+      dateId: '3 Desember 2026',
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.changed,

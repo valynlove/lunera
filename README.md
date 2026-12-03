@@ -4,13 +4,13 @@
 
 # Lunera
 
-*A softer way to grow.*
+_A softer way to grow._
 
 Offline-first, privacy-focused hormone therapy and personal wellness companion built with Flutter.<br />
 Track dosing schedules, explore pharmacokinetic curves, rotate injection sites, and keep every record behind biometric lock.
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v3.0.1-7A5CE0?style=flat-square&labelColor=1B182E" alt="Version v3.0.1" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v3.0.2-7A5CE0?style=flat-square&labelColor=1B182E" alt="Version v3.0.2" /></a>
   <a href="https://flutter.dev"><img src="https://img.shields.io/badge/flutter-3.22+-BEA5FA?style=flat-square&labelColor=1B182E&logo=flutter&logoColor=BEA5FA" alt="Flutter 3.22+" /></a>
   <a href="https://dart.dev"><img src="https://img.shields.io/badge/dart-3.3+-85C5FA?style=flat-square&labelColor=1B182E&logo=dart&logoColor=85C5FA" alt="Dart 3.3+" /></a>
   <img src="https://img.shields.io/badge/storage-offline--first-7AC9A6?style=flat-square&labelColor=1B182E" alt="Offline-First" />
@@ -63,7 +63,7 @@ Track dosing schedules, explore pharmacokinetic curves, rotate injection sites, 
 ## What's New in `v3.0.x`
 
 - **Deep Twilight Lavender Palette:** Unified dark-violet smoked glass theme (`#100E1B` to `#1B182E` surfaces with logo-derived `#BEA5FA` lavender and `#85C5FA` sky-blue accents) synchronized across Flutter, 5 Android Home Screen widgets, and the web landing page + animated `/changelog/` archive.
-- **Balanced 2-Step Therapy Editor & Minimalist More Hub:** Rebuilt Add/Edit Therapy into a guided 2-step flow (*Medication & dose* -> *Schedule*) with live summary and collapsible advanced options, and pruned the More tab to 5 exclusive shortcuts with a header Settings action.
+- **Balanced 2-Step Therapy Editor & Minimalist More Hub:** Rebuilt Add/Edit Therapy into a guided 2-step flow (_Medication & dose_ -> _Schedule_) with live summary and collapsible advanced options, and pruned the More tab to 5 exclusive shortcuts with a header Settings action.
 - **Anatomical Workout Diagrams & Lock-Safe Resume:** Upgraded all 19 Movement Coach pose diagrams with tapered anatomy, motion cues, and floor alignment, paired with native keep-screen-on (`FLAG_KEEP_SCREEN_ON`) and automatic session recovery after screen lock.
 - **Bloom Unfold Splash & Luminous Bloom Chime (`v3.0.1`):** Twin-petal launch reveal with transparent launcher icon and a clearer ~4.3s celesta and glass marimba notification reminder tuned for smartphone speakers.
 
@@ -75,31 +75,31 @@ Track dosing schedules, explore pharmacokinetic curves, rotate injection sites, 
 
 Lunera shares one WCAG AA verified **Deep Twilight Lavender** smoked-glass palette across Flutter (`lib/theme.dart`), Android Home Screen widgets (`android/`), and GitHub Pages (`docs/`), set in **Manrope**.
 
-| Token | Swatch | Role |
-| :--- | :--- | :--- |
-| **Twilight Void / Canvas** | ![#100E1B](https://img.shields.io/badge/-%23100E1B-100E1B?style=flat-square) ![#141223](https://img.shields.io/badge/-%23141223-141223?style=flat-square) | App backdrop, cold-launch splash & widget canvas |
-| **Twilight Surface / Elevated** | ![#1B182E](https://img.shields.io/badge/-%231B182E-1B182E?style=flat-square) ![#24203B](https://img.shields.io/badge/-%2324203B-24203B?style=flat-square) | Solid readable cards, forms, modals & raised chrome |
-| **Twilight Hairline** | ![#312B50](https://img.shields.io/badge/-%23312B50-312B50?style=flat-square) | Subtle card borders & structural dividers |
-| **Lavender White / Muted** | ![#F4F2FC](https://img.shields.io/badge/-%23F4F2FC-F4F2FC?style=flat-square) ![#A7A1C2](https://img.shields.io/badge/-%23A7A1C2-A7A1C2?style=flat-square) | Primary ink (15.5:1) & secondary metadata (7.0:1) |
-| **Logo Lavender / Primary** | ![#BEA5FA](https://img.shields.io/badge/-%23BEA5FA-BEA5FA?style=flat-square) ![#7A5CE0](https://img.shields.io/badge/-%237A5CE0-7A5CE0?style=flat-square) | Brand highlight, active navigation & filled CTAs |
-| **Logo Sky Blue** | ![#85C5FA](https://img.shields.io/badge/-%2385C5FA-85C5FA?style=flat-square) | Secondary clinical accent & adherence telemetry |
-| **Estradiol Rose / Calm Mint** | ![#E594B8](https://img.shields.io/badge/-%23E594B8-E594B8?style=flat-square) ![#7AC9A6](https://img.shields.io/badge/-%237AC9A6-7AC9A6?style=flat-square) | Estradiol (E2) series, completed doses & rested sites |
+| Token                           | Swatch                                                                                                                                                    | Role                                                  |
+| :------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------- |
+| **Twilight Void / Canvas**      | ![#100E1B](https://img.shields.io/badge/-%23100E1B-100E1B?style=flat-square) ![#141223](https://img.shields.io/badge/-%23141223-141223?style=flat-square) | App backdrop, cold-launch splash & widget canvas      |
+| **Twilight Surface / Elevated** | ![#1B182E](https://img.shields.io/badge/-%231B182E-1B182E?style=flat-square) ![#24203B](https://img.shields.io/badge/-%2324203B-24203B?style=flat-square) | Solid readable cards, forms, modals & raised chrome   |
+| **Twilight Hairline**           | ![#312B50](https://img.shields.io/badge/-%23312B50-312B50?style=flat-square)                                                                              | Subtle card borders & structural dividers             |
+| **Lavender White / Muted**      | ![#F4F2FC](https://img.shields.io/badge/-%23F4F2FC-F4F2FC?style=flat-square) ![#A7A1C2](https://img.shields.io/badge/-%23A7A1C2-A7A1C2?style=flat-square) | Primary ink (15.5:1) & secondary metadata (7.0:1)     |
+| **Logo Lavender / Primary**     | ![#BEA5FA](https://img.shields.io/badge/-%23BEA5FA-BEA5FA?style=flat-square) ![#7A5CE0](https://img.shields.io/badge/-%237A5CE0-7A5CE0?style=flat-square) | Brand highlight, active navigation & filled CTAs      |
+| **Logo Sky Blue**               | ![#85C5FA](https://img.shields.io/badge/-%2385C5FA-85C5FA?style=flat-square)                                                                              | Secondary clinical accent & adherence telemetry       |
+| **Estradiol Rose / Calm Mint**  | ![#E594B8](https://img.shields.io/badge/-%23E594B8-E594B8?style=flat-square) ![#7AC9A6](https://img.shields.io/badge/-%237AC9A6-7AC9A6?style=flat-square) | Estradiol (E2) series, completed doses & rested sites |
 
 ---
 
 ## Technology Stack
 
-| Layer | Technology |
-| :--- | :--- |
-| **Framework & Language** | Flutter (Stable) & Dart 3 (`>= 3.3.0 < 4.0.0`) |
-| **UI & Typography** | Deep Twilight Lavender Design System (`google_fonts` Manrope, `lucide_icons_flutter`) |
-| **State Management** | Riverpod (`flutter_riverpod`) |
-| **Charts & Visualization** | `fl_chart` & custom `CustomPainter` canvases |
-| **Notifications & Alarms** | `flutter_local_notifications`, `timezone`, `flutter_timezone` |
-| **Security & Crypto** | `local_auth`, `flutter_secure_storage`, `cryptography` (AES-256-GCM / PBKDF2) |
-| **Optional Cloud Sync** | Firebase Core, Firebase Auth & Cloud Firestore |
-| **Android Widgets** | `home_widget` + native Kotlin `AppWidgetProvider` / `RemoteViews` |
-| **Web Showcase & CI/CD** | Static HTML/CSS/JS in `docs/` + GitHub Actions (Split-ABI APKs, Releases & Pages) |
+| Layer                      | Technology                                                                            |
+| :------------------------- | :------------------------------------------------------------------------------------ |
+| **Framework & Language**   | Flutter (Stable) & Dart 3 (`>= 3.3.0 < 4.0.0`)                                        |
+| **UI & Typography**        | Deep Twilight Lavender Design System (`google_fonts` Manrope, `lucide_icons_flutter`) |
+| **State Management**       | Riverpod (`flutter_riverpod`)                                                         |
+| **Charts & Visualization** | `fl_chart` & custom `CustomPainter` canvases                                          |
+| **Notifications & Alarms** | `flutter_local_notifications`, `timezone`, `flutter_timezone`                         |
+| **Security & Crypto**      | `local_auth`, `flutter_secure_storage`, `cryptography` (AES-256-GCM / PBKDF2)         |
+| **Optional Cloud Sync**    | Firebase Core, Firebase Auth & Cloud Firestore                                        |
+| **Android Widgets**        | `home_widget` + native Kotlin `AppWidgetProvider` / `RemoteViews`                     |
+| **Web Showcase & CI/CD**   | Static HTML/CSS/JS in `docs/` + GitHub Actions (Split-ABI APKs, Releases & Pages)     |
 
 ---
 
@@ -109,7 +109,7 @@ Lunera shares one WCAG AA verified **Deep Twilight Lavender** smoked-glass palet
 
 - [Flutter SDK](https://docs.flutter.dev/get-started/install) (Dart `>= 3.3.0 < 4.0.0`)
 - [Android Studio](https://developer.android.com/studio) or VS Code
-- *(Optional)* Firebase project with Authentication & Cloud Firestore enabled for multi-device backup sync
+- _(Optional)_ Firebase project with Authentication & Cloud Firestore enabled for multi-device backup sync
 
 ### Run Locally
 

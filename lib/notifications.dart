@@ -297,16 +297,31 @@ class AppNotifier {
     }
   }
 
+  static Future<void> _configureLocalTimezone() async {
+    tzdata.initializeTimeZones();
+    try {
+      final info = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(info.identifier));
+      return;
+    } catch (_) {}
+    try {
+      final offset = DateTime.now().timeZoneOffset;
+      for (final loc in tz.timeZoneDatabase.locations.values) {
+        if (loc.currentTimeZone.offset == offset) {
+          tz.setLocalLocation(loc);
+          return;
+        }
+      }
+    } catch (_) {}
+    tz.setLocalLocation(tz.UTC);
+  }
+
   static Future<void> snoozeFromResponse(NotificationResponse r) async {
     final m = snoozeMinutes(r.actionId);
     final p = parseSnoozePayload(r.payload);
     if (m == null || p == null) return;
     try {
-      tzdata.initializeTimeZones();
-      try {
-        final info = await FlutterTimezone.getLocalTimezone();
-        tz.setLocalLocation(tz.getLocation(info.identifier));
-      } catch (_) {}
+      await _configureLocalTimezone();
       final plugin = FlutterLocalNotificationsPlugin();
       final exact = (await plugin
               .resolvePlatformSpecificImplementation<
@@ -336,9 +351,7 @@ class AppNotifier {
 
   Future<void> init() async {
     if (_ready || !supported) return;
-    tzdata.initializeTimeZones();
-    final info = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(info.identifier));
+    await _configureLocalTimezone();
     await _plugin.initialize(
       settings: InitializationSettings(
         android: const AndroidInitializationSettings('@mipmap/ic_launcher'),

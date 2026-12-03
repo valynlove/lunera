@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lunera/l10n.dart';
@@ -233,6 +234,26 @@ void main() {
         hydrationNotificationText(const Prefs(discreetNotify: 'minimal')),
         equals(('Lunera ✦', 'Gentle reminder.')),
       );
+    });
+
+    test('Release build preserves lunera_chime raw resource and R8 notification rules', () {
+      final keepXml = File('android/app/src/main/res/raw/keep.xml');
+      expect(keepXml.existsSync(), isTrue);
+      final keepContent = keepXml.readAsStringSync();
+      expect(keepContent, contains('@raw/lunera_chime'));
+
+      final proguard = File('android/app/proguard-rules.pro');
+      expect(proguard.existsSync(), isTrue);
+      final proguardContent = proguard.readAsStringSync();
+      expect(proguardContent, contains('com.dexterous.flutterlocalnotifications'));
+      expect(proguardContent, contains('com.google.gson.reflect.TypeToken'));
+
+      final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+      expect(gradle, contains('proguard-rules.pro'));
+
+      final dose = buildDoseNotificationDetails(withActions: false);
+      expect(dose.android?.channelId, equals('doses'));
+      expect(dose.android?.importance, equals(Importance.max));
     });
   });
 }
