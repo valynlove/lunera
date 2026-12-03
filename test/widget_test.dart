@@ -57,12 +57,71 @@ void main() {
   });
   group('Lunera App Metadata & Smoke Tests', () {
     test('UpdateCheckerService version check configuration', () {
-      expect(UpdateCheckerService.currentVersion, equals('3.0.2'));
+      expect(UpdateCheckerService.currentVersion, equals('3.0.3'));
+      final s = UpdateCheckerService.summarizeReleaseNotes('''
+### Added
+- **True Glassmorphism (`lib/theme.dart`, `docs/style.css`):** Upgraded cards with blurred smoked glass.
+### Changed
+- **Glassy Levels Chart (`lib/ui/levels/level_panel.dart`):** Added 3-up KPI strip.
+- **Minimalist Settings (`lib/ui/settings_page.dart`):** Simplified into 4 groups.
+### Fixed
+- **Release Notification Sound (`keep.xml`):** Preserved chime under R8.
+''');
+      expect(s.items, hasLength(3));
+      expect(s.hiddenCount, equals(1));
+      expect(s.items.first, equals('True Glassmorphism'));
+      expect(s.items.first, isNot(contains('lib/theme.dart')));
+    });
+
+    testWidgets(
+        'UpdateCheckerService.showUpdateDialog renders Obsidian Smoked Glass summary cleanly',
+        (tester) async {
+      L10n.notifier.value = 'en';
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: Builder(
+            builder: (ctx) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () => UpdateCheckerService.showUpdateDialog(
+                  ctx,
+                  const AppUpdateInfo(
+                    currentVersion: '3.0.1',
+                    latestVersion: '3.0.2',
+                    releaseName: 'Lunera v3.0.2',
+                    releaseNotes:
+                        '### Added\n- **Glassmorphism (`lib/theme.dart`):** Smoked glass.\n- **Glassy Chart:** Smooth spline.\n- **Minimalist Settings:** 4 groups.\n- **Release Notifications:** Fixed R8 keep.xml.',
+                    downloadUrl: 'https://example.com/Lunera.apk',
+                    releasePageUrl: 'https://example.com/releases/v3.0.2',
+                    hasUpdate: true,
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(tr('Update Available!')), findsOneWidget);
+      expect(find.text('v3.0.1'), findsOneWidget);
+      expect(find.text('v3.0.2'), findsOneWidget);
+      expect(find.text('Glassmorphism'), findsOneWidget);
+      expect(find.text(tr('+{0} more · Full release notes ↗', [1])),
+          findsOneWidget);
+      expect(find.text(tr('Later')), findsOneWidget);
+      expect(find.text(tr('Update Now')), findsOneWidget);
+
+      await tester.tap(find.text(tr('Later')));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('Update Available!')), findsNothing);
     });
 
     test('AppChangelog releases metadata is populated and ordered', () {
       expect(AppChangelog.releases, isNotEmpty);
-      expect(AppChangelog.releases.first.version, equals('3.0.2'));
+      expect(AppChangelog.releases.first.version, equals('3.0.3'));
       expect(AppChangelog.releases.first.isCurrent, isTrue);
       expect(AppChangelog.releases.first.changes, isNotEmpty);
     });

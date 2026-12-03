@@ -42,10 +42,32 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
-      version: '3.0.2',
+      version: '3.0.3',
       dateEn: 'December 3, 2026',
       dateId: '3 Desember 2026',
       isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Obsidian Smoked Glass Update Dialog & Short Summary: Replaced the legacy update popup with a frosted Obsidian glass modal featuring auto-summarized release highlights (up to 3 concise points) and a link to full release notes.',
+          textId:
+              'Dialog Pembaruan Obsidian & Ringkasan Singkat: Mengganti kotak pembaruan lama dengan dialog kaca Obsidian beserta perangkum otomatis catatan rilis (maks. 3 poin ringkas) dan tautan ke catatan lengkap.',
+        ),
+        ChangeItem(
+          type: ChangeType.fixed,
+          textEn:
+              'Smooth Scrolling Performance on Glass Cards: Removed per-card backdrop blur passes from scrolling lists while keeping semi-transparent smoked glass, thin hairline rims, subtle background grain, and selective blur on floating chrome and modals.',
+          textId:
+              'Performa Guliran Mulus pada Kartu Kaca: Menghapus proses blur berulang per kartu di daftar gulir sambil tetap mempertahankan kaca semi-transparan, garis tepi tipis, tekstur grain latar, serta blur selektif pada bar atas dan dialog.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.2',
+      dateEn: 'December 3, 2026',
+      dateId: '3 Desember 2026',
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.added,

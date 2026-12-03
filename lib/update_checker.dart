@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -46,7 +47,7 @@ final availableUpdateProvider =
 
 class UpdateCheckerService {
   /// Versi aplikasi saat ini. Selalu disinkronkan dengan pubspec.yaml.
-  static const currentVersion = '3.0.2';
+  static const currentVersion = '3.0.3';
 
   static const MethodChannel _channel =
       MethodChannel('com.example.ritme/app_utils');
@@ -241,135 +242,419 @@ class UpdateCheckerService {
     }
   }
 
-  /// Menampilkan dialog pembaruan aplikasi berestetika Arcane Astral & Midnight UI.
+  /// Extracts up to [maxItems] concise, human-readable highlights from raw
+  /// Markdown GitHub release notes (stripping headings, formatting, and
+  /// parenthetical source file paths).
+  static ({List<String> items, int hiddenCount}) summarizeReleaseNotes(
+    String raw, {
+    int maxItems = 3,
+  }) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return (items: const [], hiddenCount: 0);
+
+    final extracted = <String>[];
+    final fallback = <String>[];
+
+    String cleanLine(String s) {
+      var out = s
+          .replaceAll(RegExp(r'^[-*•]\s+'), '')
+          .replaceAll(RegExp(r'\[([^\]]+)\]\([^)]+\)'), r'$1')
+          .replaceAll('**', '')
+          .replaceAll('__', '')
+          .replaceAll('`', '')
+          .trim();
+      // Remove parenthetical file path lists like "(lib/theme.dart, docs/style.css)"
+      out = out.replaceAll(
+        RegExp(r'\s*\([^)]*(?:/|\.dart|\.css|\.html|\.js|\.kt|\.xml|\.pro)[^)]*\)'),
+        '',
+      );
+      // Prefer concise bold title before ":" when present
+      final colonIdx = out.indexOf(':');
+      if (colonIdx > 4 && colonIdx <= 84) {
+        out = out.substring(0, colonIdx).trim();
+      }
+      out = out.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (out.length > 96) {
+        out = '${out.substring(0, 93).trimRight()}…';
+      }
+      return out;
+    }
+
+    for (final rawLine in trimmed.split(RegExp(r'\r?\n'))) {
+      final line = rawLine.trim();
+      if (line.isEmpty) continue;
+      if (line.startsWith('#') ||
+          line.startsWith('---') ||
+          line.startsWith('```') ||
+          line.startsWith('>')) {
+        continue;
+      }
+      if (RegExp(r'^[-*•]\s+').hasMatch(line)) {
+        final cleaned = cleanLine(line);
+        if (cleaned.isNotEmpty) extracted.add(cleaned);
+      } else {
+        final cleaned = cleanLine(line);
+        if (cleaned.isNotEmpty) fallback.add(cleaned);
+      }
+    }
+
+    final pool = extracted.isNotEmpty ? extracted : fallback;
+    if (pool.length <= maxItems) {
+      return (items: pool, hiddenCount: 0);
+    }
+    return (
+      items: pool.sublist(0, maxItems),
+      hiddenCount: pool.length - maxItems,
+    );
+  }
+
+  /// Menampilkan dialog pembaruan aplikasi bergaya Obsidian Smoked Glass
+  /// dengan rangkuman catatan rilis singkat dan aksi Cloud White.
   static void showUpdateDialog(BuildContext context, AppUpdateInfo info) {
     _isShowingDialog = true;
+    final summary = summarizeReleaseNotes(info.releaseNotes);
     showDialog<void>(
       context: context,
       barrierDismissible: true,
       builder: (ctx) {
-        final dark = Theme.of(ctx).brightness == Brightness.dark;
+        final tokens = ctx.lunera;
+        final borderRadius = BorderRadius.circular(26);
         return Dialog(
           backgroundColor: Colors.transparent,
           insetPadding:
-              const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+              const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: DecoratedBox(
               decoration: BoxDecoration(
-                color: dark ? C.deepCard : Colors.white,
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(
-                  color: C.lavender.withValues(alpha: dark ? 0.28 : 0.20),
-                  width: 1.2,
-                ),
+                borderRadius: borderRadius,
                 boxShadow: [
                   BoxShadow(
-                    color: (dark ? C.voidBg : Colors.black12)
-                        .withValues(alpha: 0.50),
-                    blurRadius: 32,
-                    offset: const Offset(0, 10),
+                    color: Colors.black.withValues(alpha: 0.54),
+                    blurRadius: 36,
+                    offset: const Offset(0, 14),
                   ),
-                  if (dark)
-                    BoxShadow(
-                      color: C.aurora.withValues(alpha: 0.16),
-                      blurRadius: 30,
-                      spreadRadius: -4,
-                    ),
                 ],
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Header Row with Glowing Emblem and Titles
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              C.aurora.withValues(alpha: 0.32),
-                              C.magenta.withValues(alpha: 0.18),
-                              Colors.transparent,
-                            ],
-                          ),
-                          border: Border.all(
-                            color: C.lavender.withValues(alpha: 0.42),
-                            width: 1.2,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: C.aurora.withValues(alpha: 0.24),
-                              blurRadius: 16,
-                            ),
+              child: ClipRRect(
+                borderRadius: borderRadius,
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  child: CustomPaint(
+                    foregroundPainter: GlassRimBorderPainter(
+                      radius: 26,
+                      featured: true,
+                      strokeWidth: 1.1,
+                      accentColor: tokens.brandLavender,
+                      brightness: tokens.brightness,
+                    ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: borderRadius,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            tokens.glassFeaturedTop,
+                            tokens.glassFeaturedBottom,
                           ],
                         ),
-                        child: Center(
-                          child: Icon(
-                            LucideIcons.sparkles,
-                            color: dark ? C.coral : C.aurora,
-                            size: 26,
-                          ),
-                        ),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: Stack(
                           children: [
-                            Text(
-                              tr('Update Available!'),
-                              style: display(22,
-                                  color: dark ? Colors.white : C.midnight),
-                            ),
-                            const SizedBox(height: 4),
-                            // Version Pill
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: dark
-                                    ? C.nebula.withValues(alpha: 0.8)
-                                    : Colors.grey.shade100,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: C.lavender.withValues(alpha: 0.32),
-                                  width: 1,
+                            Positioned(
+                              top: 0,
+                              left: 24,
+                              right: 24,
+                              height: 1.1,
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        tokens.glassHighlight
+                                            .withValues(alpha: 0.0),
+                                        tokens.glassHighlight,
+                                        tokens.glassHighlight
+                                            .withValues(alpha: 0.0),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
-                              child: Row(
+                            ),
+                            Padding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(22, 22, 22, 20),
+                              child: Column(
                                 mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Container(
+                                        width: 44,
+                                        height: 44,
+                                        decoration: BoxDecoration(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              tokens.brandLavender
+                                                  .withValues(alpha: 0.22),
+                                              tokens.secondary
+                                                  .withValues(alpha: 0.10),
+                                            ],
+                                          ),
+                                          border: Border.all(
+                                            color: tokens.glassHighlight
+                                                .withValues(alpha: 0.45),
+                                            width: 0.9,
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          LucideIcons.download,
+                                          color: tokens.brandLavender,
+                                          size: 20,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 13),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              tr('Update Available!'),
+                                              style: display(
+                                                19,
+                                                color: tokens.textPrimary,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 5),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 9,
+                                                      vertical: 3),
+                                              decoration: BoxDecoration(
+                                                color: tokens.sectionBackground
+                                                    .withValues(alpha: 0.60),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                                border: Border.all(
+                                                  color: tokens.glassHighlight
+                                                      .withValues(alpha: 0.34),
+                                                  width: 0.8,
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    'v${info.currentVersion}',
+                                                    style: tabular(TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color:
+                                                          tokens.textSecondary,
+                                                    )),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  Icon(
+                                                    LucideIcons.arrowRight,
+                                                    size: 11,
+                                                    color: tokens.brandLavender,
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  Text(
+                                                    'v${info.latestVersion}',
+                                                    style: tabular(TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: tokens.success,
+                                                    )),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
                                   Text(
-                                    'v${info.currentVersion}',
+                                    tr('A new version of Lunera is ready with the latest improvements:'),
                                     style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: dark
-                                          ? Colors.white60
-                                          : Colors.black54,
+                                      fontSize: 13,
+                                      height: 1.48,
+                                      color: tokens.textSecondary,
                                     ),
                                   ),
-                                  const SizedBox(width: 6),
-                                  Icon(
-                                    LucideIcons.arrowRight,
-                                    size: 12,
-                                    color: C.coral,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'v${info.latestVersion}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: dark ? C.coral : C.aurora,
+                                  if (summary.items.isNotEmpty) ...[
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 14, vertical: 12),
+                                      decoration: BoxDecoration(
+                                        color: tokens.sectionBackground
+                                            .withValues(alpha: 0.62),
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: tokens.glassHighlight
+                                              .withValues(alpha: 0.24),
+                                          width: 0.9,
+                                        ),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          for (var i = 0;
+                                              i < summary.items.length;
+                                              i++) ...[
+                                            if (i > 0)
+                                              const SizedBox(height: 7),
+                                            Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Container(
+                                                  width: 5,
+                                                  height: 5,
+                                                  margin: const EdgeInsets.only(
+                                                      top: 6),
+                                                  decoration: BoxDecoration(
+                                                    color: tokens.brandLavender,
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 9),
+                                                Expanded(
+                                                  child: Text(
+                                                    summary.items[i],
+                                                    style: TextStyle(
+                                                      fontSize: 12.5,
+                                                      height: 1.45,
+                                                      color: tokens.textPrimary,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                          if (summary.hiddenCount > 0 &&
+                                              info.releasePageUrl
+                                                  .isNotEmpty) ...[
+                                            const SizedBox(height: 8),
+                                            InkWell(
+                                              onTap: () => openUrl(
+                                                  info.releasePageUrl),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 2),
+                                                child: Text(
+                                                  tr('+{0} more · Full release notes ↗',
+                                                      [summary.hiddenCount]),
+                                                  style: TextStyle(
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: tokens.brandLavender,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
                                     ),
+                                  ],
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    tr('Tap "Update Now" to download and install the new APK.'),
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      height: 1.45,
+                                      color: tokens.textSecondary
+                                          .withValues(alpha: 0.78),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 18),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton(
+                                          onPressed: () =>
+                                              Navigator.of(ctx).pop(),
+                                          style: OutlinedButton.styleFrom(
+                                            minimumSize:
+                                                const Size.fromHeight(44),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                            ),
+                                            backgroundColor: Colors.white
+                                                .withValues(alpha: 0.05),
+                                            side: BorderSide(
+                                              color: tokens.glassHighlight
+                                                  .withValues(alpha: 0.34),
+                                              width: 0.9,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            tr('Later'),
+                                            style: TextStyle(
+                                              color: tokens.textPrimary,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        flex: 2,
+                                        child: FilledButton.icon(
+                                          icon: const Icon(
+                                            LucideIcons.download,
+                                            size: 16,
+                                          ),
+                                          label: Text(
+                                            tr('Update Now'),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          style: FilledButton.styleFrom(
+                                            minimumSize:
+                                                const Size.fromHeight(44),
+                                            backgroundColor: C.cloudWhite,
+                                            foregroundColor: C.obsidianInk,
+                                            elevation: 0,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                            ),
+                                          ),
+                                          onPressed: () {
+                                            Navigator.of(ctx).pop();
+                                            openUrl(info.downloadUrl);
+                                          },
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -377,110 +662,9 @@ class UpdateCheckerService {
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    tr('A new version of Lunera is ready with the latest improvements:'),
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.45,
-                      color:
-                          (dark ? C.mist : C.midnight).withValues(alpha: 0.88),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  if (info.releaseNotes.isNotEmpty)
-                    Container(
-                      constraints: const BoxConstraints(maxHeight: 180),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: dark ? C.midnight : Colors.grey.shade50,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color:
-                              C.lavender.withValues(alpha: dark ? 0.22 : 0.16),
-                        ),
-                      ),
-                      child: Scrollbar(
-                        thumbVisibility: true,
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: Text(
-                            info.releaseNotes,
-                            style: TextStyle(
-                              fontSize: 12,
-                              height: 1.5,
-                              color: (dark ? C.mist : C.midnight)
-                                  .withValues(alpha: 0.90),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 10),
-                  Text(
-                    tr('Tap "Update Now" to download and install the new APK.'),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontStyle: FontStyle.italic,
-                      color:
-                          (dark ? C.mist : C.midnight).withValues(alpha: 0.58),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  // Actions Row
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      OutlinedButton(
-                        onPressed: () => Navigator.of(ctx).pop(),
-                        style: OutlinedButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16)),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 18, vertical: 12),
-                          backgroundColor: dark
-                              ? C.nebula.withValues(alpha: 0.42)
-                              : Colors.grey.shade50,
-                          side: BorderSide(
-                            color: (dark ? C.lavender : C.midnight)
-                                .withValues(alpha: 0.22),
-                          ),
-                        ),
-                        child: Text(
-                          tr('Later'),
-                          style: TextStyle(
-                            color: dark ? C.mist : C.midnight,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      FilledButton.icon(
-                        icon: const Icon(LucideIcons.download, size: 18),
-                        label: Text(
-                          tr('Update Now'),
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: C.aurora,
-                          foregroundColor: Colors.white,
-                          elevation: 3,
-                          shadowColor: C.aurora.withValues(alpha: 0.5),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16)),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 12),
-                        ),
-                        onPressed: () {
-                          Navigator.of(ctx).pop();
-                          openUrl(info.downloadUrl);
-                        },
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
           ),

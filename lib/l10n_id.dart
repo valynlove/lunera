@@ -2354,4 +2354,5 @@ const Map<String, String> idStrings = {
   'Test notification sent.': 'Notifikasi uji coba dikirim.',
   'Failed to send test notification: {0}':
       'Gagal mengirim notifikasi uji coba: {0}',
+  '+{0} more · Full release notes ↗': '+{0} lainnya · Catatan lengkap ↗',
 };
