@@ -70,7 +70,7 @@ class _ArticlePageState extends State<ArticlePage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content:
-              Text(tr('Voice Pitch Studio unlocked in Twilight Sanctuary.')),
+              Text(tr('Voice Pitch Studio unlocked in Calm Space.')),
         ),
       );
     } else {
@@ -187,7 +187,7 @@ class _ArticlePageState extends State<ArticlePage> {
                 ],
               ),
               gap(14),
-              Text(article.title, style: display(30, color: Colors.white)),
+              Text(article.title, style: display(30, color: C.mist)),
               gap(8),
               Text(
                 article.subtitle,
@@ -208,12 +208,12 @@ class _ArticlePageState extends State<ArticlePage> {
                   children: [
                     Row(
                       children: [
-                        const Icon(LucideIcons.sparkles,
+                        Icon(LucideIcons.sparkles,
                             size: 17, color: C.lavender),
                         const SizedBox(width: 8),
                         Text(
                           tr('Key takeaways'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: C.lavender,
@@ -238,10 +238,10 @@ class _ArticlePageState extends State<ArticlePage> {
               for (final section in article.sections) ...[
                 Text(
                   section.heading,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: C.mist,
                     height: 1.3,
                   ),
                 ),
@@ -298,15 +298,15 @@ class _ArticlePageState extends State<ArticlePage> {
                   children: [
                     Row(
                       children: [
-                        const Icon(LucideIcons.info,
+                        Icon(LucideIcons.info,
                             size: 16, color: C.iconDefault),
                         const SizedBox(width: 8),
                         Text(
                           tr('Medical Disclaimer'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: C.mist,
                           ),
                         ),
                       ],
@@ -326,7 +326,7 @@ class _ArticlePageState extends State<ArticlePage> {
                       gap(12),
                       Text(
                         tr('Trusted references'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: C.lavender,
@@ -479,18 +479,18 @@ class _VoiceEasterEggCard extends StatelessWidget {
                   unlocked
                       ? tr('Open Voice Pitch Studio')
                       : tr('Voice Resonance & Pacing Studio'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: C.mist,
                   ),
                 ),
                 gap(4),
                 Text(
                   unlocked
-                      ? tr('Voice Pitch Studio unlocked in Twilight Sanctuary.')
+                      ? tr('Voice Pitch Studio unlocked in Calm Space.')
                       : tr(
-                          'Tap 5 times to unlock the optional Voice Pitch Studio in Twilight Sanctuary.'),
+                          'Tap 5 times to unlock the optional Voice Pitch Studio in Calm Space.'),
                   style: TextStyle(
                     fontSize: 12,
                     color: Pastel.mist.withValues(alpha: 0.80),

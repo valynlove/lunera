@@ -180,10 +180,10 @@ class _JourneyTimelinePageState extends ConsumerState<JourneyTimelinePage> {
                                               ? tr('Your timeline is ready')
                                               : tr(
                                                   'No entries for this filter'),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w700,
-                                            color: Colors.white,
+                                            color: C.mist,
                                           ),
                                         ),
                                         gap(6),
@@ -228,17 +228,17 @@ class _JourneyTimelinePageState extends ConsumerState<JourneyTimelinePage> {
                                         children: [
                                           Row(
                                             children: [
-                                              const Icon(LucideIcons.trendingUp,
+                                              Icon(LucideIcons.trendingUp,
                                                   size: 16,
                                                   color: Pastel.mint),
                                               const SizedBox(width: 8),
                                               Expanded(
                                                 child: Text(
                                                   tr('Earliest vs. Latest Lab Levels'),
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 13.5,
                                                     fontWeight: FontWeight.w700,
-                                                    color: Colors.white,
+                                                    color: C.mist,
                                                   ),
                                                 ),
                                               ),
@@ -254,7 +254,7 @@ class _JourneyTimelinePageState extends ConsumerState<JourneyTimelinePage> {
                                                   Expanded(
                                                     child: Text(
                                                       c.hormoneName,
-                                                      style: const TextStyle(
+                                                      style: TextStyle(
                                                         fontSize: 12.5,
                                                         fontWeight:
                                                             FontWeight.w600,
@@ -304,18 +304,18 @@ class _JourneyTimelinePageState extends ConsumerState<JourneyTimelinePage> {
                                                   Expanded(
                                                     child: Text(
                                                       item.title,
-                                                      style: const TextStyle(
+                                                      style: TextStyle(
                                                         fontSize: 14,
                                                         fontWeight:
                                                             FontWeight.w700,
-                                                        color: Colors.white,
+                                                        color: C.mist,
                                                       ),
                                                     ),
                                                   ),
                                                   const SizedBox(width: 8),
                                                   Text(
                                                     df.format(item.at),
-                                                    style: tabular(const TextStyle(
+                                                    style: tabular(TextStyle(
                                                       fontSize: 11,
                                                       color: C.iconDefault,
                                                     )),

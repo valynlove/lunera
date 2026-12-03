@@ -123,7 +123,7 @@ class _DailyCheckInSheetState extends ConsumerState<DailyCheckInSheet> {
       children: [
         Row(
           children: [
-            const CompanionAvatar(
+            CompanionAvatar(
               mood: CompanionMood.care,
               size: 54,
               glowColor: C.lavender,
@@ -135,11 +135,11 @@ class _DailyCheckInSheetState extends ConsumerState<DailyCheckInSheet> {
                 children: [
                   Text(
                     tr('60-Second Daily Ritual'),
-                    style: display(24, color: Colors.white),
+                    style: display(24, color: C.mist),
                   ),
                   Text(
                     tr('Step {0} of 3', [_step + 1]),
-                    style: tabular(const TextStyle(
+                    style: tabular(TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: C.lavender,
@@ -157,15 +157,15 @@ class _DailyCheckInSheetState extends ConsumerState<DailyCheckInSheet> {
             value: (_step + 1) / 3.0,
             minHeight: 5,
             backgroundColor: C.midnight,
-            valueColor: const AlwaysStoppedAnimation<Color>(Pastel.mint),
+            valueColor: AlwaysStoppedAnimation<Color>(Pastel.mint),
           ),
         ),
         gap(16),
         if (_step == 0) ...[
           Text(
             tr('How does your body and mind feel right now?'),
-            style: const TextStyle(
-                fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
+            style: TextStyle(
+                fontSize: 14, fontWeight: FontWeight.w700, color: C.mist),
           ),
           gap(10),
           Wrap(
@@ -219,8 +219,8 @@ class _DailyCheckInSheetState extends ConsumerState<DailyCheckInSheet> {
         ] else if (_step == 1) ...[
           Text(
             tr('Hydration & today\'s rhythm'),
-            style: const TextStyle(
-                fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
+            style: TextStyle(
+                fontSize: 14, fontWeight: FontWeight.w700, color: C.mist),
           ),
           gap(10),
           AppCard(
@@ -284,8 +284,8 @@ class _DailyCheckInSheetState extends ConsumerState<DailyCheckInSheet> {
         ] else ...[
           Text(
             tr('Take 3 gentle breaths to close'),
-            style: const TextStyle(
-                fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white),
+            style: TextStyle(
+                fontSize: 14, fontWeight: FontWeight.w700, color: C.mist),
           ),
           gap(8),
           Text(

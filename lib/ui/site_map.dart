@@ -135,16 +135,16 @@ class _InjectionSiteMapState extends State<InjectionSiteMap> {
               decoration: BoxDecoration(
                 color: C.deepCard,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white10),
+                border: Border.all(color: C.mist.withValues(alpha: 0.10)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(width: 8, height: 8, decoration: const BoxDecoration(color: Pastel.mint, shape: BoxShape.circle)),
+                  Container(width: 8, height: 8, decoration: BoxDecoration(color: Pastel.mint, shape: BoxShape.circle)),
                   const SizedBox(width: 5),
                   Text('$readyCount ${tr('Ready')}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                   const SizedBox(width: 8),
-                  Container(width: 8, height: 8, decoration: const BoxDecoration(color: C.amber, shape: BoxShape.circle)),
+                  Container(width: 8, height: 8, decoration: BoxDecoration(color: C.amber, shape: BoxShape.circle)),
                   const SizedBox(width: 5),
                   Text('$restingCount ${tr('Resting')}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
                 ],
@@ -178,14 +178,14 @@ class _InjectionSiteMapState extends State<InjectionSiteMap> {
           ),
           child: Row(
             children: [
-              const Icon(LucideIcons.sparkles, color: Pastel.lilac, size: 18),
+              Icon(LucideIcons.sparkles, color: Pastel.lilac, size: 18),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   suggestedSite != null
                       ? tr('Next suggested: {0}. Rotating sites prevents scar tissue and discomfort.', [tr(suggestedSite)])
                       : tr('Rotate your injection sites regularly to allow muscle and subcutaneous tissue to heal.'),
-                  style: const TextStyle(fontSize: 12, color: Pastel.mist),
+                  style: TextStyle(fontSize: 12, color: Pastel.mist),
                 ),
               ),
             ],
@@ -218,7 +218,7 @@ class _InjectionSiteMapState extends State<InjectionSiteMap> {
           height: double.infinity,
           fit: BoxFit.contain,
           filterQuality: FilterQuality.medium,
-          errorBuilder: (_, __, ___) => const Icon(
+          errorBuilder: (_, __, ___) => Icon(
             LucideIcons.user,
             color: Pastel.lilac,
             size: 42,
@@ -387,7 +387,7 @@ class _SiteCard extends StatelessWidget {
             border: Border.all(
               color: isSelected
                   ? Pastel.lilac
-                  : (stat.isSuggested ? Pastel.lilac.withValues(alpha: 0.5) : Colors.white12),
+                  : (stat.isSuggested ? Pastel.lilac.withValues(alpha: 0.5) : C.mist.withValues(alpha: 0.12)),
               width: isSelected ? 1.8 : 1.0,
             ),
             boxShadow: isSelected
@@ -408,10 +408,10 @@ class _SiteCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (isSelected) ...[
-                    const Icon(LucideIcons.circleCheckBig, color: Pastel.lilac, size: 14),
+                    Icon(LucideIcons.circleCheckBig, color: Pastel.lilac, size: 14),
                     const SizedBox(width: 4),
                   ] else if (stat.isSuggested) ...[
-                    const Icon(LucideIcons.star, color: Pastel.butter, size: 14),
+                    Icon(LucideIcons.star, color: Pastel.butter, size: 14),
                     const SizedBox(width: 4),
                   ],
                   Flexible(

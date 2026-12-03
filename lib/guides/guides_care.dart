@@ -231,7 +231,7 @@ const List<GuideArticle> _guidesCare = [
           titleEn: 'Optional practice studio',
           titleId: 'Studio latihan opsional',
           bodyEn:
-              'When you feel ready, tap the Voice Resonance card below 5 times to unlock the optional Voice Pitch Studio in Twilight Sanctuary (on-device only, no audio recorded).',
+              'When you feel ready, tap the Voice Resonance card below 5 times to unlock the optional Voice Pitch Studio in Calm Space (on-device only, no audio recorded).',
           bodyId:
               'Saat kamu sudah merasa siap, ketuk kartu Voice Resonance di bawah 5 kali untuk membuka Voice Pitch Studio opsional di Suaka Senja (diproses di perangkat, tanpa merekam suara).',
         ),

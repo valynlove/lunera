@@ -113,7 +113,7 @@ class _ExportModeDialogState extends State<_ExportModeDialog> {
                 gap(6),
                 Text(
                   _error!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: Pastel.rose,
                     fontWeight: FontWeight.w600,

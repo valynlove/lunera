@@ -106,7 +106,7 @@ class _BodyPageState extends ConsumerState<BodyPage> {
           title: Text(tr(name), style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Text(l == null ? tr('No entries yet') : '${l.$1}\n${fmtDate.format(l.$2)}'),
           isThreeLine: l != null,
-          trailing: const Icon(LucideIcons.chevronRight, size: 18, color: C.iconDefault),
+          trailing: Icon(LucideIcons.chevronRight, size: 18, color: C.iconDefault),
         ),
       );
     }
@@ -365,7 +365,7 @@ class _SizeTab extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Row(children: [
-                  const Icon(LucideIcons.heartHandshake, color: Pastel.lilac, size: 22),
+                  Icon(LucideIcons.heartHandshake, color: Pastel.lilac, size: 22),
                   const SizedBox(width: 8),
                   Text(tr('Bra & Chest Size'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                 ]),
@@ -377,7 +377,7 @@ class _SizeTab extends ConsumerWidget {
                   ),
                   child: Text(
                     'Cup ${bra.cup}',
-                    style: const TextStyle(color: Pastel.lilac, fontWeight: FontWeight.w800, fontSize: 13),
+                    style: TextStyle(color: Pastel.lilac, fontWeight: FontWeight.w800, fontSize: 13),
                   ),
                 ),
               ],
@@ -387,13 +387,13 @@ class _SizeTab extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Text(bra.usUk, style: display(38, color: Colors.white)),
+                Text(bra.usUk, style: display(38, color: C.mist)),
                 const SizedBox(width: 8),
-                Text('/ ${bra.euId}', style: display(22, color: Colors.white.withValues(alpha: 0.8))),
+                Text('/ ${bra.euId}', style: display(22, color: C.mist.withValues(alpha: 0.8))),
                 const SizedBox(width: 10),
                 Text(
                   '(US/UK • EU/ID)',
-                  style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.5)),
+                  style: TextStyle(fontSize: 12, color: C.mist.withValues(alpha: 0.5)),
                 ),
               ],
             ),
@@ -405,20 +405,20 @@ class _SizeTab extends ConsumerWidget {
                 fmt(latest.bust!),
                 fmt(bra.diffCm),
               ]),
-              style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.75)),
+              style: TextStyle(fontSize: 13, color: C.mist.withValues(alpha: 0.75)),
             ),
             if (bra.sisterTight != null || bra.sisterLoose != null) ...[
               gap(14),
-              const Divider(color: Colors.white12, height: 1),
+              Divider(color: C.mist.withValues(alpha: 0.12), height: 1),
               gap(10),
-              Text(tr('Sister Sizes (Equivalent Cup Volume):'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Pastel.mist)),
+              Text(tr('Sister Sizes (Equivalent Cup Volume):'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Pastel.mist)),
               gap(6),
               Wrap(spacing: 8, runSpacing: 6, children: [
                 if (bra.sisterTight != null)
                   Chip(
                     padding: EdgeInsets.zero,
                     labelPadding: const EdgeInsets.symmetric(horizontal: 8),
-                    backgroundColor: Colors.white.withValues(alpha: 0.08),
+                    backgroundColor: C.mist.withValues(alpha: 0.08),
                     label: Text(
                       '${tr('Snug band')}: ${bra.sisterTight}',
                       style: const TextStyle(fontSize: 11),
@@ -428,7 +428,7 @@ class _SizeTab extends ConsumerWidget {
                   Chip(
                     padding: EdgeInsets.zero,
                     labelPadding: const EdgeInsets.symmetric(horizontal: 8),
-                    backgroundColor: Colors.white.withValues(alpha: 0.08),
+                    backgroundColor: C.mist.withValues(alpha: 0.08),
                     label: Text(
                       '${tr('Comfort band')}: ${bra.sisterLoose}',
                       style: const TextStyle(fontSize: 11),
@@ -447,7 +447,7 @@ class _SizeTab extends ConsumerWidget {
         decoration: cardBox(context),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(LucideIcons.shirt, color: Pastel.mint, size: 20),
+            Icon(LucideIcons.shirt, color: Pastel.mint, size: 20),
             const SizedBox(width: 8),
             Text(tr('Estimated Clothing Fit'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
           ]),
@@ -551,7 +551,7 @@ class _SizeTab extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(color: C.peony.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
-                    child: Text(m.braSize!.usUk, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Pastel.lilac)),
+                    child: Text(m.braSize!.usUk, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Pastel.lilac)),
                   ),
               ],
             ),
@@ -584,14 +584,14 @@ class _SizeTab extends ConsumerWidget {
   Widget _measureChip(String label, double val, String unit) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.05),
+          color: C.mist.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          border: Border.all(color: C.mist.withValues(alpha: 0.08)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('$label: ', style: const TextStyle(fontSize: 12, color: Colors.white70)),
+            Text('$label: ', style: TextStyle(fontSize: 12, color: C.mist.withValues(alpha: 0.70))),
             Text('${fmt(val)} $unit', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           ],
         ),
@@ -600,14 +600,14 @@ class _SizeTab extends ConsumerWidget {
   Widget _textChip(String label, String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.05),
+          color: C.mist.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          border: Border.all(color: C.mist.withValues(alpha: 0.08)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('$label: ', style: const TextStyle(fontSize: 12, color: Colors.white70)),
+            Text('$label: ', style: TextStyle(fontSize: 12, color: C.mist.withValues(alpha: 0.70))),
             Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           ],
         ),
@@ -623,7 +623,7 @@ class _MetricTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
+        color: C.mist.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -665,7 +665,7 @@ class _MeasurementTrendsCardState extends State<_MeasurementTrendsCard> {
                 color: Pastel.lilac.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(LucideIcons.trendingUp, color: Pastel.lilac, size: 24),
+              child: Icon(LucideIcons.trendingUp, color: Pastel.lilac, size: 24),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -806,9 +806,9 @@ class _MeasurementTrendsCardState extends State<_MeasurementTrendsCard> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.04),
+              color: C.mist.withValues(alpha: 0.04),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+              border: Border.all(color: C.mist.withValues(alpha: 0.06)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -818,13 +818,13 @@ class _MeasurementTrendsCardState extends State<_MeasurementTrendsCard> {
                   value: '${fmt(firstVal)} $unitLabel'.trim(),
                   date: filtered.first.at,
                 ),
-                Container(width: 1, height: 32, color: Colors.white12),
+                Container(width: 1, height: 32, color: C.mist.withValues(alpha: 0.12)),
                 _StatColumn(
                   label: tr('Current'),
                   value: '${fmt(lastVal)} $unitLabel'.trim(),
                   date: filtered.last.at,
                 ),
-                Container(width: 1, height: 32, color: Colors.white12),
+                Container(width: 1, height: 32, color: C.mist.withValues(alpha: 0.12)),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -984,7 +984,7 @@ class _MeasurementTrendsCardState extends State<_MeasurementTrendsCard> {
             children: [
               Row(
                 children: [
-                  const Icon(LucideIcons.trendingUp, color: Pastel.lilac, size: 22),
+                  Icon(LucideIcons.trendingUp, color: Pastel.lilac, size: 22),
                   const SizedBox(width: 8),
                   Text(tr('Progression Trends'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                 ],
@@ -997,7 +997,7 @@ class _MeasurementTrendsCardState extends State<_MeasurementTrendsCard> {
                 ),
                 child: Text(
                   tr('{0} {0?record|records}', [chronological.length]),
-                  style: const TextStyle(fontSize: 11, color: Pastel.lilac, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 11, color: Pastel.lilac, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -1265,17 +1265,17 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
           ),
           child: Row(
             children: [
-              const Icon(LucideIcons.shirt, color: Pastel.lilac),
+              Icon(LucideIcons.shirt, color: Pastel.lilac),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
                     '${tr('Estimated Bra Size')}: ${liveBra.usUk} (${liveBra.euId})',
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: C.mist),
                   ),
                   Text(
                     'Cup ${liveBra.cup} • ${tr('Diff')} +${fmt(liveBra.diffCm)} cm',
-                    style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.7)),
+                    style: TextStyle(fontSize: 12, color: C.mist.withValues(alpha: 0.7)),
                   ),
                 ]),
               ),
@@ -1295,17 +1295,17 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
           ),
           child: Row(
             children: [
-              const Icon(LucideIcons.footprints, color: Pastel.mint),
+              Icon(LucideIcons.footprints, color: Pastel.mint),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
                     '${tr('Estimated Shoe Size')}: EU ${liveShoe.eu} (US W ${liveShoe.usWomen})',
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Colors.white),
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: C.mist),
                   ),
                   Text(
                     'US Men ${liveShoe.usMen} • UK ${liveShoe.uk} • ${fmt(liveShoe.footCm)} cm',
-                    style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.7)),
+                    style: TextStyle(fontSize: 12, color: C.mist.withValues(alpha: 0.7)),
                   ),
                 ]),
               ),
@@ -1580,8 +1580,8 @@ class _MilestonesTab extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, color: Colors.white),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700, color: C.mist),
                   ),
                 ),
                 IconButton(
@@ -1618,7 +1618,7 @@ class _MilestonesTab extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(LucideIcons.shieldCheck, size: 18, color: C.lavender),
+              Icon(LucideIcons.shieldCheck, size: 18, color: C.lavender),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -1641,7 +1641,7 @@ class _MilestonesTab extends StatelessWidget {
             decoration: cardBox(context),
             child: Column(
               children: [
-                const CompanionAvatar(
+                CompanionAvatar(
                   mood: CompanionMood.love,
                   size: 96,
                   glowColor: C.lavender,
@@ -1685,7 +1685,7 @@ class _MilestonesTab extends StatelessWidget {
                             ),
                             child: Text(
                               tagLabel,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 color: C.lavender,
@@ -1725,10 +1725,10 @@ class _MilestonesTab extends StatelessWidget {
                     gap(6),
                     Text(
                       m.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: C.mist,
                       ),
                     ),
                     if (m.note != null && m.note!.isNotEmpty) ...[

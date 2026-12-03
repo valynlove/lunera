@@ -53,22 +53,25 @@ class HomePage extends ConsumerWidget {
     final displayName = ref.watch(displayNameProvider);
     final greet = greeting();
 
-    final fg = Theme.of(context).colorScheme.onSurface;
+    final tokens = context.lunera;
     final hasWorkoutCard = prefs.showWorkoutHomeCard;
+    final showCompactAdd = !context.isExpanded;
 
     final header = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$greet,',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: fg.withValues(alpha: 0.90),
-                  fontWeight: FontWeight.w500,
+                DateFormat('EEEE, d MMM', L10n.code).format(DateTime.now()),
+                style: tabular(
+                  TextStyle(
+                    fontSize: 12,
+                    color: tokens.textSecondary,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               const SizedBox(height: 2),
@@ -78,9 +81,10 @@ class HomePage extends ConsumerWidget {
                     child: Semantics(
                       header: true,
                       child: Text(
-                        displayName ?? appName,
+                        displayName ?? greet,
                         style: display(
                           context.isCompact ? 24 : 28,
+                          color: tokens.textPrimary,
                           weight: FontWeight.w700,
                         ),
                         maxLines: 1,
@@ -94,17 +98,18 @@ class HomePage extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: C.peony.withValues(alpha: 0.18),
+                        color: tokens.brandLavender.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
-                            color: C.peony.withValues(alpha: 0.4), width: 1),
+                            color: tokens.brandLavender.withValues(alpha: 0.35),
+                            width: 1),
                       ),
                       child: Text(
                         'DEV',
                         style: TextStyle(
                           fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: C.peony,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.brandLavender,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -112,48 +117,40 @@ class HomePage extends ConsumerWidget {
                   ],
                 ],
               ),
-              const SizedBox(height: 3),
-              Text(
-                DateFormat('EEEE, d MMMM y', L10n.code)
-                    .format(DateTime.now()),
-                style: tabular(
-                  TextStyle(
-                    fontSize: 11.5,
-                    color: Pastel.cream.withValues(alpha: 0.85),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
             ],
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 8),
         const CareAlertsBell(),
-        const SizedBox(width: 4),
-        IconButton.filledTonal(
-          tooltip: tr('Add therapy'),
-          onPressed: () {
-            HapticFeedback.lightImpact();
-            showSheet(context, TherapySheet(supplies: supplies));
-          },
-          icon: const Icon(LucideIcons.plus),
-        ),
+        if (showCompactAdd) ...[
+          const SizedBox(width: 4),
+          IconButton(
+            tooltip: tr('Add therapy'),
+            style: IconButton.styleFrom(
+              backgroundColor: tokens.surface,
+              side: BorderSide(color: tokens.border),
+              foregroundColor: tokens.textPrimary,
+            ),
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              showSheet(context, TherapySheet(supplies: supplies));
+            },
+            icon: const Icon(LucideIcons.plus, size: 19),
+          ),
+        ],
         const SizedBox(width: 8),
         Semantics(
           button: true,
           label: tr('Profile'),
-          child: Padding(
-            padding: const EdgeInsets.all(2),
-            child: UserAvatar(
-              size: 44,
-              heroTag: 'profile_photo_hero',
-              onTap: () {
-                HapticFeedback.selectionClick();
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const ProfilePage()),
-                );
-              },
-            ),
+          child: UserAvatar(
+            size: 42,
+            heroTag: 'profile_photo_hero',
+            onTap: () {
+              HapticFeedback.selectionClick();
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const ProfilePage()),
+              );
+            },
           ),
         ),
       ],
@@ -177,13 +174,13 @@ class HomePage extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(LucideIcons.calendarDays,
+                  Icon(LucideIcons.calendarDays,
                       size: 16, color: Pastel.lilac),
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
                       tr('View full schedule in Calendar'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: Pastel.lilac,
@@ -191,7 +188,7 @@ class HomePage extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(LucideIcons.chevronRight,
+                  Icon(LucideIcons.chevronRight,
                       size: 16, color: Pastel.lilac),
                 ],
               ),
@@ -233,7 +230,7 @@ class HomePage extends ConsumerWidget {
                     children: [
                       Row(
                         children: [
-                          const CompanionAvatar(
+                          CompanionAvatar(
                             mood: CompanionMood.wave,
                             size: 70,
                             glowColor: C.aurora,
@@ -242,10 +239,10 @@ class HomePage extends ConsumerWidget {
                           Expanded(
                             child: Text(
                               tr('Get started in 3 calm steps'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                                color: C.mist,
                               ),
                             ),
                           ),
@@ -420,21 +417,43 @@ class HomePage extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ...banners,
-              companion,
-              const SizedBox(height: 14),
-              ...doseCards,
-              week,
-              const MoodQuickCard(),
-              if (hasWorkoutCard) ...[
-                const SizedBox(height: 12),
-                _HomeMovementCoachCard(
-                  therapies: ths,
-                  doseLogs: logs,
-                  prefs: prefs,
+              CalmReveal(
+                delayMs: 0,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: doseCards,
                 ),
-              ],
-              const SizedBox(height: 6),
-              calendarBridge,
+              ),
+              CalmReveal(
+                delayMs: 45,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    week,
+                    companion,
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              CalmReveal(
+                delayMs: 85,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const MoodQuickCard(),
+                    if (hasWorkoutCard) ...[
+                      const SizedBox(height: 12),
+                      _HomeMovementCoachCard(
+                        therapies: ths,
+                        doseLogs: logs,
+                        prefs: prefs,
+                      ),
+                    ],
+                    const SizedBox(height: 6),
+                    calendarBridge,
+                  ],
+                ),
+              ),
             ],
           );
         },
@@ -444,14 +463,14 @@ class HomePage extends ConsumerWidget {
     return Stack(
       children: [
         ListView(
-          padding: context.pagePadding(top: 12, bottom: 92),
+          padding: context.pagePadding(top: 12, bottom: 84),
           children: [
             AdaptivePageFrame(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   header,
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 18),
                   if (ths.isEmpty) ...[
                     if (overdue.isNotEmpty)
                       OverdueAlertBanner(
@@ -477,17 +496,22 @@ class HomePage extends ConsumerWidget {
               HapticFeedback.lightImpact();
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                    builder: (_) => const WorkoutCoachPage()),
+                  builder: (_) => const WorkoutCoachPage(),
+                ),
               );
             },
-            backgroundColor: C.nebula,
-            foregroundColor: Colors.white,
+            backgroundColor: tokens.elevatedSurface,
+            foregroundColor: tokens.textPrimary,
             elevation: 4,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: BorderSide(color: C.lavender.withValues(alpha: 0.42)),
+            highlightElevation: 6,
+            shape: StadiumBorder(
+              side: BorderSide(color: tokens.border),
             ),
-            icon: const Icon(LucideIcons.dumbbell, size: 18, color: C.lavender),
+            icon: Icon(
+              LucideIcons.dumbbell,
+              size: 18,
+              color: tokens.brandLavender,
+            ),
             label: Text(
               tr('Workout'),
               style: const TextStyle(
@@ -547,10 +571,10 @@ class _HomeMovementCoachCard extends ConsumerWidget {
               children: [
                 Text(
                   tr('Movement Coach'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: C.mist,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -567,7 +591,7 @@ class _HomeMovementCoachCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 8),
-          const Icon(LucideIcons.chevronRight,
+          Icon(LucideIcons.chevronRight,
               size: 18, color: C.iconDefault),
         ],
       ),

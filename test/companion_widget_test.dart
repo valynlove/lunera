@@ -34,12 +34,12 @@ void main() {
 
       expect(companionBondTier(49).level, 3);
       expect(companionBondTier(50).level, 4);
-      expect(companionBondTier(50).title, 'Celestial Confidante');
+      expect(companionBondTier(50).title, 'Trusted Confidante');
       expect(companionBondTier(50).nextAt, 100);
 
       expect(companionBondTier(99).level, 4);
       expect(companionBondTier(100).level, 5);
-      expect(companionBondTier(100).title, 'Eternal Dusk Soulmate');
+      expect(companionBondTier(100).title, 'Lunera Soulmate');
       expect(companionBondTier(100).nextAt, isNull);
     });
   });

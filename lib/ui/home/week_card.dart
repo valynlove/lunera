@@ -79,11 +79,11 @@ class WeekCard extends ConsumerWidget {
 
     final top = maxTop * 1.2;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
-      decoration: cardBox(context, radius: R.card),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -97,7 +97,7 @@ class WeekCard extends ConsumerWidget {
                     child: Text(
                       tr('Hormone Trend'),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700, color: Colors.white),
+                          fontWeight: FontWeight.w700, color: C.mist),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -124,14 +124,14 @@ class WeekCard extends ConsumerWidget {
                       children: [
                         Text(
                           tr('Levels'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: C.iconActive,
                           ),
                         ),
                         const SizedBox(width: 2),
-                        const Icon(LucideIcons.chevronRight,
+                        Icon(LucideIcons.chevronRight,
                             size: 16, color: C.iconActive),
                       ],
                     ),
@@ -206,6 +206,7 @@ class WeekCard extends ConsumerWidget {
               fontWeight: FontWeight.w500)),
         ),
       ]),
+      ),
     );
   }
 }

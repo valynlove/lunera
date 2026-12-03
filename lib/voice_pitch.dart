@@ -738,7 +738,7 @@ class VoiceReferenceTone {
   String get label => tr(labelKey);
 }
 
-const List<VoiceReferenceTone> voiceReferenceTones = [
+List<VoiceReferenceTone> get voiceReferenceTones => [
   VoiceReferenceTone(hz: 125.0, labelKey: 'Deep tone', color: C.violet),
   VoiceReferenceTone(hz: 165.0, labelKey: 'Neutral pitch', color: Pastel.mint),
   VoiceReferenceTone(hz: 195.0, labelKey: 'Warm femme', color: C.rose),

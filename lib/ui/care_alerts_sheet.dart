@@ -43,7 +43,7 @@ class CareAlertsBell extends ConsumerWidget {
       children: [
         IconButton(
           tooltip: tr('Care Reminders & Alerts'),
-          icon: const Icon(LucideIcons.bell, size: 20, color: C.iconDefault),
+          icon: Icon(LucideIcons.bell, size: 20, color: C.iconDefault),
           onPressed: () {
             HapticFeedback.lightImpact();
             showModalBottomSheet<void>(
@@ -127,9 +127,20 @@ class CareAlertsSheet extends ConsumerWidget {
     );
 
     return Container(
-      decoration: const BoxDecoration(
-        color: C.midnight,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            C.deepCard.withValues(alpha: 0.95),
+            C.midnight.withValues(alpha: 0.98),
+          ],
+        ),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border.all(
+          color: C.lavender.withValues(alpha: 0.26),
+          width: 1.1,
+        ),
       ),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 36),
       child: Column(
@@ -157,10 +168,10 @@ class CareAlertsSheet extends ConsumerWidget {
                   children: [
                     Text(
                       tr('Care Reminders'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: C.mist,
                       ),
                     ),
                     Text(
@@ -191,10 +202,10 @@ class CareAlertsSheet extends ConsumerWidget {
                   gap(12),
                   Text(
                     tr('Everything is serene'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: C.mist,
                     ),
                   ),
                   gap(4),
@@ -247,10 +258,10 @@ class CareAlertsSheet extends ConsumerWidget {
                             Expanded(
                               child: Text(
                                 alert.title,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                                  color: C.mist,
                                 ),
                               ),
                             ),

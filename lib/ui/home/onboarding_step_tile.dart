@@ -38,10 +38,10 @@ class OnboardingStepTile extends StatelessWidget {
                 children: [
                   Text(
                     '$stepNumber. $title',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: C.mist,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -57,7 +57,7 @@ class OnboardingStepTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            const Icon(LucideIcons.chevronRight,
+            Icon(LucideIcons.chevronRight,
                 size: 16, color: C.iconDefault),
           ],
         ),

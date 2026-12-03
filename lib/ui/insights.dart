@@ -76,9 +76,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     } catch (_) {}
   }
 
-  Widget _card(String title, List<Widget> kids) => Container(
+  Widget _card(String title, List<Widget> kids) => AppCard(
         padding: const EdgeInsets.all(20),
-        decoration: cardBox(context, radius: R.card),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title,
               style: Theme.of(context)
@@ -205,7 +204,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                       ? tr('Day {0}: no data yet', [b.$1])
                       : tr('Day {0}: {1} ({2} {2?entry|entries})',
                           [b.$1, b.$3!.toStringAsFixed(1), b.$2]),
-                  const TextStyle(color: Colors.white, fontSize: 12),
+                  TextStyle(color: C.mist, fontSize: 12),
                 );
               },
             ),
@@ -386,7 +385,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             gap(8),
             Text(
               b.avgMood != null ? '${b.avgMood!.toStringAsFixed(1)} / 5' : '—',
-              style: tabular(display(24, color: Colors.white)),
+              style: tabular(display(24, color: C.mist)),
             ),
             Text(
               tr('{0} {0?check-in|check-ins}', [b.entryCount]),
@@ -448,10 +447,10 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           gap(12),
           Text(
             phaseReport.summaryHeadline!,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: C.mist,
               height: 1.4,
             ),
           ),
@@ -507,7 +506,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(value, style: tabular(display(22, color: Colors.white))),
+                  Text(value, style: tabular(display(22, color: C.mist))),
                   Text(
                     label,
                     maxLines: 1,
@@ -539,7 +538,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             child: Text(
               monthLabel,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
                 color: C.lavender,
@@ -588,7 +587,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         gap(10),
         Text(
           tr('Most frequent mood: {0}', [tr(moodTypes[recap.topMoodKey!]!.$1)]),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
             color: C.lavender,

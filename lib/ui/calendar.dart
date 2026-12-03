@@ -226,9 +226,8 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final calendarPanel = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
+        AppCard(
           padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
-          decoration: cardBox(context, radius: R.card),
           child: Column(
             children: [
               Row(children: [
@@ -245,7 +244,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     });
                   },
                   icon:
-                      const Icon(LucideIcons.chevronLeft, color: Pastel.lilac),
+                      Icon(LucideIcons.chevronLeft, color: Pastel.lilac),
                   tooltip:
                       isMonthView ? tr('Previous month') : tr('Previous week'),
                 ),
@@ -255,7 +254,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       DateFormat('MMMM y', L10n.code).format(sel),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: C.mist,
                             letterSpacing: 0.2,
                           ),
                       overflow: TextOverflow.ellipsis,
@@ -269,11 +268,11 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       HapticFeedback.selectionClick();
                       setState(() => sel = today);
                     },
-                    icon: const Icon(LucideIcons.calendarCheck,
+                    icon: Icon(LucideIcons.calendarCheck,
                         size: 14, color: Pastel.mint),
                     label: Text(
                       tr('Today'),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: Pastel.mint),
@@ -318,7 +317,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     });
                   },
                   icon:
-                      const Icon(LucideIcons.chevronRight, color: Pastel.lilac),
+                      Icon(LucideIcons.chevronRight, color: Pastel.lilac),
                   tooltip: isMonthView ? tr('Next month') : tr('Next week'),
                 ),
               ]),
@@ -336,29 +335,16 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         ),
         if (troughsOnSel.isNotEmpty) ...[
           gap(14),
-          Container(
+          AppCard(
+            radius: 20,
+            highlight: true,
+            accentColor: Pastel.mint,
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Pastel.mint.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: Pastel.mint.withValues(alpha: 0.35),
-                width: 1.1,
-              ),
-            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Pastel.mint.withValues(alpha: 0.18),
-                  ),
-                  child: const Icon(LucideIcons.flaskConical,
-                      color: Pastel.mint, size: 19),
-                ),
+                iconBadge(LucideIcons.flaskConical, Pastel.mint,
+                    size: 36, iconSize: 19),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -366,10 +352,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     children: [
                       Text(
                         tr('Optimal Trough Lab Window'),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 13.5,
-                            color: Colors.white),
+                            color: C.mist),
                       ),
                       const SizedBox(height: 3),
                       Text(
@@ -390,20 +376,15 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         ],
         if (suppliesOnSel.isNotEmpty) ...[
           gap(14),
-          Container(
+          AppCard(
+            radius: 20,
+            highlight: true,
+            accentColor: C.coral,
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: C.coral.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: C.coral.withValues(alpha: 0.28),
-                width: 1.1,
-              ),
-            ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(LucideIcons.truck, color: C.coral, size: 22),
+                iconBadge(LucideIcons.truck, C.coral, size: 36, iconSize: 19),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -411,10 +392,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     children: [
                       Text(
                         tr('Supply Horizon Alert'),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 13.5,
-                            color: Colors.white),
+                            color: C.mist),
                       ),
                       const SizedBox(height: 3),
                       Text(
@@ -450,7 +431,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                     : DateFormat('EEEE, d MMMM', L10n.code).format(sel),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: C.mist,
                     ),
               ),
             ),
@@ -497,10 +478,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 const SizedBox(height: 12),
                 Text(
                   tr('No doses scheduled'),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      color: Colors.white),
+                      color: C.mist),
                 ),
                 const SizedBox(height: 4),
                 Text(

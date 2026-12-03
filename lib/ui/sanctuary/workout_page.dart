@@ -158,7 +158,7 @@ class _WorkoutCoachPageState extends ConsumerState<WorkoutCoachPage> {
                         Text(
                           effective.title,
                           style: display(24,
-                              color: Colors.white, weight: FontWeight.w600),
+                              color: C.mist, weight: FontWeight.w600),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -375,7 +375,7 @@ class _WorkoutCoachPageState extends ConsumerState<WorkoutCoachPage> {
             Expanded(
               child: Text(
                 tr('Movement Coach'),
-                style: display(30, color: Colors.white, weight: FontWeight.w600),
+                style: display(30, color: C.mist, weight: FontWeight.w600),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -421,9 +421,12 @@ class _WorkoutCoachPageState extends ConsumerState<WorkoutCoachPage> {
                 rec.message,
               ),
           };
-          return AppCard(
-            highlight: true,
+          return GlassHeroCard(
             padding: const EdgeInsets.all(18),
+            radius: R.card,
+            accentColor: rec.kind == CoachContextKind.injectionCare
+                ? C.coral
+                : Pastel.mint,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -486,10 +489,10 @@ class _WorkoutCoachPageState extends ConsumerState<WorkoutCoachPage> {
                           gap(6),
                           Text(
                             heroHeadline,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: C.mist,
                             ),
                           ),
                           gap(4),
@@ -570,10 +573,10 @@ class _WorkoutCoachPageState extends ConsumerState<WorkoutCoachPage> {
                           children: [
                             Text(
                               effectiveRec.title,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                                color: C.mist,
                               ),
                             ),
                             Text(
@@ -754,10 +757,10 @@ class _WorkoutCoachPageState extends ConsumerState<WorkoutCoachPage> {
                   gap(10),
                   Text(
                     tr('No custom routines yet'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: C.mist,
                     ),
                   ),
                   gap(4),
@@ -822,7 +825,7 @@ class _WorkoutCoachPageState extends ConsumerState<WorkoutCoachPage> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(LucideIcons.info, size: 17, color: C.lavender),
+              Icon(LucideIcons.info, size: 17, color: C.lavender),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -934,10 +937,10 @@ class _RoutineCard extends StatelessWidget {
                   children: [
                     Text(
                       routine.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: C.mist,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -977,7 +980,7 @@ class _RoutineCard extends StatelessWidget {
             gap(8),
             Text(
               tr('Near recent injection zone—consider skipping or switching to recovery today.'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
                 color: C.coral,
                 fontWeight: FontWeight.w600,
@@ -1016,7 +1019,7 @@ class _ExercisePreviewRow extends StatelessWidget {
           ),
           child: Text(
             '$index',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: C.lavender,
@@ -1027,10 +1030,10 @@ class _ExercisePreviewRow extends StatelessWidget {
         Expanded(
           child: Text(
             name,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: C.mist,
             ),
           ),
         ),
@@ -1062,7 +1065,7 @@ class _SessionHistoryRow extends StatelessWidget {
     final mins = (log.durationSec / 60).ceil().clamp(1, 180);
     return Row(
       children: [
-        const Icon(LucideIcons.circleCheck, size: 18, color: Pastel.mint),
+        Icon(LucideIcons.circleCheck, size: 18, color: Pastel.mint),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -1070,10 +1073,10 @@ class _SessionHistoryRow extends StatelessWidget {
             children: [
               Text(
                 log.routineTitle,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: C.mist,
                 ),
               ),
               Text(
@@ -1095,7 +1098,7 @@ class _SessionHistoryRow extends StatelessWidget {
             ),
             child: Text(
               tr('Light'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
                 color: Pastel.mint,
@@ -1220,16 +1223,16 @@ class _OnboardingFlowState extends State<_OnboardingFlow> {
                 child: Text(
                   tr('Personal Coach Setup'),
                   style:
-                      display(26, color: Colors.white, weight: FontWeight.w600),
+                      display(26, color: C.mist, weight: FontWeight.w600),
                 ),
               ),
               Text(
                 '${_step + 1}/3',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                   color: C.lavender,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -1276,10 +1279,10 @@ class _OnboardingFlowState extends State<_OnboardingFlow> {
               if (_step == 0) ...[
                 Text(
                   tr('Choose your HRT movement focus'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: C.mist,
                   ),
                 ),
                 gap(10),
@@ -1326,10 +1329,10 @@ class _OnboardingFlowState extends State<_OnboardingFlow> {
                               children: [
                                 Text(
                                   categoryLabel(cat),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    color: Colors.white,
+                                    color: C.mist,
                                   ),
                                 ),
                                 Text(
@@ -1351,10 +1354,10 @@ class _OnboardingFlowState extends State<_OnboardingFlow> {
                 gap(10),
                 Text(
                   tr('Available equipment'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: C.mist,
                   ),
                 ),
                 gap(8),
@@ -1442,10 +1445,10 @@ class _OnboardingFlowState extends State<_OnboardingFlow> {
                               tr('Suggested starting pace: {0}', [
                                 paceLabel(_calibratedLevel),
                               ]),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                                color: C.mist,
                               ),
                             ),
                             Text(
@@ -1464,10 +1467,10 @@ class _OnboardingFlowState extends State<_OnboardingFlow> {
               ] else ...[
                 Text(
                   tr('Preferred days'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: C.mist,
                   ),
                 ),
                 gap(8),
@@ -1638,10 +1641,10 @@ class _BaselineQuestionCard extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
-              color: Colors.white,
+              color: C.mist,
             ),
           ),
           gap(10),
@@ -1803,7 +1806,7 @@ class _CustomRoutineBuilderSheetState
                 widget.existing == null
                     ? tr('Create custom routine')
                     : tr('Edit routine'),
-                style: display(24, color: Colors.white, weight: FontWeight.w600),
+                style: display(24, color: C.mist, weight: FontWeight.w600),
               ),
             ),
             FilledButton(
@@ -1827,7 +1830,7 @@ class _CustomRoutineBuilderSheetState
         SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
           title: Text(tr('Include warm-up (NHS / ACSM)'),
-              style: const TextStyle(fontSize: 13.5, color: Colors.white)),
+              style: TextStyle(fontSize: 13.5, color: C.mist)),
           subtitle: Text(
             tr('Dynamic mobility to prepare joints & raise heart rate.'),
             style: TextStyle(
@@ -1849,7 +1852,7 @@ class _CustomRoutineBuilderSheetState
         SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
           title: Text(tr('Include cool-down (NHS / ACSM)'),
-              style: const TextStyle(fontSize: 13.5, color: Colors.white)),
+              style: TextStyle(fontSize: 13.5, color: C.mist)),
           subtitle: Text(
             tr('Static stretches & calm breathing to lower heart rate safely.'),
             style: TextStyle(
@@ -1929,7 +1932,7 @@ class _CustomRoutineBuilderSheetState
           gap(14),
           Text(
             tr('Warm-up ({0})', [_warmupItems.length]),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
               color: Pastel.mint,
@@ -1951,10 +1954,10 @@ class _CustomRoutineBuilderSheetState
         gap(14),
         Text(
           tr('Exercises ({0})', [_items.length]),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
-            color: Colors.white,
+            color: C.mist,
           ),
         ),
         gap(8),
@@ -1972,7 +1975,7 @@ class _CustomRoutineBuilderSheetState
           gap(14),
           Text(
             tr('Cool-down ({0})', [_cooldownItems.length]),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
               color: Pastel.sky,
@@ -1994,7 +1997,7 @@ class _CustomRoutineBuilderSheetState
         gap(10),
         Text(
           tr('Add movement from official catalog'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
             color: C.lavender,
@@ -2081,10 +2084,10 @@ class _BuilderItemTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: C.mist,
                   ),
                 ),
               ),
@@ -2165,11 +2168,11 @@ class _StepperGroup extends StatelessWidget {
         ),
         Text(
           valueText,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
-            color: Colors.white,
-            fontFeatures: [FontFeature.tabularFigures()],
+            color: C.mist,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
         IconButton(

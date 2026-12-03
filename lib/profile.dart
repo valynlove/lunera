@@ -175,7 +175,7 @@ final displayNameProvider = Provider<String?>((ref) {
   return local[0].toUpperCase() + local.substring(1);
 });
 
-/// User avatar widget with Eternal Dusk orbital frame overlay and photo or initial fallback.
+/// User avatar widget with Gentle Living lavender-blue soft ring and photo or initial fallback.
 class UserAvatar extends ConsumerWidget {
   const UserAvatar({
     super.key,
@@ -192,6 +192,7 @@ class UserAvatar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.lunera;
     final photoImage =
         ref.watch(profileProvider.select((s) => s.effectiveImage));
     final name = ref.watch(displayNameProvider) ?? appName;
@@ -202,40 +203,44 @@ class UserAvatar extends ConsumerWidget {
 
     Widget avatar = CircleAvatar(
       radius: size / 2,
-      backgroundColor: C.peony,
+      backgroundColor: tokens.primary,
       backgroundImage: photoImage,
       child: photoImage == null
           ? Text(
               initial,
               style: display(size * 0.42,
-                  color: Colors.white, weight: FontWeight.w800),
+                  color: Colors.white, weight: FontWeight.w700),
             )
           : null,
     );
 
     if (showFrame) {
-      final frameSize = size * 1.44;
-      avatar = SizedBox(
-        width: size,
-        height: size,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-            avatar,
-            Positioned(
-              width: frameSize,
-              height: frameSize,
-              child: IgnorePointer(
-                child: Image.asset(
-                  'assets/images/eternal_dusk_avatar_frame.png',
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.medium,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
-              ),
+      avatar = Container(
+        width: size + 6,
+        height: size + 6,
+        padding: const EdgeInsets.all(2.5),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [tokens.brandLavender, tokens.powderBlue],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: tokens.primary.withValues(alpha: tokens.isDark ? 0.24 : 0.16),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
           ],
+        ),
+        child: Container(
+          padding: const EdgeInsets.all(1.5),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: tokens.surface,
+          ),
+          child: avatar,
         ),
       );
     }

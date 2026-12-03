@@ -2256,4 +2256,62 @@ const Map<String, String> idStrings = {
   'Add to Main': 'Tambah ke Inti',
   'Add to Cool-down': 'Tambah ke Pendinginan',
   'Workout': 'Latihan',
+
+  // Obsidian Smoked Glass v3.0.0 Rebrand
+  'A softer way to grow.': 'Cara yang lebih lembut untuk bertumbuh.',
+  'Obsidian Edition': 'Edisi Obsidian',
+  'Obsidian Smoked Glass': 'Obsidian Smoked Glass',
+  'Lunera was created with a clear purpose: tracking hormone therapy and physical transitions should feel peaceful, empowering, and respectful, never cold or clinical.':
+      'Lunera diciptakan dengan tujuan yang jelas: memantau terapi hormon dan transisi fisik seharusnya terasa tenang, memberdayakan, dan penuh rasa hormat, bukan dingin atau kaku.',
+  'Calm Space': 'Ruang Tenang',
+  'Gentle Breath': 'Napas Tenang',
+  'Warm Lantern': 'Lentera Tenang',
+  'Gentle breathing, safety practice & warm lantern':
+      'Napas tenang, latihan keamanan & lentera tenang',
+  'Voice Pitch Studio unlocked in Calm Space.':
+      'Voice Pitch Studio terbuka di Ruang Tenang.',
+  'Tap 5 times to unlock the optional Voice Pitch Studio in Calm Space.':
+      'Ketuk 5 kali untuk membuka Voice Pitch Studio opsional di Ruang Tenang.',
+  'Brand Philosophy': 'Filosofi Brand',
+  'Natural Body Rhythms': 'Ritme Alami Tubuh',
+  'Private Calm Space': 'Ruang Tenang & Privasi',
+  'Clear Clinical Guidance': 'Panduan Klinis yang Jelas',
+  'An obsidian smoked-glass dark interface with soft lavender and powder-blue accents, replacing sterile hospital charts with calm nocturnal readability.':
+      'Antarmuka gelap obsidian smoked-glass dengan aksen lavender lembut dan biru pastel, menggantikan grafik rumah sakit kaku dengan keterbacaan malam yang tenang.',
+  'Units, reminders, security & backup':
+      'Satuan, pengingat, keamanan & cadangan',
+  'Interactive body map & tissue rest tracker':
+      'Peta tubuh interaktif & pelacak istirahat jaringan',
+  'Physical measurements & milestones':
+      'Pengukuran tubuh & tonggak progres',
+  'Trusted Confidante': 'Sahabat Terpercaya',
+  'Lunera Soulmate': 'Sahabat Sejati Lunera',
+  'Unlocks Confidante encouragement & soft rose accent':
+      'Membuka dukungan Sahabat Terpercaya & aksen mawar lembut',
+  'Unlocks all soulful keepsake notes & warm lavender glow':
+      'Membuka seluruh catatan kenangan & kilau lavender hangat',
+  'Lunera Soulmate: every phase you walk is calm and yours.':
+      'Sahabat Sejati Lunera: setiap fase yang kamu jalani tenang dan sepenuhnya milikmu.',
+  'Collapse sidebar': 'Ciutkan sidebar',
+  'Expand sidebar': 'Lebarkan sidebar',
+  'Moving': 'Bergerak',
+  'Breathe in': 'Tarik napas',
+  'Breathe out': 'Buang napas',
+  'Start': 'Mulai',
+  'General': 'Umum',
+  'Clinical': 'Klinis',
+  'Privacy': 'Privasi',
+  'Late': 'Terlambat',
+  'Moment': 'Momen',
+  '1. Medication & dose': '1. Obat & dosis',
+  '2. Schedule': '2. Jadwal',
+  'Continue to schedule': 'Lanjut ke jadwal',
+  'Summary': 'Ringkasan',
+  'More options': 'Opsi lanjutan',
+  'Start date, rolling schedule & supply':
+      'Tanggal mulai, hitung ulang & stok',
+  'Start date & rolling schedule': 'Tanggal mulai & hitung ulang',
+  'Every (days)': 'Setiap (hari)',
+  'Every {0} days': 'Setiap {0} hari',
+  '{0}d': '{0}h',
 };

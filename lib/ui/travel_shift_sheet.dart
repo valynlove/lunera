@@ -136,7 +136,7 @@ class _TravelShiftSheetState extends ConsumerState<TravelShiftSheet> {
                 children: [
                   Text(
                     tr('Travel & Timezone Helper'),
-                    style: display(24, color: Colors.white),
+                    style: display(24, color: C.mist),
                   ),
                   Text(
                     tr('Shift dose times gradually across time zones without drops or overlap.'),
@@ -154,7 +154,7 @@ class _TravelShiftSheetState extends ConsumerState<TravelShiftSheet> {
         if (therapies.isNotEmpty) ...[
           Text(
             tr('Therapy'),
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 12, fontWeight: FontWeight.w700, color: C.lavender),
           ),
           gap(6),
@@ -256,7 +256,7 @@ class _TravelShiftSheetState extends ConsumerState<TravelShiftSheet> {
         gap(16),
         Text(
           tr('Suggested Transition Plan'),
-          style: const TextStyle(
+          style: TextStyle(
               fontSize: 13, fontWeight: FontWeight.w700, color: C.lavender),
         ),
         gap(8),
@@ -303,10 +303,10 @@ class _TravelShiftSheetState extends ConsumerState<TravelShiftSheet> {
                     children: [
                       Text(
                         df.format(step.date),
-                        style: tabular(const TextStyle(
+                        style: tabular(TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: C.mist,
                         )),
                       ),
                       Text(

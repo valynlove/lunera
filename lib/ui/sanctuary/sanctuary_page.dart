@@ -113,7 +113,7 @@ class _SanctuaryPageState extends State<SanctuaryPage> {
       _SanctuaryCard(
         icon: LucideIcons.wind,
         accent: C.lavender,
-        title: tr('Starlight Ripples & Breath'),
+        title: tr('Gentle Breath'),
         subtitle:
             tr('Tap ripples and follow a slow 4-4-6 breath to ease tension'),
         badgeText: tr('No score • Calming'),
@@ -128,9 +128,9 @@ class _SanctuaryPageState extends State<SanctuaryPage> {
         onTap: () => _open(const SafetyQuizPage()),
       ),
       _SanctuaryCard(
-        icon: LucideIcons.sparkles,
+        icon: LucideIcons.sun,
         accent: C.coral,
-        title: tr('Moonlight Lantern'),
+        title: tr('Warm Lantern'),
         subtitle: tr(
             'Light a quiet spark each day you visit — never wilts if you rest'),
         badgeText: tr('{0} {0?spark|sparks}', [_state.sparks]),
@@ -171,15 +171,17 @@ class _SanctuaryPageState extends State<SanctuaryPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AdaptivePageHeader(
-                    title: tr('Twilight Sanctuary'),
+                    title: tr('Calm Space'),
                     onBack: () => Navigator.pop(context),
                   ),
                   gap(8),
-                  AppCard(
+                  GlassHeroCard(
                     padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+                    radius: R.card,
+                    accentColor: C.magenta,
                     child: Row(
                       children: [
-                        const CompanionAvatar(
+                        CompanionAvatar(
                           mood: CompanionMood.care,
                           size: 74,
                           glowColor: C.magenta,
@@ -212,7 +214,7 @@ class _SanctuaryPageState extends State<SanctuaryPage> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
+                        Icon(
                           LucideIcons.heartHandshake,
                           size: 18,
                           color: Pastel.mint,
@@ -264,6 +266,7 @@ class _SanctuaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      accentColor: accent,
       onTap: onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -278,10 +281,10 @@ class _SanctuaryCard extends StatelessWidget {
                   title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: C.mist,
                     height: 1.25,
                   ),
                 ),
@@ -312,7 +315,7 @@ class _SanctuaryCard extends StatelessWidget {
                         Container(
                           width: 7,
                           height: 7,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: Pastel.mint,
                             shape: BoxShape.circle,
                           ),
@@ -338,7 +341,7 @@ class _SanctuaryCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          const Icon(
+          Icon(
             LucideIcons.chevronRight,
             size: 18,
             color: C.iconDefault,

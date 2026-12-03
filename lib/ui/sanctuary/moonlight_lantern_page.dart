@@ -104,7 +104,7 @@ class _MoonlightLanternPageState extends State<MoonlightLanternPage>
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
-                    tr('Moonlight Lantern'),
+                    tr('Warm Lantern'),
                     style: display(30),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -130,14 +130,14 @@ class _MoonlightLanternPageState extends State<MoonlightLanternPage>
             Center(
               child: Text(
                 _stageTitle(_state.stage),
-                style: display(28, color: Colors.white),
+                style: display(28, color: C.mist),
               ),
             ),
             gap(4),
             Center(
               child: Text(
                 tr('{0} {0?spark|sparks} lit', [_state.sparks]),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                   color: C.lavender,
@@ -145,9 +145,10 @@ class _MoonlightLanternPageState extends State<MoonlightLanternPage>
               ),
             ),
             gap(18),
-            AppCard(
-              highlight: true,
+            GlassHeroCard(
               padding: const EdgeInsets.all(18),
+              radius: R.card,
+              accentColor: C.coral,
               child: Text(
                 affirmation,
                 textAlign: TextAlign.center,
@@ -180,13 +181,13 @@ class _MoonlightLanternPageState extends State<MoonlightLanternPage>
                 ),
                 child: Row(
                   children: [
-                    const Icon(LucideIcons.check,
+                    Icon(LucideIcons.check,
                         size: 18, color: Pastel.mint),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         tr('Today\'s spark is glowing. Come back whenever you like.'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: Pastel.mint,
@@ -281,7 +282,7 @@ class _MoonlightLanternPainter extends CustomPainter {
     final corePaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          Colors.white.withValues(alpha: 0.92),
+          C.mist.withValues(alpha: 0.92),
           C.coral.withValues(alpha: 0.80),
           C.magenta.withValues(alpha: 0.0),
         ],
@@ -290,7 +291,7 @@ class _MoonlightLanternPainter extends CustomPainter {
     canvas.drawCircle(
       center,
       coreR * 0.45,
-      Paint()..color = Colors.white.withValues(alpha: sparks > 0 ? 0.95 : 0.45),
+      Paint()..color = C.mist.withValues(alpha: sparks > 0 ? 0.95 : 0.45),
     );
   }
 

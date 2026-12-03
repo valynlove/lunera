@@ -21,17 +21,16 @@ class HormonePage extends ConsumerWidget {
             style: Theme.of(context)
                 .textTheme
                 .titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700, color: Colors.white)),
+                ?.copyWith(fontWeight: FontWeight.w700, color: C.mist)),
         gap(10),
-        Container(
-          decoration: cardBox(context, radius: R.card),
-          clipBehavior: Clip.antiAlias,
+        AppCard(
+          solid: true,
+          padding: EdgeInsets.zero,
           child: ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: labs.length,
-            separatorBuilder: (_, __) =>
-                Divider(height: 1, color: Colors.white.withValues(alpha: 0.08)),
+            separatorBuilder: (_, __) => Divider(height: 1, color: C.border),
             itemBuilder: (context, i) {
               final l = labs[i];
               return ListTile(
@@ -42,8 +41,8 @@ class HormonePage extends ConsumerWidget {
                   showSheet(context, LabSheet(initial: l));
                 },
                 title: Text('${l.prefix}${fmt(l.value)} ${l.unit}',
-                    style: tabular(const TextStyle(
-                        fontWeight: FontWeight.w700, color: Colors.white))),
+                    style: tabular(TextStyle(
+                        fontWeight: FontWeight.w700, color: C.mist))),
                 subtitle: Text(
                   _date(l.at) +
                       (l.note == null || l.note!.isEmpty ? '' : '\n${l.note}'),
@@ -51,7 +50,7 @@ class HormonePage extends ConsumerWidget {
                       color: Pastel.mist.withValues(alpha: 0.85),
                       fontSize: 12)),
                 ),
-                trailing: const Icon(LucideIcons.pencil,
+                trailing: Icon(LucideIcons.pencil,
                     size: 18, color: Pastel.lilac),
               );
             },

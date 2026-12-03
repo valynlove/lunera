@@ -227,11 +227,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final fg = theme.colorScheme.onSurface;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: glassAppBar(
+        context,
         title: Text(tr('Profile'), style: display(22)),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
       ),
       body: AdaptivePageFrame(
         reading: true,
@@ -263,12 +262,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       child: InkWell(
                         customBorder: const CircleBorder(),
                         onTap: () => _showPhotoBottomSheet(context),
-                        child: const Padding(
-                          padding: EdgeInsets.all(9),
+                        child: Padding(
+                          padding: const EdgeInsets.all(9),
                           child: Icon(
                             LucideIcons.camera,
                             size: 20,
-                            color: Colors.white,
+                            color: C.mist,
                           ),
                         ),
                       ),
@@ -297,9 +296,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               ],
             ),
             const SizedBox(height: 20),
-            Container(
+            AppCard(
               padding: const EdgeInsets.all(20),
-              decoration: cardBox(context),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -347,7 +345,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 HapticFeedback.selectionClick();
                 showSheet(context, const CareCardSheet());
               },
-              icon: const Icon(LucideIcons.heartPulse, size: 18, color: C.rose),
+              icon: Icon(LucideIcons.heartPulse, size: 18, color: C.rose),
               label: Text(tr('Quick Clinic Care Card')),
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white,
@@ -552,23 +550,23 @@ class _ProfilePhotoCropPageState extends State<ProfilePhotoCropPage> {
         title: Text(
           tr('Crop Photo'),
           style:
-              const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              TextStyle(color: C.mist, fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(
-            icon: const Icon(LucideIcons.refreshCw, color: Colors.white),
+            icon: Icon(LucideIcons.refreshCw, color: C.mist),
             tooltip: tr('Reset'),
             onPressed: _reset,
           ),
           IconButton(
-            icon: const Icon(LucideIcons.rotateCw, color: Colors.white),
+            icon: Icon(LucideIcons.rotateCw, color: C.mist),
             tooltip: tr('Rotate'),
             onPressed: _rotate,
           ),
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Colors.white))
+          ? Center(child: CircularProgressIndicator(color: C.mist))
           : LayoutBuilder(
               builder: (context, constraints) {
                 final maxDim =
@@ -659,8 +657,8 @@ class _ProfilePhotoCropPageState extends State<ProfilePhotoCropPage> {
                             ),
                             const SizedBox(width: 8),
                             IconButton(
-                              icon: const Icon(LucideIcons.rotateCw,
-                                  color: Colors.white),
+                              icon: Icon(LucideIcons.rotateCw,
+                                  color: C.mist),
                               tooltip: tr('Rotate'),
                               onPressed: _rotate,
                             ),
@@ -677,12 +675,12 @@ class _ProfilePhotoCropPageState extends State<ProfilePhotoCropPage> {
                                     ? null
                                     : () => _cropAndSave(cropSize),
                                 icon: _isSaving
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         width: 16,
                                         height: 16,
                                         child: CircularProgressIndicator(
                                             strokeWidth: 2,
-                                            color: Colors.white),
+                                            color: C.mist),
                                       )
                                     : const Icon(LucideIcons.check, size: 18),
                                 label: Text(
@@ -732,7 +730,7 @@ class _WhatsAppCropOverlayPainter extends CustomPainter {
       center,
       radius,
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.85)
+        ..color = C.mist.withValues(alpha: 0.85)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5,
     );
@@ -742,7 +740,7 @@ class _WhatsAppCropOverlayPainter extends CustomPainter {
     canvas.clipPath(
         Path()..addOval(Rect.fromCircle(center: center, radius: radius)));
     final gridPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.22)
+      ..color = C.mist.withValues(alpha: 0.22)
       ..strokeWidth = 0.8
       ..style = PaintingStyle.stroke;
     final step = size.width / 3;
@@ -972,16 +970,16 @@ class ProfilePhotoViewPage extends ConsumerWidget {
         title: Text(
           name,
           style:
-              const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              TextStyle(color: C.mist, fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(
-            icon: const Icon(LucideIcons.pencil, color: Colors.white),
+            icon: Icon(LucideIcons.pencil, color: C.mist),
             tooltip: tr('Change photo'),
             onPressed: () => _showPicker(context, ref),
           ),
           IconButton(
-            icon: const Icon(LucideIcons.trash2, color: Colors.white),
+            icon: Icon(LucideIcons.trash2, color: C.mist),
             tooltip: tr('Remove photo'),
             onPressed: () => _confirmRemove(context, ref),
           ),

@@ -46,7 +46,7 @@ final availableUpdateProvider =
 
 class UpdateCheckerService {
   /// Versi aplikasi saat ini. Selalu disinkronkan dengan pubspec.yaml.
-  static const currentVersion = '2.3.3';
+  static const currentVersion = '3.0.1';
 
   static const MethodChannel _channel =
       MethodChannel('com.example.ritme/app_utils');
@@ -357,7 +357,7 @@ class UpdateCheckerService {
                                     ),
                                   ),
                                   const SizedBox(width: 6),
-                                  const Icon(
+                                  Icon(
                                     LucideIcons.arrowRight,
                                     size: 12,
                                     color: C.coral,

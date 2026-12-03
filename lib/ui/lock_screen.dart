@@ -499,13 +499,15 @@ class _LockScreenState extends State<LockScreen> {
                           const MoonLogo(size: 64),
                           gap(8),
                           Image.asset(
-                            'assets/images/lunera_text.png',
-                            height: 44,
+                            'assets/images/lunera_wordmark.png',
+                            height: 34,
                             fit: BoxFit.contain,
+                            color: C.moonlight,
+                            colorBlendMode: BlendMode.srcIn,
                             semanticLabel: appName,
                             errorBuilder: (_, __, ___) => Text(
                               appName,
-                              style: wordmark(32, color: Colors.white),
+                              style: wordmark(30, color: C.moonlight),
                             ),
                           ),
                           gap(10),
@@ -519,7 +521,7 @@ class _LockScreenState extends State<LockScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(LucideIcons.lock, size: 16, color: C.iconActive),
+                                Icon(LucideIcons.lock, size: 16, color: C.iconActive),
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
@@ -577,7 +579,7 @@ class _LockScreenState extends State<LockScreen> {
                           gap(10),
                           TextButton.icon(
                             onPressed: _forgot,
-                            icon: const Icon(LucideIcons.circleHelp, size: 16, color: C.iconDefault),
+                            icon: Icon(LucideIcons.circleHelp, size: 16, color: C.iconDefault),
                             label: Text(
                               tr('Forgot PIN?'),
                               style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
@@ -1171,7 +1173,7 @@ class _PinFlowState extends State<_PinFlow> {
                                   width: 1.2,
                                 ),
                               ),
-                              child: const Icon(LucideIcons.grid, size: 24, color: C.iconActive),
+                              child: Icon(LucideIcons.grid, size: 24, color: C.iconActive),
                             ),
                             gap(16),
                             Text(

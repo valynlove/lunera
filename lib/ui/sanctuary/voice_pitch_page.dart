@@ -526,7 +526,7 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(LucideIcons.heartHandshake,
+                    Icon(LucideIcons.heartHandshake,
                         size: 18, color: C.coral),
                     const SizedBox(width: 10),
                     Expanded(
@@ -568,13 +568,13 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                     children: [
                       Row(
                         children: [
-                          const Icon(LucideIcons.messageSquareQuote,
+                          Icon(LucideIcons.messageSquareQuote,
                               size: 16, color: C.lavender),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               tr('Reading prompt'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 color: C.lavender,
@@ -629,10 +629,10 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                           child: SingleChildScrollView(
                             child: Text(
                               '"$_customPrompt"',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w500,
-                                color: Colors.white,
+                                color: C.mist,
                                 height: 1.5,
                               ),
                             ),
@@ -656,10 +656,10 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                         gap(8),
                         Text(
                           passage.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: C.mist,
                           ),
                         ),
                         gap(6),
@@ -679,10 +679,10 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                       ] else
                         Text(
                           '"$promptText"',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w500,
-                            color: Colors.white,
+                            color: C.mist,
                             height: 1.45,
                           ),
                         ),
@@ -692,14 +692,15 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                 gap(14),
 
                 // Live pitch meter & contour card
-                AppCard(
-                  highlight: true,
+                GlassHeroCard(
                   padding: const EdgeInsets.all(18),
+                  radius: R.card,
+                  accentColor: C.violet,
                   child: Column(
                     children: [
                       Text(
                         displayHz != null ? '${displayHz.round()} Hz' : '— Hz',
-                        style: display(44, color: Colors.white),
+                        style: display(44, color: C.mist),
                       ),
                       gap(8),
                       if (category != null) ...[
@@ -916,7 +917,7 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                         Text(
                           _statusNote!,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: C.coral,
                             height: 1.4,
@@ -949,10 +950,10 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                             minHz.round(),
                             maxHz.round(),
                           ]),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                            color: C.mist,
                           ),
                         ),
                         gap(10),
@@ -960,12 +961,12 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(LucideIcons.check,
+                              Icon(LucideIcons.check,
                                   size: 16, color: Pastel.mint),
                               const SizedBox(width: 6),
                               Text(
                                 tr('Result saved (numbers only)'),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
                                   color: Pastel.mint,
@@ -1026,10 +1027,10 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                   children: [
                     Text(
                       tr('Saved results'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: C.mist,
                       ),
                     ),
                     if (_results.isNotEmpty)
@@ -1094,7 +1095,7 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                             ),
                             Text(
                               '${(progress * 100).round()}%',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 color: C.iconDefault,
@@ -1109,13 +1110,13 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                             value: progress,
                             minHeight: 5,
                             backgroundColor: C.midnight.withValues(alpha: 0.7),
-                            valueColor: const AlwaysStoppedAnimation<Color>(
+                            valueColor: AlwaysStoppedAnimation<Color>(
                                 Pastel.mint),
                           ),
                         ),
                         gap(18),
                         if (_warmupCompleted) ...[
-                          const CompanionAvatar(
+                          CompanionAvatar(
                             mood: CompanionMood.laugh,
                             size: 96,
                             glowColor: Pastel.mint,
@@ -1124,10 +1125,10 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                           Text(
                             tr('Warm-up complete!'),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: C.mist,
                             ),
                           ),
                           gap(8),
@@ -1153,16 +1154,16 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                           gap(10),
                           Text(
                             '${_warmupSecondsLeft}s',
-                            style: display(42, color: Colors.white),
+                            style: display(42, color: C.mist),
                           ),
                           gap(8),
                           Text(
                             step.title,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: C.mist,
                             ),
                           ),
                           gap(6),
@@ -1188,7 +1189,7 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(LucideIcons.sparkles,
+                                Icon(LucideIcons.sparkles,
                                     size: 16, color: Pastel.mint),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -1280,7 +1281,7 @@ class _SelectableChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.color = C.aurora,
+    this.color = C.brandLavender,
   });
 
   final String label;
@@ -1547,7 +1548,7 @@ class _PitchGaugeBar extends StatelessWidget {
                     height: 8,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         colors: [
                           C.aurora,
                           C.violet,
@@ -1555,7 +1556,7 @@ class _PitchGaugeBar extends StatelessWidget {
                           C.rose,
                           C.coral
                         ],
-                        stops: [0.10, 0.32, 0.54, 0.78, 0.96],
+                        stops: const [0.10, 0.32, 0.54, 0.78, 0.96],
                       ),
                     ),
                   ),
@@ -1581,7 +1582,7 @@ class _PitchGaugeBar extends StatelessWidget {
                         width: 14,
                         height: 14,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: C.mist,
                           shape: BoxShape.circle,
                           border: Border.all(color: C.aurora, width: 2.5),
                         ),
@@ -1596,13 +1597,13 @@ class _PitchGaugeBar extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('65 Hz',
+            Text('65 Hz',
                 style: TextStyle(fontSize: 10.5, color: C.iconDefault)),
             Text(
               '${target.minHz.round()}–${target.maxHz.round()} Hz',
-              style: const TextStyle(fontSize: 10.5, color: Pastel.mint),
+              style: TextStyle(fontSize: 10.5, color: Pastel.mint),
             ),
-            const Text('280 Hz',
+            Text('280 Hz',
                 style: TextStyle(fontSize: 10.5, color: C.iconDefault)),
           ],
         ),
@@ -1668,15 +1669,15 @@ class _VoiceTrendChartCardState extends State<_VoiceTrendChartCard> {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.trendingUp, size: 16, color: C.lavender),
+              Icon(LucideIcons.trendingUp, size: 16, color: C.lavender),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   tr('Progress trend'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: C.mist,
                   ),
                 ),
               ),
@@ -1742,7 +1743,7 @@ class _VoiceTrendChartCardState extends State<_VoiceTrendChartCard> {
                       interval: 50,
                       getTitlesWidget: (v, _) => Text(
                         '${v.round()}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 10.5, color: C.iconDefault),
                       ),
                     ),
@@ -1759,7 +1760,7 @@ class _VoiceTrendChartCardState extends State<_VoiceTrendChartCard> {
                           child: Text(
                             DateFormat('d MMM', L10n.code)
                                 .format(ordered[idx].at),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 10, color: C.iconDefault),
                           ),
                         );
@@ -1782,8 +1783,8 @@ class _VoiceTrendChartCardState extends State<_VoiceTrendChartCard> {
                       for (final s in touched)
                         LineTooltipItem(
                           '${s.y.round()} Hz',
-                          const TextStyle(
-                            color: Colors.white,
+                          TextStyle(
+                            color: C.mist,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1883,7 +1884,7 @@ class _ToneBalanceCard extends StatelessWidget {
             score: tone?.brightnessScore,
             leftLabel: tr('Warm tone'),
             rightLabel: tr('Bright tone'),
-            gradientColors: const [C.violet, Pastel.mint, C.rose],
+            gradientColors: [C.violet, Pastel.mint, C.rose],
           ),
           gap(10),
           _BalanceGaugeBar(
@@ -1892,7 +1893,7 @@ class _ToneBalanceCard extends StatelessWidget {
             score: tone?.weightScore,
             leftLabel: tr('Light weight'),
             rightLabel: tr('Heavy weight'),
-            gradientColors: const [Pastel.mint, C.lavender, C.coral],
+            gradientColors: [Pastel.mint, C.lavender, C.coral],
           ),
           gap(8),
           Text(
@@ -1938,10 +1939,10 @@ class _BalanceGaugeBar extends StatelessWidget {
             Flexible(
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: C.mist,
                 ),
               ),
             ),
@@ -1981,7 +1982,7 @@ class _BalanceGaugeBar extends StatelessWidget {
                         width: 12,
                         height: 12,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: C.mist,
                           shape: BoxShape.circle,
                           border: Border.all(color: C.aurora, width: 2),
                         ),
@@ -1997,9 +1998,9 @@ class _BalanceGaugeBar extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(leftLabel,
-                style: const TextStyle(fontSize: 10, color: C.iconDefault)),
+                style: TextStyle(fontSize: 10, color: C.iconDefault)),
             Text(rightLabel,
-                style: const TextStyle(fontSize: 10, color: C.iconDefault)),
+                style: TextStyle(fontSize: 10, color: C.iconDefault)),
           ],
         ),
       ],
@@ -2031,11 +2032,11 @@ class _ReferenceToneStrip extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(LucideIcons.volume2, size: 15, color: C.lavender),
+              Icon(LucideIcons.volume2, size: 15, color: C.lavender),
               const SizedBox(width: 6),
               Text(
                 tr('Reference tone'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: C.lavender,
@@ -2095,10 +2096,10 @@ class _SavedResultTile extends StatelessWidget {
               children: [
                 Text(
                   '${result.avgHz.round()} Hz  •  ${result.category.label}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: C.mist,
                   ),
                 ),
                 gap(2),

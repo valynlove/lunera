@@ -108,7 +108,7 @@ class _GuidesPageState extends State<GuidesPage> {
                     padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
                     child: Row(
                       children: [
-                        const CompanionAvatar(
+                        CompanionAvatar(
                           mood: CompanionMood.explain,
                           size: 74,
                           glowColor: C.lavender,
@@ -183,7 +183,7 @@ class _GuidesPageState extends State<GuidesPage> {
                       padding: const EdgeInsets.all(18),
                       child: Row(
                         children: [
-                          const CompanionAvatar(
+                          CompanionAvatar(
                             mood: CompanionMood.confused,
                             size: 76,
                             glowColor: C.lavender,
@@ -331,12 +331,12 @@ class _StartHereCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(LucideIcons.compass,
+                          Icon(LucideIcons.compass,
                               size: 13, color: C.coral),
                           const SizedBox(width: 5),
                           Text(
                             tr('Start here'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: C.coral,
@@ -356,7 +356,7 @@ class _StartHereCard extends StatelessWidget {
                     ),
                     if (isRead) ...[
                       const SizedBox(width: 6),
-                      const Icon(LucideIcons.check,
+                      Icon(LucideIcons.check,
                           size: 15, color: Pastel.mint),
                     ],
                   ],
@@ -370,10 +370,10 @@ class _StartHereCard extends StatelessWidget {
                         children: [
                           Text(
                             article.title,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16.5,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: C.mist,
                               height: 1.25,
                             ),
                           ),
@@ -392,7 +392,7 @@ class _StartHereCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Icon(
+                    Icon(
                       LucideIcons.chevronRight,
                       size: 20,
                       color: C.iconActive,
@@ -438,10 +438,10 @@ class _GuideShortcutCard extends StatelessWidget {
                   article.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: C.mist,
                     height: 1.25,
                   ),
                 ),
@@ -491,12 +491,12 @@ class _GuideShortcutCard extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(LucideIcons.check,
+                          Icon(LucideIcons.check,
                               size: 13, color: Pastel.mint),
                           const SizedBox(width: 3),
                           Text(
                             tr('Read'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: Pastel.mint,
@@ -510,7 +510,7 @@ class _GuideShortcutCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          const Icon(
+          Icon(
             LucideIcons.chevronRight,
             size: 18,
             color: C.iconDefault,

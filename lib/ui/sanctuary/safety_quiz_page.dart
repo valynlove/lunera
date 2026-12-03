@@ -142,15 +142,16 @@ class _SafetyQuizPageState extends State<SafetyQuizPage> {
             ),
           ),
           gap(18),
-          AppCard(
-            highlight: true,
+          GlassHeroCard(
             padding: const EdgeInsets.all(18),
+            radius: R.card,
+            accentColor: C.rose,
             child: Text(
               q.question,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: C.mist,
                 height: 1.4,
               ),
             ),
@@ -238,9 +239,10 @@ class _SafetyQuizPageState extends State<SafetyQuizPage> {
             ],
           ),
           gap(20),
-          AppCard(
-            highlight: true,
+          GlassHeroCard(
             padding: const EdgeInsets.all(22),
+            radius: R.card,
+            accentColor: Pastel.mint,
             child: Column(
               children: [
                 iconBadge(LucideIcons.shieldCheck, Pastel.mint,
@@ -248,13 +250,13 @@ class _SafetyQuizPageState extends State<SafetyQuizPage> {
                 gap(14),
                 Text(
                   '$_score / $total',
-                  style: display(44, color: Colors.white),
+                  style: display(44, color: C.mist),
                 ),
                 if (_bestScore != null) ...[
                   gap(4),
                   Text(
                     tr('Personal best: {0}/5', [_bestScore!]),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
                       color: C.lavender,
@@ -265,10 +267,10 @@ class _SafetyQuizPageState extends State<SafetyQuizPage> {
                 Text(
                   heading,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: C.mist,
                   ),
                 ),
                 gap(8),
@@ -367,7 +369,7 @@ class _OptionTile extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white.withValues(
+                    color: C.mist.withValues(
                       alpha: answered && !isCorrect && !isSelected ? 0.65 : 1.0,
                     ),
                     height: 1.35,

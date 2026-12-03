@@ -202,7 +202,7 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
           if (!editing)
             IconButton(
               tooltip: tr('Edit therapy settings'),
-              icon: const Icon(LucideIcons.slidersHorizontal, color: C.lavender, size: 22),
+              icon: Icon(LucideIcons.slidersHorizontal, color: C.lavender, size: 22),
               onPressed: () {
                 Navigator.pop(context);
                 showSheet(context, TherapySheet(supplies: widget.supplies, initial: widget.t));
@@ -232,7 +232,7 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
           labelText: isCombination
               ? tr('{0} dose ({1})', [presetOf(t.hormoneId).name, t.doseUnit])
               : tr('Dose ({0})', [t.doseUnit]),
-          prefixIcon: const Icon(LucideIcons.pill, size: 20, color: C.lavender),
+          prefixIcon: Icon(LucideIcons.pill, size: 20, color: C.lavender),
           helperText: t.compound != null ? compoundPresets.where((p) => p.id == t.compound).firstOrNull?.name : null,
         ),
       ),
@@ -251,14 +251,14 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
             children: [
               Row(
                 children: [
-                  const Icon(LucideIcons.syringe, size: 16, color: C.lavender),
+                  Icon(LucideIcons.syringe, size: 16, color: C.lavender),
                   const SizedBox(width: 8),
                   Text(
                     tr('Vial & syringe calculator'),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 12.5,
-                        color: Colors.white),
+                        color: C.mist),
                   ),
                 ],
               ),
@@ -285,7 +285,7 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
                 Text(
                   tr('Draw volume: {0} mL ({1} U-100 units)',
                       [vol.volumeMl.toStringAsFixed(2), fmt(vol.syringeUnits)]),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: Pastel.mint,
@@ -310,12 +310,12 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
             children: [
               Row(
                 children: [
-                  const Icon(LucideIcons.microscope, size: 18, color: C.lavender),
+                  Icon(LucideIcons.microscope, size: 18, color: C.lavender),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       tr('Combination medication'),
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.white),
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: C.mist),
                     ),
                   ),
                   if (t.secondaryHormoneId == null)
@@ -340,7 +340,7 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
                   dropdownColor: C.deepCard,
                   borderRadius: BorderRadius.circular(16),
                   isExpanded: true,
-                  icon: const Icon(LucideIcons.chevronDown, color: C.lavender),
+                  icon: Icon(LucideIcons.chevronDown, color: C.lavender),
                   decoration: InputDecoration(
                     labelText: tr('Second active category'),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -373,7 +373,7 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
                       dropdownColor: C.deepCard,
                       borderRadius: BorderRadius.circular(16),
                       isExpanded: true,
-                      icon: const Icon(LucideIcons.chevronDown, color: C.lavender),
+                      icon: Icon(LucideIcons.chevronDown, color: C.lavender),
                       decoration: InputDecoration(
                         labelText: tr('Second active compound:'),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -473,12 +473,12 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(LucideIcons.circlePlus, size: 16, color: C.lavender),
+                Icon(LucideIcons.circlePlus, size: 16, color: C.lavender),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
                     tr('Add combination medication (second active ingredient)'),
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.lavender),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.lavender),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -587,7 +587,7 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
           maxLines: 2,
           decoration: InputDecoration(
             labelText: tr('Note (optional)'),
-            prefixIcon: const Icon(LucideIcons.notebookPen, size: 20, color: C.lavender),
+            prefixIcon: Icon(LucideIcons.notebookPen, size: 20, color: C.lavender),
           ),
         ),
       ] else ...[
@@ -660,6 +660,22 @@ class _TherapySheetState extends ConsumerState<TherapySheet> {
   late final secondaryUnit = TextEditingController(text: widget.initial?.secondaryDoseUnit ?? 'mg');
   late String? secondaryPk = widget.initial?.secondaryPk ?? (widget.initial?.secondaryHormoneId != null ? null : _defaultPk(widget.initial?.secondaryHormoneId ?? 'progesterone'));
 
+  int _step = 0;
+  late bool _showMoreOptions = widget.initial != null &&
+      (widget.initial!.supplyId != null || !widget.initial!.rolling);
+
+  @override
+  void dispose() {
+    name.dispose();
+    dose.dispose();
+    unit.dispose();
+    every.dispose();
+    monthDay.dispose();
+    secondaryDose.dispose();
+    secondaryUnit.dispose();
+    super.dispose();
+  }
+
   String? _defaultPk([String? h]) {
     final targetH = h ?? hormone;
     return switch (targetH) {
@@ -716,17 +732,71 @@ class _TherapySheetState extends ConsumerState<TherapySheet> {
 
   void _err(String s) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
 
-  void _save() {
-    final d = parseNum(dose.text), e = int.tryParse(every.text) ?? 0, md = int.tryParse(monthDay.text) ?? 0;
-    if (d == null || d <= 0) return _err(tr('Enter a dose.'));
+  bool _validateStep1() {
+    final d = parseNum(dose.text);
+    if (d == null || d <= 0) {
+      _err(tr('Enter a dose.'));
+      return false;
+    }
     final secD = isCombination ? parseNum(secondaryDose.text) : null;
     if (isCombination && (secD == null || secD <= 0)) {
+      _err(tr('Enter a dose for the second active ingredient.'));
+      return false;
+    }
+    return true;
+  }
+
+  void _continueToSchedule() {
+    if (!_validateStep1()) return;
+    setState(() => _step = 1);
+  }
+
+  String _summaryText() {
+    final rawDose = dose.text.trim();
+    final rawUnit = unit.text.trim().isEmpty ? 'mg' : unit.text.trim();
+    final dosePart = rawDose.isEmpty ? '- $rawUnit' : '$rawDose $rawUnit';
+    final routeLabel = tr(routeOf(route).label);
+    final routePart = route == 'inj' ? '$routeLabel (${injType.toUpperCase()})' : routeLabel;
+    final n = int.tryParse(every.text) ?? 1;
+    final schedPart = switch (kind) {
+      'interval' => n <= 1 ? tr('Every day') : tr('Every {0} days', [n]),
+      'weekly' => weekdays.isEmpty
+          ? tr('Weekly')
+          : ([...weekdays]..sort()).map((i) => tr(_dayNames[i - 1])).join(', '),
+      'monthly' => tr('Monthly'),
+      _ => tr('As needed'),
+    };
+    final timePart = (kind == 'asneeded' || times.isEmpty) ? '' : ' · ${times.join(', ')}';
+    return '$dosePart · $routePart · $schedPart$timePart';
+  }
+
+  void _save() {
+    final d = parseNum(dose.text), e = int.tryParse(every.text) ?? 0, md = int.tryParse(monthDay.text) ?? 0;
+    if (d == null || d <= 0) {
+      setState(() => _step = 0);
+      return _err(tr('Enter a dose.'));
+    }
+    final secD = isCombination ? parseNum(secondaryDose.text) : null;
+    if (isCombination && (secD == null || secD <= 0)) {
+      setState(() => _step = 0);
       return _err(tr('Enter a dose for the second active ingredient.'));
     }
-    if (kind == 'interval' && e < 1) return _err(tr('Repeat interval must be at least 1 day.'));
-    if (kind == 'weekly' && weekdays.isEmpty) return _err(tr('Pick at least one day.'));
-    if (kind == 'monthly' && (md < 1 || md > 31)) return _err(tr('Day must be 1 to 31.'));
-    if (kind != 'asneeded' && times.isEmpty) return _err(tr('Add at least one time.'));
+    if (kind == 'interval' && e < 1) {
+      setState(() => _step = 1);
+      return _err(tr('Repeat interval must be at least 1 day.'));
+    }
+    if (kind == 'weekly' && weekdays.isEmpty) {
+      setState(() => _step = 1);
+      return _err(tr('Pick at least one day.'));
+    }
+    if (kind == 'monthly' && (md < 1 || md > 31)) {
+      setState(() => _step = 1);
+      return _err(tr('Day must be 1 to 31.'));
+    }
+    if (kind != 'asneeded' && times.isEmpty) {
+      setState(() => _step = 1);
+      return _err(tr('Add at least one time.'));
+    }
     final fallback = hormone == 'other' ? tr('Medication') : presetOf(hormone).name;
     final t = Therapy(
       id: widget.initial?.id ?? '',
@@ -767,292 +837,151 @@ class _TherapySheetState extends ConsumerState<TherapySheet> {
     Navigator.pop(context);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final editing = widget.initial != null;
-    final meds = widget.supplies.where((s) => !s.generic).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(
+  Widget _stepTab(LuneraColors tokens, int index, String label) {
+    final active = _step == index;
+    return Expanded(
+      child: Material(
+        color: active
+            ? tokens.brandLavender.withValues(alpha: 0.16)
+            : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(
+            color: active
+                ? tokens.brandLavender.withValues(alpha: 0.44)
+                : Colors.transparent,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => setState(() => _step = index),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                color: active ? tokens.textPrimary : tokens.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _selectablePill(
+    LuneraColors tokens, {
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+    EdgeInsets padding = const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+  }) {
+    return Material(
+      color: selected
+          ? tokens.brandLavender.withValues(alpha: 0.18)
+          : tokens.elevatedSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(
+          color: selected
+              ? tokens.brandLavender.withValues(alpha: 0.48)
+              : tokens.border,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: padding,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? tokens.textPrimary : tokens.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStep1(LuneraColors tokens) {
+    final available = compoundsFor(hormone);
+    final selectedCompound = (compound != null &&
+            (compound == 'custom' || available.any((c) => c.id == compound)))
+        ? compound
+        : null;
+    final matchingPk =
+        (compound == null || compound == 'custom') ? pkProfilesFor(hormone, route) : const <PkProfile>[];
+
+    return AppCard(
+      solid: true,
+      radius: R.card,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: Text(editing ? tr('Edit therapy') : tr('New therapy'), style: display(28))),
-          FilledButton.tonalIcon(
-            onPressed: _save,
-            icon: const Icon(LucideIcons.check, size: 16),
-            label: Text(editing ? tr('Save') : tr('Save')),
-            style: FilledButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          Text(
+            tr('Therapy category'),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: tokens.textSecondary,
             ),
           ),
-        ],
-      ),
-      gap(16),
-      DropdownButtonFormField<String>(
-        key: ValueKey('hormone-$hormone'),
-        initialValue: hormone,
-        dropdownColor: C.deepCard,
-        borderRadius: BorderRadius.circular(16),
-        isExpanded: true,
-        icon: const Icon(LucideIcons.chevronDown, color: C.lavender),
-        decoration: InputDecoration(
-          labelText: tr('Therapy category'),
-          prefixIcon: const Icon(LucideIcons.tag, size: 20, color: C.lavender),
-        ),
-        items: [
-          for (final m in _mols)
-            DropdownMenuItem<String>(
-              value: m.$1,
-              child: Text(
-                tr(m.$2),
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14),
-              ),
-            ),
-        ],
-        onChanged: (val) {
-          if (val != null && val != hormone) {
-            setState(() {
-              hormone = val;
-              compound = null;
-              pk = _defaultPk();
-              if (secondaryHormone == hormone) {
-                secondaryHormone = hormone == 'estradiol' ? 'progesterone' : 'estradiol';
-                secondaryCompound = null;
-                secondaryPk = _defaultPk(secondaryHormone);
-              }
-            });
-          }
-        },
-      ),
-      Builder(builder: (context) {
-        final available = compoundsFor(hormone);
-        if (available.isEmpty) return const SizedBox.shrink();
-        final selectedVal = (compound != null && (compound == 'custom' || available.any((c) => c.id == compound))) ? compound : null;
-        return Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: DropdownButtonFormField<String>(
-            key: ValueKey('$hormone-$compound'),
-            initialValue: selectedVal,
-            dropdownColor: C.deepCard,
-            borderRadius: BorderRadius.circular(16),
-            isExpanded: true,
-            icon: const Icon(LucideIcons.chevronDown, color: C.lavender),
-            hint: Text(tr('Select active compound'), style: const TextStyle(fontSize: 14)),
-            decoration: InputDecoration(
-              labelText: tr('Active compound'),
-              prefixIcon: const Icon(LucideIcons.testTube2, size: 20, color: C.lavender),
-            ),
-            items: [
-              for (final c in available)
-                DropdownMenuItem<String>(
-                  value: c.id,
-                  child: Text(
-                    c.name,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14),
-                  ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              for (final m in _mols)
+                _selectablePill(
+                  tokens,
+                  label: tr(m.$2),
+                  selected: hormone == m.$1,
+                  onTap: () {
+                    if (m.$1 == hormone) return;
+                    setState(() {
+                      hormone = m.$1;
+                      compound = null;
+                      pk = _defaultPk();
+                      if (secondaryHormone == hormone) {
+                        secondaryHormone =
+                            hormone == 'estradiol' ? 'progesterone' : 'estradiol';
+                        secondaryCompound = null;
+                        secondaryPk = _defaultPk(secondaryHormone);
+                      }
+                    });
+                  },
                 ),
-              DropdownMenuItem<String>(
-                value: 'custom',
-                child: Text(
-                  tr('Custom / Other'),
-                  style: const TextStyle(fontSize: 14, fontStyle: FontStyle.italic),
-                ),
-              ),
             ],
-            onChanged: (val) {
-              if (val == null || val == 'custom') {
-                setState(() => compound = 'custom');
-              } else {
-                final c = available.firstWhere((item) => item.id == val);
-                _selectCompound(c);
-              }
-            },
           ),
-        );
-      }),
-      gap(12),
-      TextField(
-        controller: name,
-        decoration: InputDecoration(
-          labelText: tr('Product / medication name'),
-          hintText: tr('e.g. brand on packaging (Progynova, Cyclofem, Androcur)'),
-          helperText: tr('You can enter your packaging brand or keep the compound name.'),
-        ),
-      ),
-      gap(12),
-      DropdownButtonFormField<String>(
-        key: ValueKey('route-$route'),
-        initialValue: route,
-        dropdownColor: C.deepCard,
-        borderRadius: BorderRadius.circular(16),
-        isExpanded: true,
-        icon: const Icon(LucideIcons.chevronDown, color: C.lavender),
-        decoration: InputDecoration(
-          labelText: tr('How it\'s taken'),
-          prefixIcon: Icon(routeOf(route).icon, size: 20, color: C.lavender),
-        ),
-        items: [
-          for (final r in routes)
-            DropdownMenuItem<String>(
-              value: r.id,
-              child: Row(
-                children: [
-                  Icon(r.icon, size: 18, color: C.lavender),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(tr(r.label), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14))),
-                ],
-              ),
-            ),
-        ],
-        onChanged: (val) {
-          if (val != null) _setRoute(val);
-        },
-      ),
-      Builder(builder: (_) {
-        if (compound != null && compound != 'custom') return const SizedBox.shrink();
-        final matchingPk = pkProfilesFor(hormone, route);
-        if (matchingPk.isEmpty) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: DropdownButtonFormField<String?>(
-            key: ValueKey('pk-$hormone-$route-$pk'),
-            initialValue: pk,
-            dropdownColor: C.deepCard,
-            borderRadius: BorderRadius.circular(16),
-            isExpanded: true,
-            icon: const Icon(LucideIcons.chevronDown, color: C.lavender),
-            decoration: InputDecoration(
-              labelText: route == 'inj' ? tr('Ester / simulation profile ({0}):', [presetOf(hormone).name]) : tr('Simulation profile ({0}):', [presetOf(hormone).name]),
-              prefixIcon: const Icon(LucideIcons.chartLine, size: 20, color: C.lavender),
-            ),
-            items: [
-              for (final p in matchingPk)
-                DropdownMenuItem<String?>(value: p.id, child: Text(p.name, style: const TextStyle(fontSize: 14))),
-              DropdownMenuItem<String?>(value: null, child: Text(tr('No simulation'), style: const TextStyle(fontSize: 14, fontStyle: FontStyle.italic))),
-            ],
-            onChanged: (val) => setState(() => pk = val),
-          ),
-        );
-      }),
-      if (route == 'inj') ...[
-        gap(10),
-        DropdownButtonFormField<String>(
-          key: ValueKey('inj-$injType'),
-          initialValue: injType,
-          dropdownColor: C.deepCard,
-          borderRadius: BorderRadius.circular(16),
-          isExpanded: true,
-          icon: const Icon(LucideIcons.chevronDown, color: C.lavender),
-          decoration: InputDecoration(
-            labelText: tr('Injection method'),
-            prefixIcon: const Icon(LucideIcons.syringe, size: 20, color: C.lavender),
-          ),
-          items: [
-            DropdownMenuItem(value: 'im', child: Text(tr('Intramuscular (IM)'), style: const TextStyle(fontSize: 14))),
-            DropdownMenuItem(value: 'sc', child: Text(tr('Subcutaneous (SC)'), style: const TextStyle(fontSize: 14))),
-          ],
-          onChanged: (val) {
-            if (val != null) setState(() => injType = val);
-          },
-        ),
-      ],
-      gap(10),
-      Row(children: [
-        Expanded(flex: 2, child: TextField(controller: dose, keyboardType: const TextInputType.numberWithOptions(decimal: true), textInputAction: TextInputAction.done, onSubmitted: (_) => _save(), decoration: InputDecoration(labelText: tr('Dose')))),
-        const SizedBox(width: 10),
-        Expanded(child: TextField(controller: unit, decoration: InputDecoration(labelText: tr('Unit')))),
-      ]),
-      if (route == 'patch') ...[
-        gap(10),
-        DropdownButtonFormField<String>(
-          key: ValueKey('patchUnit-${unit.text.trim()}'),
-          initialValue: unit.text.trim() == 'mg' ? 'mg' : tr('µg/day'),
-          dropdownColor: C.deepCard,
-          borderRadius: BorderRadius.circular(16),
-          isExpanded: true,
-          icon: const Icon(LucideIcons.chevronDown, color: C.lavender),
-          decoration: InputDecoration(
-            labelText: tr('Dose unit type'),
-            prefixIcon: const Icon(LucideIcons.layers, size: 20, color: C.lavender),
-          ),
-          items: [
-            DropdownMenuItem(value: 'mg', child: Text(tr('Mass dose (mg)'), style: const TextStyle(fontSize: 14))),
-            DropdownMenuItem(value: tr('µg/day'), child: Text(tr('Release rate (µg/day)'), style: const TextStyle(fontSize: 14))),
-          ],
-          onChanged: (val) {
-            if (val != null) setState(() => unit.text = val);
-          },
-        ),
-      ],
-      gap(8),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(tr('Combination medication')),
-        subtitle: Text(tr('Contains a 2nd active ingredient (e.g. Cyclofem with Estradiol + Progestin)')),
-        value: isCombination,
-        onChanged: (v) => setState(() {
-          isCombination = v;
-          if (v && secondaryPk == null) {
-            secondaryPk = _defaultPk(secondaryHormone);
-          }
-        }),
-      ),
-      if (isCombination) ...[
-        gap(8),
-        DropdownButtonFormField<String>(
-          key: ValueKey('secHormone-$secondaryHormone'),
-          initialValue: secondaryHormone,
-          dropdownColor: C.deepCard,
-          borderRadius: BorderRadius.circular(16),
-          isExpanded: true,
-          icon: const Icon(LucideIcons.chevronDown, color: C.lavender),
-          decoration: InputDecoration(
-            labelText: tr('Second active category'),
-            prefixIcon: const Icon(LucideIcons.microscope, size: 20, color: C.lavender),
-          ),
-          items: [
-            for (final m in _mols.where((m) => m.$1 != hormone && m.$1 != 'other'))
-              DropdownMenuItem<String>(
-                value: m.$1,
-                child: Text(
-                  tr(m.$2),
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14),
-                ),
-              ),
-          ],
-          onChanged: (val) {
-            if (val != null && val != secondaryHormone) {
-              setState(() {
-                secondaryHormone = val;
-                secondaryCompound = null;
-                secondaryPk = _defaultPk(secondaryHormone);
-              });
-            }
-          },
-        ),
-        Builder(builder: (context) {
-          final secAvailable = compoundsFor(secondaryHormone);
-          if (secAvailable.isEmpty) return const SizedBox.shrink();
-          final secSelectedVal = (secondaryCompound != null && (secondaryCompound == 'custom' || secAvailable.any((c) => c.id == secondaryCompound))) ? secondaryCompound : null;
-          return Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: DropdownButtonFormField<String>(
-              key: ValueKey('$secondaryHormone-$secondaryCompound'),
-              initialValue: secSelectedVal,
+          if (available.isNotEmpty) ...[
+            gap(12),
+            DropdownButtonFormField<String>(
+              key: ValueKey('$hormone-$compound'),
+              initialValue: selectedCompound,
               dropdownColor: C.deepCard,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               isExpanded: true,
-              icon: const Icon(LucideIcons.chevronDown, color: C.lavender),
-              hint: Text(tr('Select active compound'), style: const TextStyle(fontSize: 14)),
+              icon: Icon(LucideIcons.chevronDown, color: tokens.brandLavender),
+              hint: Text(tr('Select active compound'),
+                  style: const TextStyle(fontSize: 14)),
               decoration: InputDecoration(
-                labelText: tr('Second active compound'),
-                prefixIcon: const Icon(LucideIcons.microscope, size: 20, color: C.lavender),
+                labelText: tr('Active compound'),
+                prefixIcon: Icon(LucideIcons.testTube2,
+                    size: 19, color: tokens.brandLavender),
               ),
               items: [
-                for (final c in secAvailable)
+                for (final c in available)
                   DropdownMenuItem<String>(
                     value: c.id,
                     child: Text(
@@ -1065,151 +994,825 @@ class _TherapySheetState extends ConsumerState<TherapySheet> {
                   value: 'custom',
                   child: Text(
                     tr('Custom / Other'),
-                    style: const TextStyle(fontSize: 14, fontStyle: FontStyle.italic),
+                    style: const TextStyle(
+                        fontSize: 14, fontStyle: FontStyle.italic),
                   ),
                 ),
               ],
               onChanged: (val) {
                 if (val == null || val == 'custom') {
-                  setState(() => secondaryCompound = 'custom');
+                  setState(() => compound = 'custom');
                 } else {
-                  final c = secAvailable.firstWhere((item) => item.id == val);
-                  _selectSecondaryCompound(c);
+                  final c = available.firstWhere((item) => item.id == val);
+                  _selectCompound(c);
                 }
               },
             ),
-          );
-        }),
-        gap(10),
-        Row(children: [
-          Expanded(
-            flex: 2,
-            child: TextField(
-              controller: secondaryDose,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: tr('{0} dose', [presetOf(secondaryHormone).name])),
+          ],
+          gap(12),
+          TextField(
+            controller: name,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: tr('Product / medication name'),
+              hintText:
+                  tr('e.g. brand on packaging (Progynova, Cyclofem, Androcur)'),
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(child: TextField(controller: secondaryUnit, decoration: InputDecoration(labelText: tr('Unit')))),
-        ]),
-        Builder(builder: (_) {
-          if (secondaryCompound != null && secondaryCompound != 'custom') return const SizedBox.shrink();
-          final matchingSecPk = pkProfilesFor(secondaryHormone, route);
-          if (matchingSecPk.isEmpty) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: DropdownButtonFormField<String?>(
-              key: ValueKey('secPk-$secondaryHormone-$route-$secondaryPk'),
-              initialValue: secondaryPk,
+          gap(12),
+          DropdownButtonFormField<String>(
+            key: ValueKey('route-$route'),
+            initialValue: route,
+            dropdownColor: C.deepCard,
+            borderRadius: BorderRadius.circular(14),
+            isExpanded: true,
+            icon: Icon(LucideIcons.chevronDown, color: tokens.brandLavender),
+            decoration: InputDecoration(
+              labelText: tr('How it\'s taken'),
+              prefixIcon:
+                  Icon(routeOf(route).icon, size: 19, color: tokens.brandLavender),
+            ),
+            items: [
+              for (final r in routes)
+                DropdownMenuItem<String>(
+                  value: r.id,
+                  child: Row(
+                    children: [
+                      Icon(r.icon, size: 18, color: tokens.brandLavender),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          tr(r.label),
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+            onChanged: (val) {
+              if (val != null) _setRoute(val);
+            },
+          ),
+          if (route == 'inj') ...[
+            gap(10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    tr('Injection method'),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _selectablePill(
+                  tokens,
+                  label: 'IM',
+                  selected: injType == 'im',
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  onTap: () => setState(() => injType = 'im'),
+                ),
+                const SizedBox(width: 6),
+                _selectablePill(
+                  tokens,
+                  label: 'SC',
+                  selected: injType == 'sc',
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  onTap: () => setState(() => injType = 'sc'),
+                ),
+              ],
+            ),
+          ],
+          if (matchingPk.isNotEmpty) ...[
+            gap(10),
+            DropdownButtonFormField<String?>(
+              key: ValueKey('pk-$hormone-$route-$pk'),
+              initialValue: pk,
               dropdownColor: C.deepCard,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               isExpanded: true,
-              icon: const Icon(LucideIcons.chevronDown, color: C.lavender),
+              icon: Icon(LucideIcons.chevronDown, color: tokens.brandLavender),
               decoration: InputDecoration(
-                labelText: route == 'inj' ? tr('Ester / simulation profile ({0}):', [presetOf(secondaryHormone).name]) : tr('Simulation profile ({0}):', [presetOf(secondaryHormone).name]),
-                prefixIcon: const Icon(LucideIcons.chartLine, size: 20, color: C.lavender),
+                labelText: route == 'inj'
+                    ? tr('Ester / simulation profile ({0}):',
+                        [presetOf(hormone).name])
+                    : tr('Simulation profile ({0}):', [presetOf(hormone).name]),
+                prefixIcon: Icon(LucideIcons.chartLine,
+                    size: 19, color: tokens.brandLavender),
               ),
               items: [
-                for (final p in matchingSecPk)
-                  DropdownMenuItem<String?>(value: p.id, child: Text(p.name, style: const TextStyle(fontSize: 14))),
-                DropdownMenuItem<String?>(value: null, child: Text(tr('No simulation'), style: const TextStyle(fontSize: 14, fontStyle: FontStyle.italic))),
+                for (final p in matchingPk)
+                  DropdownMenuItem<String?>(
+                    value: p.id,
+                    child: Text(p.name, style: const TextStyle(fontSize: 14)),
+                  ),
+                DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text(
+                    tr('No simulation'),
+                    style: const TextStyle(
+                        fontSize: 14, fontStyle: FontStyle.italic),
+                  ),
+                ),
               ],
-              onChanged: (val) => setState(() => secondaryPk = val),
+              onChanged: (val) => setState(() => pk = val),
             ),
-          );
-        }),
-      ],
-      gap(14),
-      DropdownButtonFormField<String>(
-        key: ValueKey('kind-$kind'),
-        initialValue: kind,
-        dropdownColor: C.deepCard,
-        borderRadius: BorderRadius.circular(16),
-        isExpanded: true,
-        icon: const Icon(LucideIcons.chevronDown, color: C.lavender),
-        decoration: InputDecoration(
-          labelText: tr('Schedule repeat'),
-          prefixIcon: const Icon(LucideIcons.repeat, size: 20, color: C.lavender),
-        ),
-        items: [
-          for (final k in _kinds)
-            DropdownMenuItem<String>(
-              value: k.$1,
-              child: Text(
-                tr(k.$2),
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14),
+          ],
+          Divider(height: 24, color: tokens.border),
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: TextField(
+                  controller: dose,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.next,
+                  onChanged: (_) {
+                    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+                    setState(() {});
+                  },
+                  decoration: InputDecoration(labelText: tr('Dose')),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: unit,
+                  onChanged: (_) {
+                    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+                    setState(() {});
+                  },
+                  decoration: InputDecoration(labelText: tr('Unit')),
+                ),
+              ),
+            ],
+          ),
+          if (route == 'patch') ...[
+            gap(8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                _selectablePill(
+                  tokens,
+                  label: tr('Release rate (µg/day)'),
+                  selected: unit.text.trim() != 'mg',
+                  onTap: () => setState(() => unit.text = tr('µg/day')),
+                ),
+                _selectablePill(
+                  tokens,
+                  label: tr('Mass dose (mg)'),
+                  selected: unit.text.trim() == 'mg',
+                  onTap: () => setState(() => unit.text = 'mg'),
+                ),
+              ],
+            ),
+          ],
+          Divider(height: 22, color: tokens.border),
+          SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              tr('Combination medication'),
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: tokens.textPrimary,
               ),
             ),
+            subtitle: Text(
+              tr('Contains a 2nd active ingredient (e.g. Cyclofem with Estradiol + Progestin)'),
+              style: TextStyle(fontSize: 11.5, color: tokens.textSecondary),
+            ),
+            value: isCombination,
+            onChanged: (v) => setState(() {
+              isCombination = v;
+              if (v && secondaryPk == null) {
+                secondaryPk = _defaultPk(secondaryHormone);
+              }
+            }),
+          ),
+          if (isCombination) ...[
+            gap(8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: tokens.elevatedSurface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: tokens.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DropdownButtonFormField<String>(
+                    key: ValueKey('secHormone-$secondaryHormone'),
+                    initialValue: secondaryHormone,
+                    dropdownColor: C.deepCard,
+                    borderRadius: BorderRadius.circular(14),
+                    isExpanded: true,
+                    icon: Icon(LucideIcons.chevronDown,
+                        color: tokens.brandLavender),
+                    decoration: InputDecoration(
+                      labelText: tr('Second active category'),
+                      prefixIcon: Icon(LucideIcons.microscope,
+                          size: 19, color: tokens.brandLavender),
+                    ),
+                    items: [
+                      for (final m in _mols
+                          .where((m) => m.$1 != hormone && m.$1 != 'other'))
+                        DropdownMenuItem<String>(
+                          value: m.$1,
+                          child: Text(
+                            tr(m.$2),
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ),
+                    ],
+                    onChanged: (val) {
+                      if (val != null && val != secondaryHormone) {
+                        setState(() {
+                          secondaryHormone = val;
+                          secondaryCompound = null;
+                          secondaryPk = _defaultPk(secondaryHormone);
+                        });
+                      }
+                    },
+                  ),
+                  Builder(builder: (context) {
+                    final secAvailable = compoundsFor(secondaryHormone);
+                    if (secAvailable.isEmpty) return const SizedBox.shrink();
+                    final secSelectedVal = (secondaryCompound != null &&
+                            (secondaryCompound == 'custom' ||
+                                secAvailable
+                                    .any((c) => c.id == secondaryCompound)))
+                        ? secondaryCompound
+                        : null;
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: DropdownButtonFormField<String>(
+                        key: ValueKey('$secondaryHormone-$secondaryCompound'),
+                        initialValue: secSelectedVal,
+                        dropdownColor: C.deepCard,
+                        borderRadius: BorderRadius.circular(14),
+                        isExpanded: true,
+                        icon: Icon(LucideIcons.chevronDown,
+                            color: tokens.brandLavender),
+                        hint: Text(tr('Select active compound'),
+                            style: const TextStyle(fontSize: 14)),
+                        decoration: InputDecoration(
+                          labelText: tr('Second active compound'),
+                          prefixIcon: Icon(LucideIcons.microscope,
+                              size: 19, color: tokens.brandLavender),
+                        ),
+                        items: [
+                          for (final c in secAvailable)
+                            DropdownMenuItem<String>(
+                              value: c.id,
+                              child: Text(
+                                c.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                            ),
+                          DropdownMenuItem<String>(
+                            value: 'custom',
+                            child: Text(
+                              tr('Custom / Other'),
+                              style: const TextStyle(
+                                  fontSize: 14, fontStyle: FontStyle.italic),
+                            ),
+                          ),
+                        ],
+                        onChanged: (val) {
+                          if (val == null || val == 'custom') {
+                            setState(() => secondaryCompound = 'custom');
+                          } else {
+                            final c = secAvailable
+                                .firstWhere((item) => item.id == val);
+                            _selectSecondaryCompound(c);
+                          }
+                        },
+                      ),
+                    );
+                  }),
+                  gap(10),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: TextField(
+                          controller: secondaryDose,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          decoration: InputDecoration(
+                            labelText: tr('{0} dose',
+                                [presetOf(secondaryHormone).name]),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: secondaryUnit,
+                          decoration: InputDecoration(labelText: tr('Unit')),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Builder(builder: (_) {
+                    if (secondaryCompound != null &&
+                        secondaryCompound != 'custom') {
+                      return const SizedBox.shrink();
+                    }
+                    final matchingSecPk = pkProfilesFor(secondaryHormone, route);
+                    if (matchingSecPk.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: DropdownButtonFormField<String?>(
+                        key: ValueKey(
+                            'secPk-$secondaryHormone-$route-$secondaryPk'),
+                        initialValue: secondaryPk,
+                        dropdownColor: C.deepCard,
+                        borderRadius: BorderRadius.circular(14),
+                        isExpanded: true,
+                        icon: Icon(LucideIcons.chevronDown,
+                            color: tokens.brandLavender),
+                        decoration: InputDecoration(
+                          labelText: route == 'inj'
+                              ? tr('Ester / simulation profile ({0}):',
+                                  [presetOf(secondaryHormone).name])
+                              : tr('Simulation profile ({0}):',
+                                  [presetOf(secondaryHormone).name]),
+                          prefixIcon: Icon(LucideIcons.chartLine,
+                              size: 19, color: tokens.brandLavender),
+                        ),
+                        items: [
+                          for (final p in matchingSecPk)
+                            DropdownMenuItem<String?>(
+                              value: p.id,
+                              child: Text(p.name,
+                                  style: const TextStyle(fontSize: 14)),
+                            ),
+                          DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text(
+                              tr('No simulation'),
+                              style: const TextStyle(
+                                  fontSize: 14, fontStyle: FontStyle.italic),
+                            ),
+                          ),
+                        ],
+                        onChanged: (val) => setState(() => secondaryPk = val),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ],
         ],
-        onChanged: (val) {
-          if (val != null) {
-            setState(() {
-              kind = val;
-              if (kind == 'weekly' && weekdays.isEmpty) weekdays = [DateTime.now().weekday];
-            });
-          }
-        },
       ),
-      if (kind == 'interval') ...[
-        gap(8),
-        TextField(
-          controller: every,
-          keyboardType: TextInputType.number,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(labelText: tr('Repeat every (days), 1 = every day')),
+    );
+  }
+
+  Widget _buildStep2(LuneraColors tokens, List<Supply> meds) {
+    final intervalVal = int.tryParse(every.text) ?? 1;
+    final hasExtraOptions =
+        kind != 'asneeded' || meds.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppCard(
+          solid: true,
+          radius: R.card,
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                tr('Schedule repeat'),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 7,
+                runSpacing: 7,
+                children: [
+                  for (final k in _kinds)
+                    _selectablePill(
+                      tokens,
+                      label: tr(k.$2),
+                      selected: kind == k.$1,
+                      onTap: () {
+                        setState(() {
+                          kind = k.$1;
+                          if (kind == 'weekly' && weekdays.isEmpty) {
+                            weekdays = [DateTime.now().weekday];
+                          }
+                        });
+                      },
+                    ),
+                ],
+              ),
+              if (kind == 'interval') ...[
+                gap(12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 112,
+                      child: TextField(
+                        controller: every,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) {
+                    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+                    setState(() {});
+                  },
+                        decoration:
+                            InputDecoration(labelText: tr('Every (days)')),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        alignment: WrapAlignment.end,
+                        children: [
+                          for (final d in const [1, 3, 5, 7, 14])
+                            _selectablePill(
+                              tokens,
+                              label: tr('{0}d', [d]),
+                              selected: intervalVal == d,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 7),
+                              onTap: () =>
+                                  setState(() => every.text = '$d'),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              if (kind == 'weekly') ...[
+                gap(12),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 7,
+                  children: [
+                    for (var i = 1; i <= 7; i++)
+                      _selectablePill(
+                        tokens,
+                        label: tr(_dayNames[i - 1]),
+                        selected: weekdays.contains(i),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 11, vertical: 7),
+                        onTap: () => setState(() {
+                          if (weekdays.contains(i)) {
+                            weekdays.remove(i);
+                          } else {
+                            weekdays.add(i);
+                          }
+                        }),
+                      ),
+                  ],
+                ),
+              ],
+              if (kind == 'monthly') ...[
+                gap(12),
+                TextField(
+                  controller: monthDay,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: tr('Day of month (1 to 31)'),
+                  ),
+                ),
+              ],
+              if (kind != 'asneeded') ...[
+                Divider(height: 22, color: tokens.border),
+                Text(
+                  tr('Times'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final s in times)
+                      InputChip(
+                        label: Text(s),
+                        onDeleted: times.length > 1
+                            ? () => setState(() => times.remove(s))
+                            : null,
+                      ),
+                    ActionChip(
+                      avatar: const Icon(LucideIcons.plus, size: 15),
+                      label: Text(tr('Add time')),
+                      onPressed: _addTime,
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
         ),
-        if ((int.tryParse(every.text) ?? 1) > 1)
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(tr('Count from last dose')),
-            subtitle: Text(tr('The next dose follows when you last logged a dose, not the start date.')),
-            value: rolling,
-            onChanged: (v) => setState(() => rolling = v),
+        if (hasExtraOptions) ...[
+          gap(10),
+          AppCard(
+            solid: true,
+            radius: R.card,
+            padding: EdgeInsets.zero,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(R.card),
+                  onTap: () =>
+                      setState(() => _showMoreOptions = !_showMoreOptions),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                tr('More options'),
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: tokens.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                meds.isNotEmpty
+                                    ? tr('Start date, rolling schedule & supply')
+                                    : tr('Start date & rolling schedule'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: tokens.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        AnimatedRotation(
+                          turns: _showMoreOptions ? 0.5 : 0,
+                          duration: const Duration(milliseconds: 160),
+                          child: Icon(
+                            LucideIcons.chevronDown,
+                            size: 18,
+                            color: tokens.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (_showMoreOptions) ...[
+                  Divider(height: 1, color: tokens.border),
+                  Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (kind != 'asneeded')
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final d = await showDatePicker(
+                                  context: context,
+                                  initialDate: day,
+                                  firstDate: DateTime(2000),
+                                  lastDate: DateTime(2100),
+                                );
+                                if (d != null) setState(() => day = d);
+                              },
+                              icon: const Icon(LucideIcons.calendar, size: 17),
+                              label: Text(
+                                tr('Start: {0}', [
+                                  DateFormat('d MMM y', L10n.code).format(day)
+                                ]),
+                              ),
+                            ),
+                          ),
+                        if (kind == 'interval' && intervalVal > 1) ...[
+                          if (kind != 'asneeded') gap(6),
+                          SwitchListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              tr('Count from last dose'),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: tokens.textPrimary,
+                              ),
+                            ),
+                            subtitle: Text(
+                              tr('The next dose follows when you last logged a dose, not the start date.'),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: tokens.textSecondary,
+                              ),
+                            ),
+                            value: rolling,
+                            onChanged: (v) => setState(() => rolling = v),
+                          ),
+                        ],
+                        if (meds.isNotEmpty) ...[
+                          gap(8),
+                          Text(
+                            tr('Deduct from supply:'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 7,
+                            runSpacing: 7,
+                            children: [
+                              _selectablePill(
+                                tokens,
+                                label: tr('No supply'),
+                                selected: supplyId == null,
+                                onTap: () => setState(() => supplyId = null),
+                              ),
+                              for (final s in meds)
+                                _selectablePill(
+                                  tokens,
+                                  label: s.name,
+                                  selected: supplyId == s.id,
+                                  onTap: () => setState(() => supplyId = s.id),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    final editing = widget.initial != null;
+    final meds = widget.supplies.where((s) => !s.generic).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          editing ? tr('Edit therapy') : tr('New therapy'),
+          style: display(26, color: tokens.textPrimary),
+        ),
+        gap(12),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: tokens.elevatedSurface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: tokens.border),
+          ),
+          child: Row(
+            children: [
+              _stepTab(tokens, 0, tr('1. Medication & dose')),
+              const SizedBox(width: 4),
+              _stepTab(tokens, 1, tr('2. Schedule')),
+            ],
+          ),
+        ),
+        gap(12),
+        if (_step == 0)
+          _buildStep1(tokens)
+        else
+          _buildStep2(tokens, meds),
+        gap(12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: tokens.brandLavender.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: tokens.brandLavender.withValues(alpha: 0.28),
+            ),
+          ),
+          child: Row(
+            children: [
+              Text(
+                '${tr('Summary')}: ',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: tokens.brandLavender,
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  _summaryText(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        gap(14),
+        if (_step == 0)
+          Row(
+            children: [
+              if (editing) ...[
+                TextButton.icon(
+                  onPressed: _delete,
+                  icon: const Icon(LucideIcons.trash2, size: 17),
+                  label: Text(tr('Delete')),
+                  style: TextButton.styleFrom(foregroundColor: Pastel.rose),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: pillButton(
+                  editing ? tr('Save changes') : tr('Continue to schedule'),
+                  editing ? _save : _continueToSchedule,
+                ),
+              ),
+            ],
+          )
+        else
+          Row(
+            children: [
+              OutlinedButton(
+                onPressed: () => setState(() => _step = 0),
+                style: OutlinedButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: Text(tr('Back')),
+              ),
+              if (editing) ...[
+                const SizedBox(width: 6),
+                IconButton(
+                  tooltip: tr('Delete'),
+                  onPressed: _delete,
+                  color: Pastel.rose,
+                  icon: const Icon(LucideIcons.trash2, size: 19),
+                ),
+              ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: pillButton(
+                  editing ? tr('Save changes') : tr('Save therapy'),
+                  _save,
+                ),
+              ),
+            ],
           ),
       ],
-      if (kind == 'weekly') ...[
-        gap(8),
-        Wrap(spacing: 8, children: [
-          for (var i = 1; i <= 7; i++)
-            FilterChip(label: Text(tr(_dayNames[i - 1])), selected: weekdays.contains(i), onSelected: (v) => setState(() => v ? weekdays.add(i) : weekdays.remove(i))),
-        ]),
-      ],
-      if (kind == 'monthly') ...[
-        gap(8),
-        TextField(controller: monthDay, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: tr('Day of month (1 to 31)'))),
-      ],
-      if (kind != 'asneeded') ...[
-        gap(8),
-        Text(tr('Times')),
-        Wrap(spacing: 8, runSpacing: 4, children: [
-          for (final s in times) InputChip(label: Text(s), onDeleted: times.length > 1 ? () => setState(() => times.remove(s)) : null),
-          ActionChip(avatar: const Icon(LucideIcons.plus, size: 16), label: Text(tr('Add time')), onPressed: _addTime),
-        ]),
-        gap(10),
-        OutlinedButton.icon(
-          onPressed: () async {
-            final d = await showDatePicker(context: context, initialDate: day, firstDate: DateTime(2000), lastDate: DateTime(2100));
-            if (d != null) setState(() => day = d);
-          },
-          icon: const Icon(LucideIcons.calendar, size: 18),
-          label: Text(tr('Start: {0}', [DateFormat('d MMM y', L10n.code).format(day)])),
-        ),
-      ],
-      if (meds.isNotEmpty) ...[
-        gap(12),
-        Text(tr('Deduct from supply:')),
-        Wrap(spacing: 8, runSpacing: 4, children: [
-          ChoiceChip(label: Text(tr('No supply')), selected: supplyId == null, onSelected: (_) => setState(() => supplyId = null)),
-          for (final s in meds) ChoiceChip(label: Text(s.name), selected: supplyId == s.id, onSelected: (_) => setState(() => supplyId = s.id)),
-        ]),
-      ],
-      gap(20),
-      Row(children: [
-        if (editing) TextButton.icon(onPressed: _delete, icon: const Icon(LucideIcons.trash2), label: Text(tr('Delete'))),
-        Expanded(child: pillButton(editing ? tr('Save changes') : tr('Save therapy'), _save)),
-      ]),
-    ]);
+    );
   }
 }

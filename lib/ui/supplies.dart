@@ -84,7 +84,7 @@ class SuppliesPage extends ConsumerWidget {
           maxLines: 1, overflow: TextOverflow.ellipsis),
       style: OutlinedButton.styleFrom(
         foregroundColor: C.lavender,
-        backgroundColor: C.midnight.withValues(alpha: 0.55),
+        backgroundColor: C.glassTop,
         side: BorderSide(
           color: C.lavender.withValues(alpha: 0.28),
           width: 1.1,
@@ -136,57 +136,52 @@ class SuppliesPage extends ConsumerWidget {
                     child: Text(tr(
                         'No supplies yet. Track medication, syringes, needles, and other supplies here.')))
               else
-                Container(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: bannerColor.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(20),
-                    border:
-                        Border.all(color: bannerColor.withValues(alpha: 0.25)),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        bannerIcon,
-                        color: bannerColor,
-                        size: 24,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              bannerTitle,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w700, fontSize: 13),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              bannerSubtitle,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withValues(alpha: 0.78),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: AppCard(
+                    radius: 20,
+                    highlight: criticalCount > 0 || reorderSoonCount > 0 || lowCount > 0,
+                    accentColor: bannerColor,
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        iconBadge(bannerIcon, bannerColor, size: 38, iconSize: 20),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                bannerTitle,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700, fontSize: 13),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                bannerSubtitle,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.78),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: () => showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) => const PickupAssistantSheet(),
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: () => showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => const PickupAssistantSheet(),
+                          ),
+                          child: Text(tr('Open')),
                         ),
-                        child: Text(tr('Open')),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               if (meds.isNotEmpty) ...[
@@ -304,18 +299,12 @@ class _MedCard extends ConsumerWidget {
         (s.unitLabel.toLowerCase().contains('ml') ||
             s.unitLabel.toLowerCase().contains('vial'));
 
-    return Container(
-      decoration: cardBox(context, radius: R.card),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(R.card),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(R.card),
-          onTap: () => showSheet(context, SupplySheet(initial: s)),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return AppCard(
+      padding: const EdgeInsets.all(20),
+      highlight: expired || low,
+      accentColor: color,
+      onTap: () => showSheet(context, SupplySheet(initial: s)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(
                     child: Text(s.name,
@@ -463,9 +452,6 @@ class _MedCard extends ConsumerWidget {
                           const TextStyle())),
                 ),
             ]),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -479,49 +465,40 @@ class _GenericCard extends ConsumerWidget {
     final repo = ref.read(repoProvider);
     final ths = ref.watch(therapiesProvider).value ?? const <Therapy>[];
     final forecast = estimateSupplyForecast(s, ths);
-    return Container(
-      decoration: cardBox(context, radius: R.card),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(R.card),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(R.card),
-          onTap: () => showSheet(context, SupplySheet(initial: s)),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
-            child: Row(children: [
-              Icon(genericTypes[s.gtype]?.$2 ?? LucideIcons.package,
-                  color: low ? C.amber : C.lagoon),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s.name,
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    if (forecast != null) ...[
-                      const SizedBox(height: 4),
-                      _forecastChip(context, forecast),
-                    ],
-                  ],
-                ),
-              ),
-              IconButton.filledTonal(
-                  tooltip: tr('Decrease quantity'),
-                  onPressed: () => repo?.adjustSupply(s.id, -1),
-                  icon: const Icon(LucideIcons.minus)),
-              Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(fmt(s.qty),
-                      style: tabular(display(20, color: low ? C.amber : null)))),
-              IconButton.filledTonal(
-                  tooltip: tr('Increase quantity'),
-                  onPressed: () => repo?.adjustSupply(s.id, 1),
-                  icon: const Icon(LucideIcons.plus)),
-            ]),
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
+      highlight: low,
+      accentColor: low ? C.amber : C.lagoon,
+      onTap: () => showSheet(context, SupplySheet(initial: s)),
+      child: Row(children: [
+        Icon(genericTypes[s.gtype]?.$2 ?? LucideIcons.package,
+            color: low ? C.amber : C.lagoon),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              if (forecast != null) ...[
+                const SizedBox(height: 4),
+                _forecastChip(context, forecast),
+              ],
+            ],
           ),
         ),
-      ),
+        IconButton.filledTonal(
+            tooltip: tr('Decrease quantity'),
+            onPressed: () => repo?.adjustSupply(s.id, -1),
+            icon: const Icon(LucideIcons.minus)),
+        Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(fmt(s.qty),
+                style: tabular(display(20, color: low ? C.amber : null)))),
+        IconButton.filledTonal(
+            tooltip: tr('Increase quantity'),
+            onPressed: () => repo?.adjustSupply(s.id, 1),
+            icon: const Icon(LucideIcons.plus)),
+      ]),
     );
   }
 }

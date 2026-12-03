@@ -87,12 +87,24 @@ ${tr('Note')}: MOHON DITAHAN DI KANTOR AGEN UNTUK DIAMBIL SENDIRI (HOLD AT LOCAT
         child: Container(
           margin: isWide ? const EdgeInsets.all(24) : EdgeInsets.zero,
           decoration: BoxDecoration(
-            color: bg,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: dark
+                  ? [
+                      C.deepCard.withValues(alpha: 0.95),
+                      C.midnight.withValues(alpha: 0.98),
+                    ]
+                  : [bg, bg],
+            ),
             borderRadius: isWide
                 ? BorderRadius.circular(R.modal)
                 : const BorderRadius.vertical(top: Radius.circular(32)),
             border: dark
-                ? Border.all(color: Colors.white.withValues(alpha: 0.14))
+                ? Border.all(
+                    color: C.lavender.withValues(alpha: 0.26),
+                    width: 1.1,
+                  )
                 : null,
           ),
           padding: EdgeInsets.fromLTRB(
@@ -185,7 +197,7 @@ ${tr('Note')}: MOHON DITAHAN DI KANTOR AGEN UNTUK DIAMBIL SENDIRI (HOLD AT LOCAT
                       labelText: tr('Recipient Name / Alias'),
                       hintText: tr('e.g. Olivia'),
                       filled: true,
-                      fillColor: dark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
+                      fillColor: dark ? C.mist.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                     ),
                   ),
@@ -200,7 +212,7 @@ ${tr('Note')}: MOHON DITAHAN DI KANTOR AGEN UNTUK DIAMBIL SENDIRI (HOLD AT LOCAT
                       labelText: tr('Phone / WhatsApp'),
                       hintText: tr('08xxxxxxxxxx'),
                       filled: true,
-                      fillColor: dark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
+                      fillColor: dark ? C.mist.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
                     ),
                   ),
@@ -215,7 +227,7 @@ ${tr('Note')}: MOHON DITAHAN DI KANTOR AGEN UNTUK DIAMBIL SENDIRI (HOLD AT LOCAT
                 labelText: tr('Agent Office / Drop Point Name'),
                 hintText: tr('e.g. Drop Point J&T Cabang Sudirman'),
                 filled: true,
-                fillColor: dark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
+                fillColor: dark ? C.mist.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               ),
             ),
@@ -227,7 +239,7 @@ ${tr('Note')}: MOHON DITAHAN DI KANTOR AGEN UNTUK DIAMBIL SENDIRI (HOLD AT LOCAT
                 labelText: tr('Office Street Address'),
                 hintText: tr('e.g. Jl. Jend. Sudirman No. 45'),
                 filled: true,
-                fillColor: dark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
+                fillColor: dark ? C.mist.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               ),
             ),
@@ -239,7 +251,7 @@ ${tr('Note')}: MOHON DITAHAN DI KANTOR AGEN UNTUK DIAMBIL SENDIRI (HOLD AT LOCAT
                 labelText: tr('District & City'),
                 hintText: tr('e.g. Kec. Menteng, Jakarta Pusat 10310'),
                 filled: true,
-                fillColor: dark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
+                fillColor: dark ? C.mist.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
               ),
             ),
@@ -254,7 +266,7 @@ ${tr('Note')}: MOHON DITAHAN DI KANTOR AGEN UNTUK DIAMBIL SENDIRI (HOLD AT LOCAT
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: dark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04),
+                color: dark ? C.mist.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: C.peony.withValues(alpha: 0.25)),
               ),
@@ -299,7 +311,7 @@ ${tr('Note')}: MOHON DITAHAN DI KANTOR AGEN UNTUK DIAMBIL SENDIRI (HOLD AT LOCAT
                 children: [
                   Row(
                     children: [
-                      const Icon(LucideIcons.shield, color: C.amber, size: 18),
+                      Icon(LucideIcons.shield, color: C.amber, size: 18),
                       const SizedBox(width: 8),
                       Text(
                         tr('Safe Pickup Privacy Tips'),

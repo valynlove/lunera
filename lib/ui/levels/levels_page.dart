@@ -51,7 +51,7 @@ class LevelsPage extends ConsumerWidget {
       label: Text(tr('Insights'), maxLines: 1, overflow: TextOverflow.ellipsis),
       style: OutlinedButton.styleFrom(
         foregroundColor: C.lavender,
-        backgroundColor: C.midnight.withValues(alpha: 0.55),
+        backgroundColor: C.glassTop,
         side: BorderSide(
           color: C.lavender.withValues(alpha: 0.28),
           width: 1.1,
@@ -185,7 +185,7 @@ class LevelsPage extends ConsumerWidget {
                       tr('Blood Tests & Lab Markers'),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: C.mist,
                           ),
                     ),
                   ),
@@ -250,110 +250,94 @@ class _LevelCard extends ConsumerWidget {
     return Semantics(
       button: true,
       label: '${p.name}, ${last.prefix}${fmt(last.base / f)} $u',
-      child: Container(
-        decoration: cardBox(context, radius: R.card),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(R.card),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(R.card),
-            onTap: () {
-              HapticFeedback.selectionClick();
-              Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => HormonePage(hormoneId)));
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Row(children: [
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: hColor,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                      color: hColor.withValues(alpha: 0.5),
-                                      blurRadius: 6,
-                                      spreadRadius: 1),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                p.name,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleMedium
-                                    ?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
+      child: AppCard(
+        padding: const EdgeInsets.all(20),
+        accentColor: hColor,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => HormonePage(hormoneId)));
+        },
+        child: Row(children: [
+          Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: hColor,
+                          shape: BoxShape.circle,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          tr('Lab result, {0}', [_date(last.at)]),
-                          style: tabular(TextStyle(
-                              fontSize: 12,
-                              color: Pastel.mist.withValues(alpha: 0.85))),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          p.name,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: C.mist),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        gap(8),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text.rich(TextSpan(
-                              text: '${last.prefix}${fmt(last.base / f)}',
-                              style: tabular(display(36, color: Colors.white)),
-                              children: [
-                                TextSpan(
-                                    text: ' $u',
-                                    style: TextStyle(
-                                        fontSize: 14,
-                                        color:
-                                            Pastel.cream.withValues(alpha: 0.88),
-                                        fontWeight: FontWeight.w500)),
-                              ])),
-                        ),
-                        if (delta != null) ...[
-                          gap(4),
-                          Text(
-                            tr('{0} {1}% from previous test', [
-                              delta >= 0 ? '↑' : '↓',
-                              delta.abs().toStringAsFixed(0)
-                            ]),
-                            style: tabular(TextStyle(
-                                fontSize: 11.5,
-                                color: Pastel.mist.withValues(alpha: 0.90),
-                                fontWeight: FontWeight.w500)),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                        if (status != null) status,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    tr('Lab result, {0}', [_date(last.at)]),
+                    style: tabular(TextStyle(
+                        fontSize: 12,
+                        color: Pastel.mist.withValues(alpha: 0.85))),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  gap(8),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text.rich(TextSpan(
+                        text: '${last.prefix}${fmt(last.base / f)}',
+                        style: tabular(display(36, color: C.mist)),
+                        children: [
+                          TextSpan(
+                              text: ' $u',
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  color: Pastel.cream.withValues(alpha: 0.88),
+                                  fontWeight: FontWeight.w500)),
+                        ])),
+                  ),
+                  if (delta != null) ...[
+                    gap(4),
+                    Text(
+                      tr('{0} {1}% from previous test', [
+                        delta >= 0 ? '↑' : '↓',
+                        delta.abs().toStringAsFixed(0)
                       ]),
-                ),
-                const SizedBox(width: 12),
-                SizedBox(
-                    width: 100,
-                    height: 60,
-                    child: _spark([for (final l in recent) l.base], hColor)),
-              ]),
-            ),
+                      style: tabular(TextStyle(
+                          fontSize: 11.5,
+                          color: Pastel.mist.withValues(alpha: 0.90),
+                          fontWeight: FontWeight.w500)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  if (status != null) status,
+                ]),
           ),
-        ),
+          const SizedBox(width: 12),
+          SizedBox(
+              width: 100,
+              height: 60,
+              child: _spark([for (final l in recent) l.base], hColor)),
+        ]),
       ),
     );
   }
@@ -462,6 +446,8 @@ class _TroughReminderCardState extends ConsumerState<_TroughReminderCard> {
 
     return AppCard(
       padding: const EdgeInsets.all(16),
+      highlight: reminder.isDue,
+      accentColor: reminder.isDue ? C.coral : Pastel.mint,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -481,10 +467,10 @@ class _TroughReminderCardState extends ConsumerState<_TroughReminderCard> {
                     Expanded(
                       child: Text(
                         tr('Trough & Bloodwork Timing'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: C.mist,
                         ),
                       ),
                     ),
@@ -527,7 +513,7 @@ class _TroughReminderCardState extends ConsumerState<_TroughReminderCard> {
                           DateFormat('EEE, d MMM • HH:mm', L10n.code)
                               .format(slot.at),
                         ]),
-                    style: tabular(const TextStyle(
+                    style: tabular(TextStyle(
                       fontSize: 12,
                       color: C.lavender,
                       fontWeight: FontWeight.w600,

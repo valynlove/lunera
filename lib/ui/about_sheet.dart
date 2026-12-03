@@ -1,6 +1,6 @@
-/// Modal bottom sheet "Tentang Lunera" ([AboutLuneraSheet]) yang menampilkan
-/// informasi versi, filosofi desain Arcane Astral, pilar lore Lunera, prinsip utama,
-/// penafian medis, dan tautan repositori dengan ikon surgawi otentik.
+/// Modal bottom sheet "About Lunera" ([AboutLuneraSheet]) displaying
+/// version metadata, Obsidian Smoked Glass brand philosophy, core architecture
+/// principles, medical disclaimer, and open-source links.
 library;
 
 import 'package:flutter/material.dart';
@@ -11,8 +11,8 @@ import '../theme.dart';
 import '../update_checker.dart';
 import 'app_changelog.dart';
 
-/// Displays the About Lunera modal sheet with Eternal Dusk branding, lore pillars,
-/// core architecture principles, medical disclaimer, and source links.
+/// Displays the About Lunera modal sheet with Obsidian Smoked Glass branding,
+/// design pillars, core architecture principles, medical disclaimer, and source links.
 void showAboutLuneraSheet(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
@@ -27,10 +27,7 @@ class AboutLuneraSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final mutedColor = C.mist.withValues(alpha: 0.78);
-    final borderColor = C.lavender.withValues(alpha: dark ? 0.22 : 0.18);
+    final tokens = context.lunera;
 
     return DraggableScrollableSheet(
       initialChildSize: 0.88,
@@ -39,24 +36,15 @@ class AboutLuneraSheet extends StatelessWidget {
       builder: (context, scrollController) {
         return Container(
           decoration: BoxDecoration(
-            color: dark ? C.deepCard : theme.scaffoldBackgroundColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-            border: Border.all(
-              color: C.lavender.withValues(alpha: dark ? 0.28 : 0.20),
-              width: 1.2,
-            ),
+            color: tokens.background,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border.all(color: tokens.border, width: 1),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.50),
+                color: Colors.black.withValues(alpha: 0.55),
                 blurRadius: 32,
                 offset: const Offset(0, -8),
               ),
-              if (dark)
-                BoxShadow(
-                  color: C.aurora.withValues(alpha: 0.16),
-                  blurRadius: 28,
-                  spreadRadius: -4,
-                ),
             ],
           ),
           child: Column(
@@ -64,10 +52,10 @@ class AboutLuneraSheet extends StatelessWidget {
               const SizedBox(height: 12),
               // Drag handle
               Container(
-                width: 44,
+                width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.28),
+                  color: tokens.textSecondary.withValues(alpha: 0.32),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -78,102 +66,120 @@ class AboutLuneraSheet extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Row(
                   children: [
-                    const Icon(LucideIcons.sparkles, size: 24, color: C.iconActive),
+                    Icon(
+                      LucideIcons.info,
+                      size: 20,
+                      color: tokens.brandLavender,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         tr('About {0}', [appName]),
-                        style: display(22, color: dark ? Colors.white : C.midnight, weight: FontWeight.w700),
+                        style: display(
+                          20,
+                          color: tokens.textPrimary,
+                          weight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(LucideIcons.x, size: 24),
+                      icon: Icon(
+                        LucideIcons.x,
+                        size: 20,
+                        color: tokens.textSecondary,
+                      ),
                       onPressed: () => Navigator.of(context).pop(),
                       tooltip: tr('Close'),
                     ),
                   ],
                 ),
               ),
-              const Divider(height: 1),
+              Divider(height: 1, color: tokens.border),
 
               // Scrollable Body
               Expanded(
                 child: ListView(
                   controller: scrollController,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 22,
+                  ),
                   children: [
                     // Brand Header Showcase
                     Center(
                       child: Column(
                         children: [
                           Container(
-                            width: 98,
-                            height: 98,
-                            padding: const EdgeInsets.all(6),
+                            width: 88,
+                            height: 88,
+                            padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(24),
-                              gradient: RadialGradient(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
                                 colors: [
-                                  C.aurora.withValues(alpha: 0.36),
-                                  C.magenta.withValues(alpha: 0.20),
-                                  Colors.transparent,
+                                  tokens.elevatedSurface,
+                                  tokens.surface,
                                 ],
                               ),
                               border: Border.all(
-                                color: C.lavender.withValues(alpha: 0.48),
-                                width: 1.4,
+                                color: tokens.textPrimary.withValues(alpha: 0.14),
+                                width: 1,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: C.aurora.withValues(alpha: 0.32),
+                                  color: Colors.black.withValues(alpha: 0.42),
                                   blurRadius: 24,
+                                  offset: const Offset(0, 10),
                                 ),
                               ],
                             ),
                             child: const Center(
-                              child: MoonLogo(size: 82),
+                              child: MoonLogo(size: 62),
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 16),
                           Image.asset(
-                            'assets/images/lunera_text.png',
-                            height: 46,
+                            'assets/images/lunera_wordmark.png',
+                            height: 34,
                             fit: BoxFit.contain,
+                            color: tokens.textPrimary,
+                            colorBlendMode: BlendMode.srcIn,
                             semanticLabel: appName,
                             errorBuilder: (_, __, ___) => Text(
                               appName,
-                              style: wordmark(28, color: C.lavender),
+                              style: wordmark(28, color: tokens.textPrimary),
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 10),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
-                              color: dark ? C.nebula.withValues(alpha: 0.85) : Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: C.lavender.withValues(alpha: 0.38),
-                              ),
+                              color: tokens.surface,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: tokens.border),
                             ),
                             child: Text(
-                              'v${UpdateCheckerService.currentVersion} • ${tr('Eternal Dusk Edition')}',
-                              style: const TextStyle(
+                              'v${UpdateCheckerService.currentVersion} • ${tr('Obsidian Edition')}',
+                              style: TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: C.lavender,
-                                letterSpacing: 0.4,
+                                fontWeight: FontWeight.w600,
+                                color: tokens.brandLavender,
+                                letterSpacing: 0.2,
                               ),
                             ),
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            tr('Every Phase, Your Own.'),
+                            tr(tagline),
                             style: TextStyle(
                               fontSize: 13.5,
-                              color: mutedColor,
+                              color: tokens.textSecondary,
                               fontWeight: FontWeight.w500,
-                              fontStyle: FontStyle.italic,
-                              letterSpacing: 0.2,
                             ),
                           ),
                         ],
@@ -181,30 +187,31 @@ class AboutLuneraSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 22),
 
-                    // Lore Manifesto Card
+                    // Purpose Card
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: dark ? C.nebula.withValues(alpha: 0.58) : Colors.grey.shade50,
+                        color: tokens.surface,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: C.lavender.withValues(alpha: 0.28),
-                        ),
+                        border: Border.all(color: tokens.border),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(LucideIcons.quote, size: 24, color: C.coral),
-                          const SizedBox(width: 14),
+                          Icon(
+                            LucideIcons.quote,
+                            size: 20,
+                            color: tokens.brandLavender,
+                          ),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              tr('Lunera was created with a clear purpose: tracking hormone therapy and physical transitions should feel peaceful, empowering, and respectful—never cold or clinical.'),
+                              tr('Lunera was created with a clear purpose: tracking hormone therapy and physical transitions should feel peaceful, empowering, and respectful, never cold or clinical.'),
                               style: TextStyle(
                                 fontSize: 13,
-                                height: 1.48,
-                                fontStyle: FontStyle.italic,
+                                height: 1.5,
                                 fontWeight: FontWeight.w500,
-                                color: dark ? C.mist.withValues(alpha: 0.94) : Colors.black87,
+                                color: tokens.textPrimary.withValues(alpha: 0.90),
                               ),
                             ),
                           ),
@@ -213,72 +220,79 @@ class AboutLuneraSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
 
-                    // Section: Pillars of Care
+                    // Section: Brand Philosophy
                     Row(
                       children: [
-                        const Icon(LucideIcons.sparkles, size: 18, color: C.iconActive),
+                        Icon(
+                          LucideIcons.heart,
+                          size: 16,
+                          color: tokens.brandLavender,
+                        ),
                         const SizedBox(width: 8),
                         Text(
-                          tr('Brand Lore & Philosophy'),
-                          style: const TextStyle(
-                            fontSize: 15,
+                          tr('Brand Philosophy'),
+                          style: TextStyle(
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w700,
-                            color: Pastel.lilac,
+                            color: tokens.textPrimary,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
 
-                    // 4 Lore Pillars
                     _LoreCard(
-                      icon: LucideIcons.moon,
-                      iconColor: Pastel.lilac,
-                      title: tr('The Moon Phase Rhythms'),
+                      icon: LucideIcons.activity,
+                      iconColor: tokens.brandLavender,
+                      title: tr('Natural Body Rhythms'),
                       description: tr(
-                          'Hormones fluctuate in graceful physiological waves. Lunera honors your body\'s unique cadence with personalized cycles and gentle rhythms.'),
-                      borderColor: borderColor,
+                        'Hormones fluctuate in graceful physiological waves. Lunera honors your body\'s unique cadence with personalized cycles and gentle rhythms.',
+                      ),
                     ),
                     const SizedBox(height: 10),
                     _LoreCard(
                       icon: LucideIcons.shield,
                       iconColor: C.amber,
-                      title: tr('The Celestial Sanctuary'),
+                      title: tr('Private Calm Space'),
                       description: tr(
-                          'Your personal health data is sacred. Lunera guards your journey with offline-first sovereignty, PBKDF2 encryption, and biometric privacy.'),
-                      borderColor: borderColor,
+                        'Your personal health data is sacred. Lunera guards your journey with offline-first sovereignty, PBKDF2 encryption, and biometric privacy.',
+                      ),
                     ),
                     const SizedBox(height: 10),
                     _LoreCard(
-                      icon: LucideIcons.sparkles,
+                      icon: LucideIcons.compass,
                       iconColor: Pastel.mint,
-                      title: tr('The Guiding Star'),
+                      title: tr('Clear Clinical Guidance'),
                       description: tr(
-                          'Scientific pharmacokinetic curves, intelligent injection site rotation, and supply alerts illuminate your path with clinical clarity.'),
-                      borderColor: borderColor,
+                        'Scientific pharmacokinetic curves, intelligent injection site rotation, and supply alerts illuminate your path with clinical clarity.',
+                      ),
                     ),
                     const SizedBox(height: 10),
                     _LoreCard(
                       icon: LucideIcons.paintbrush,
-                      iconColor: C.magenta,
-                      title: tr('The Eternal Dusk Canvas'),
+                      iconColor: Pastel.sky,
+                      title: tr('Obsidian Smoked Glass'),
                       description: tr(
-                          'An atmospheric midnight aurora and twilight sunset aesthetic designed to calm anxiety, replacing stark clinical charts with serene warmth.'),
-                      borderColor: borderColor,
+                        'An obsidian smoked-glass dark interface with soft lavender and powder-blue accents, replacing sterile hospital charts with calm nocturnal readability.',
+                      ),
                     ),
                     const SizedBox(height: 24),
 
-                    // Section: Core Sovereignty & Architecture
+                    // Section: Core Principles
                     Row(
                       children: [
-                        const Icon(LucideIcons.shieldCheck, size: 18, color: C.iconActive),
+                        Icon(
+                          LucideIcons.shieldCheck,
+                          size: 16,
+                          color: tokens.brandLavender,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           tr('Core Principles'),
-                          style: const TextStyle(
-                            fontSize: 15,
+                          style: TextStyle(
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w700,
-                            color: Pastel.lilac,
+                            color: tokens.textPrimary,
                           ),
                         ),
                       ],
@@ -287,25 +301,33 @@ class AboutLuneraSheet extends StatelessWidget {
                     _PrincipleRow(
                       icon: LucideIcons.zap,
                       title: tr('Offline-First Architecture'),
-                      subtitle: tr('Fast local storage with zero network dependency and complete data ownership.'),
+                      subtitle: tr(
+                        'Fast local storage with zero network dependency and complete data ownership.',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     _PrincipleRow(
                       icon: LucideIcons.fingerprintPattern,
                       title: tr('Biometric & Privacy Guard'),
-                      subtitle: tr('Instant privacy shield, decoy calculator mode, and discreet masked push alerts.'),
+                      subtitle: tr(
+                        'Instant privacy shield, decoy calculator mode, and discreet masked push alerts.',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     _PrincipleRow(
                       icon: LucideIcons.timer,
                       title: tr('Guided Calm Injection'),
-                      subtitle: tr('Step-by-step calming assistant with injection angle guidance and breathing pacing.'),
+                      subtitle: tr(
+                        'Step-by-step calming assistant with injection angle guidance and breathing pacing.',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     _PrincipleRow(
                       icon: LucideIcons.bellRing,
                       title: tr('Precision Reminders'),
-                      subtitle: tr('Alarm-manager powered scheduled doses and automatic supply pickup alerts.'),
+                      subtitle: tr(
+                        'Alarm-manager powered scheduled doses and automatic supply pickup alerts.',
+                      ),
                     ),
                     const SizedBox(height: 24),
 
@@ -313,16 +335,20 @@ class AboutLuneraSheet extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(15),
                       decoration: BoxDecoration(
-                        color: dark ? C.nebula.withValues(alpha: 0.72) : Colors.amber.shade50,
+                        color: tokens.surface,
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(
-                          color: C.coral.withValues(alpha: 0.36),
+                          color: C.coral.withValues(alpha: 0.34),
                         ),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(LucideIcons.stethoscope, size: 24, color: C.coral),
+                          Icon(
+                            LucideIcons.stethoscope,
+                            size: 20,
+                            color: C.coral,
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -330,7 +356,7 @@ class AboutLuneraSheet extends StatelessWidget {
                               children: [
                                 Text(
                                   tr('Medical Disclaimer'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 13.5,
                                     color: C.coral,
@@ -341,8 +367,8 @@ class AboutLuneraSheet extends StatelessWidget {
                                   '$appName ${tr('is a tracking and reminder tool, not a substitute for medical advice. ')}${tr('Estimated levels use an average model and can differ from lab results. Dosing decisions always stay with your doctor.')}',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    height: 1.45,
-                                    color: dark ? C.mist.withValues(alpha: 0.88) : Colors.black87,
+                                    height: 1.48,
+                                    color: tokens.textSecondary,
                                   ),
                                 ),
                               ],
@@ -356,14 +382,18 @@ class AboutLuneraSheet extends StatelessWidget {
                     // Section: App Information & Transparency
                     Row(
                       children: [
-                        const Icon(LucideIcons.info, size: 18, color: C.iconActive),
+                        Icon(
+                          LucideIcons.info,
+                          size: 16,
+                          color: tokens.brandLavender,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           tr('App Information'),
-                          style: const TextStyle(
-                            fontSize: 15,
+                          style: TextStyle(
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w700,
-                            color: Pastel.lilac,
+                            color: tokens.textPrimary,
                           ),
                         ),
                       ],
@@ -372,9 +402,9 @@ class AboutLuneraSheet extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: dark ? C.midnight.withValues(alpha: 0.65) : Colors.grey.shade50,
+                        color: tokens.surface,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: borderColor),
+                        border: Border.all(color: tokens.border),
                       ),
                       child: Column(
                         children: [
@@ -382,18 +412,20 @@ class AboutLuneraSheet extends StatelessWidget {
                             label: tr('Developer'),
                             value: 'Valynlove / Lunera Team',
                           ),
-                          const Divider(height: 16),
+                          Divider(height: 16, color: tokens.border),
                           _MetaRow(
                             label: tr('License'),
                             value: 'MIT License (Open Source)',
                           ),
-                          const Divider(height: 16),
+                          Divider(height: 16, color: tokens.border),
                           _MetaRow(
                             label: tr('Source Code'),
                             value: tr('GitHub Repository'),
                             isLink: true,
                             onTap: () {
-                              UpdateCheckerService.openUrl('https://github.com/valynlove/lunera');
+                              UpdateCheckerService.openUrl(
+                                'https://github.com/valynlove/lunera',
+                              );
                             },
                           ),
                         ],
@@ -407,17 +439,21 @@ class AboutLuneraSheet extends StatelessWidget {
                         Expanded(
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: C.iconActive,
-                              side: BorderSide(color: C.iconActive.withValues(alpha: 0.4)),
+                              foregroundColor: tokens.textPrimary,
+                              side: BorderSide(color: tokens.border),
+                              backgroundColor: tokens.surface,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
-                            icon: const Icon(LucideIcons.bookOpen, size: 18),
+                            icon: const Icon(LucideIcons.bookOpen, size: 17),
                             label: Text(
                               tr('Version Changelog'),
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             onPressed: () {
                               Navigator.of(context).pop();
@@ -429,22 +465,29 @@ class AboutLuneraSheet extends StatelessWidget {
                         Expanded(
                           child: FilledButton.icon(
                             style: FilledButton.styleFrom(
-                              backgroundColor: C.peony,
-                              foregroundColor: Colors.white,
-                              elevation: 3,
-                              shadowColor: C.peony.withValues(alpha: 0.5),
+                              backgroundColor: C.moonlight,
+                              foregroundColor: C.obsidianInk,
+                              elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
-                            icon: const Icon(LucideIcons.messageSquare, size: 18),
+                            icon: const Icon(
+                              LucideIcons.messageSquare,
+                              size: 17,
+                            ),
                             label: Text(
                               tr('Send Feedback'),
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                             onPressed: () {
-                              UpdateCheckerService.openUrl('https://github.com/valynlove/lunera/issues');
+                              UpdateCheckerService.openUrl(
+                                'https://github.com/valynlove/lunera/issues',
+                              );
                             },
                           ),
                         ),
@@ -468,23 +511,22 @@ class _LoreCard extends StatelessWidget {
     required this.iconColor,
     required this.title,
     required this.description,
-    required this.borderColor,
   });
 
   final IconData icon;
   final Color iconColor;
   final String title;
   final String description;
-  final Color borderColor;
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.lunera;
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor),
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: tokens.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -492,11 +534,11 @@ class _LoreCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: iconColor.withValues(alpha: 0.25)),
+              color: iconColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: iconColor.withValues(alpha: 0.24)),
             ),
-            child: Icon(icon, color: iconColor, size: 22),
+            child: Icon(icon, color: iconColor, size: 19),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -505,9 +547,10 @@ class _LoreCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
+                    color: tokens.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -515,8 +558,8 @@ class _LoreCard extends StatelessWidget {
                   description,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.76),
-                    height: 1.35,
+                    color: tokens.textSecondary,
+                    height: 1.4,
                   ),
                 ),
               ],
@@ -541,16 +584,18 @@ class _PrincipleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.lunera;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(7),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(8),
+            color: tokens.surface,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: tokens.border),
           ),
-          child: Icon(icon, color: Pastel.lilac, size: 20),
+          child: Icon(icon, color: tokens.brandLavender, size: 18),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -559,15 +604,19 @@ class _PrincipleRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textPrimary,
+                ),
               ),
               const SizedBox(height: 1),
               Text(
                 subtitle,
                 style: TextStyle(
                   fontSize: 11.5,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.68),
-                  height: 1.3,
+                  color: tokens.textSecondary,
+                  height: 1.35,
                 ),
               ),
             ],
@@ -593,8 +642,7 @@ class _MetaRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
+    final tokens = context.lunera;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -603,7 +651,7 @@ class _MetaRow extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 12.5,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.70),
+            color: tokens.textSecondary,
           ),
         ),
         if (isLink)
@@ -617,17 +665,17 @@ class _MetaRow extends StatelessWidget {
                 children: [
                   Text(
                     value,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: Pastel.sky,
+                      color: tokens.brandLavender,
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
+                  Icon(
                     LucideIcons.externalLink,
-                    size: 16,
-                    color: Pastel.sky,
+                    size: 15,
+                    color: tokens.brandLavender,
                   ),
                 ],
               ),
@@ -639,7 +687,7 @@ class _MetaRow extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: dark ? Colors.white : Colors.black87,
+              color: tokens.textPrimary,
             ),
           ),
       ],

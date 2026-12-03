@@ -65,7 +65,7 @@ class LuneraApp extends ConsumerWidget {
     return ValueListenableBuilder<String>(
       valueListenable: L10n.notifier,
       builder: (context, code, _) => MaterialApp(
-        key: ValueKey(code), // bahasa berganti: bangun ulang seluruh aplikasi agar teks berganti seketika
+        key: ValueKey(code),
         title: appName,
         locale: Locale(code),
         supportedLocales: const [Locale('en'), Locale('id')],

@@ -33,7 +33,7 @@ class CoachAvatar extends StatelessWidget {
     super.key,
     required this.mood,
     this.size = 84,
-    this.glowColor = C.aurora,
+    this.glowColor = C.brandLavender,
     this.showGlow = true,
     this.enablePulse = false,
     this.semanticLabel,

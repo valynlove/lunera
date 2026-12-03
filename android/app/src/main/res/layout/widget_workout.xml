@@ -34,7 +34,7 @@
             android:paddingTop="2dp"
             android:paddingRight="7dp"
             android:paddingBottom="2dp"
-            android:textColor="#7DE2C7"
+            android:textColor="@color/widget_accent_mint"
             android:textSize="9.5sp"
             android:textStyle="bold" />
 
@@ -45,7 +45,7 @@
             android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/widget_text_primary"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -64,7 +64,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="3"
-                android:textColor="#ECE8FF"
+                android:textColor="@color/widget_text_primary"
                 android:textSize="11sp" />
 
             <ImageView
@@ -93,7 +93,7 @@
                 android:gravity="center"
                 android:maxLines="1"
                 android:text="Start"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/widget_text_primary"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
 
@@ -107,7 +107,7 @@
                 android:gravity="center"
                 android:maxLines="1"
                 android:text="Rest"
-                android:textColor="#C7B8FF"
+                android:textColor="@color/widget_accent_primary"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
         </LinearLayout>

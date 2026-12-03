@@ -47,7 +47,7 @@ class BreathPreset {
 
 const List<BreathPreset> starlightBreathPresets = [
   BreathPreset(
-      id: 'starlight', labelKey: 'Starlight', inhale: 4, holdIn: 4, exhale: 6),
+      id: 'starlight', labelKey: 'Gentle', inhale: 4, holdIn: 4, exhale: 6),
   BreathPreset(
       id: 'box', labelKey: 'Box', inhale: 4, holdIn: 4, exhale: 4, holdOut: 4),
   BreathPreset(id: 'sleep', labelKey: 'Sleep', inhale: 4, holdIn: 7, exhale: 8),
@@ -166,7 +166,7 @@ class _StarlightBreathPageState extends State<StarlightBreathPage>
   void _spawnRipple(Offset localPos, {bool haptic = true}) {
     final now = DateTime.now().millisecondsSinceEpoch;
     _ripples.removeWhere((r) => now - r.createdAtMs > _rippleLifetimeMs);
-    const palette = [C.lavender, C.rose, C.coral, Pastel.mint];
+    final palette = [C.lavender, C.rose, C.coral, Pastel.mint];
     final color = palette[_ripples.length % palette.length];
     _ripples.add(_TouchRipple(
       center: localPos,
@@ -252,7 +252,7 @@ class _StarlightBreathPageState extends State<StarlightBreathPage>
                           style: const TextStyle(
                               fontSize: 13, fontWeight: FontWeight.w600)),
                       Text('${val}s',
-                          style: tabular(const TextStyle(
+                          style: tabular(TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: C.lavender))),
@@ -321,7 +321,7 @@ class _StarlightBreathPageState extends State<StarlightBreathPage>
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        tr('Starlight Ripples & Breath'),
+                        tr('Gentle Breath'),
                         style: display(26),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -339,7 +339,7 @@ class _StarlightBreathPageState extends State<StarlightBreathPage>
                         ),
                         child: Text(
                           '$_cyclesCompleted×',
-                          style: tabular(const TextStyle(
+                          style: tabular(TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
                             color: Pastel.mint,
@@ -433,7 +433,7 @@ class _StarlightBreathPageState extends State<StarlightBreathPage>
                                 children: [
                                   Text(
                                     _paused ? tr('Paused') : label,
-                                    style: display(30, color: Colors.white),
+                                    style: display(30, color: C.mist),
                                     textAlign: TextAlign.center,
                                   ),
                                   if (!_paused) ...[
@@ -580,7 +580,7 @@ class _StarlightCanvasPainter extends CustomPainter {
       canvas.drawCircle(
         ripple.center,
         3.2 * (1.0 - t * 0.6),
-        Paint()..color = Colors.white.withValues(alpha: alpha * 0.75),
+        Paint()..color = C.mist.withValues(alpha: alpha * 0.75),
       );
     }
   }
