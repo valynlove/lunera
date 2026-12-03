@@ -4,6 +4,14 @@ All notable changes to the **Lunera** personal health & therapy tracking applica
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.3] - 2026-12-03
+
+### Changed
+- **Obsidian Smoked Glass Update Dialog & Short Release Summary (`lib/update_checker.dart`, `lib/l10n_id.dart`):** Replaced the legacy Arcane Astral update popup with an Obsidian Smoked Glass modal (`BackdropFilter`, `GlassRimBorderPainter`, Cloud White primary CTA) and an automatic Markdown release-notes summarizer (`summarizeReleaseNotes`) that surfaces up to 3 concise highlights plus a link to full release notes.
+
+### Fixed
+- **Smooth 60/120fps Scrolling on Glass Cards (`lib/theme.dart`):** Removed per-card `BackdropFilter` GPU blur passes from scrolling `AppCard` and `GlassHeroCard` surfaces inside `ListView`s while preserving their semi-transparent smoked-glass gradients, thin specular hairline rims, and static background grain, keeping real-time `BackdropFilter` selectively on floating `glassAppBar` chrome and stationary modal dialogs.
+
 ## [3.0.2] - 2026-12-03
 
 ### Added

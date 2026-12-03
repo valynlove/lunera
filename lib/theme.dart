@@ -685,7 +685,7 @@ PreferredSizeWidget glassAppBar(
     actionsIconTheme: IconThemeData(color: fg),
     flexibleSpace: ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -1271,7 +1271,7 @@ Future<T?> showSheet<T>(BuildContext c, Widget w) {
             child: ClipRRect(
               borderRadius: borderRadius,
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
                 child: Material(
                   type: MaterialType.transparency,
                   child: Column(
@@ -1434,12 +1434,7 @@ class AppCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: solid
-            ? cardSurface
-            : BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                child: cardSurface,
-              ),
+        child: cardSurface,
       ),
     );
 
@@ -1495,33 +1490,31 @@ class GlassHeroCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: CustomPaint(
-            foregroundPainter: GlassRimBorderPainter(
-              radius: radius,
-              featured: true,
-              strokeWidth: 1.1,
-              accentColor: accent,
-              brightness: tokens.brightness,
-            ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: borderRadius,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isDark
-                      ? [
-                          tokens.glassFeaturedTop,
-                          tokens.glassFeaturedBottom,
-                        ]
-                      : [
-                          Colors.white.withValues(alpha: 0.88),
-                          tokens.sectionBackground.withValues(alpha: 0.82),
-                        ],
-                ),
+        child: CustomPaint(
+          foregroundPainter: GlassRimBorderPainter(
+            radius: radius,
+            featured: true,
+            strokeWidth: 1.1,
+            accentColor: accent,
+            brightness: tokens.brightness,
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: borderRadius,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? [
+                        tokens.glassFeaturedTop,
+                        tokens.glassFeaturedBottom,
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.88),
+                        tokens.sectionBackground.withValues(alpha: 0.82),
+                      ],
               ),
+            ),
             child: Material(
               color: Colors.transparent,
               child: Stack(
@@ -1577,7 +1570,6 @@ class GlassHeroCard extends StatelessWidget {
               ),
             ),
           ),
-        ),
         ),
       ),
     );
