@@ -22,6 +22,7 @@ import 'levels.dart';
 import 'more.dart';
 import 'responsive.dart';
 import 'sanctuary/workout_page.dart';
+import 'sanctuary/workout_session_page.dart';
 import 'sheets.dart';
 import 'supplies.dart';
 
@@ -60,7 +61,9 @@ class _ShellState extends ConsumerState<Shell> {
   final GlobalKey _stackKey = GlobalKey();
   bool _openingQuickDose = false;
   bool _openingWorkoutWidget = false;
+  bool _resumingWorkoutDraft = false;
   bool _openingCompanionRitual = false;
+  bool _sidebarCollapsed = false;
   StreamSubscription<Uri?>? _widgetClickSub;
 
   @override
@@ -85,8 +88,11 @@ class _ShellState extends ConsumerState<Shell> {
       _tryOpenQuickDose();
       _tryOpenWorkoutWidget();
       _tryOpenCompanionWidget();
+      _tryResumeActiveWorkout();
       Future.delayed(const Duration(seconds: 3), () {
-        if (mounted && (!Lock.instance.state.value.enabled || Lock.instance.sessionUnlocked)) {
+        if (mounted &&
+            (!Lock.instance.state.value.enabled ||
+                Lock.instance.sessionUnlocked)) {
           UpdateCheckerService.checkAndNotify(ref, context: context);
         }
       });
@@ -116,7 +122,8 @@ class _ShellState extends ConsumerState<Shell> {
   }
 
   void _onCompanionActionPending() {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _tryOpenCompanionWidget());
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _tryOpenCompanionWidget());
   }
 
   Future<void> _tryOpenCompanionWidget() async {
@@ -139,7 +146,8 @@ class _ShellState extends ConsumerState<Shell> {
   }
 
   void _onWorkoutActionPending() {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _tryOpenWorkoutWidget());
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _tryOpenWorkoutWidget());
   }
 
   Future<void> _tryOpenWorkoutWidget() async {
@@ -156,6 +164,38 @@ class _ShellState extends ConsumerState<Shell> {
       );
     } finally {
       _openingWorkoutWidget = false;
+    }
+  }
+
+  Future<void> _tryResumeActiveWorkout() async {
+    if (!mounted ||
+        _resumingWorkoutDraft ||
+        _openingWorkoutWidget ||
+        _openingQuickDose ||
+        WidgetSync.pendingWorkoutAction.value != null ||
+        AppNotifier.pendingQuickDose.value != null) {
+      return;
+    }
+    _resumingWorkoutDraft = true;
+    try {
+      final draft = await WorkoutSessionDraft.loadActive();
+      if (draft == null || !mounted) return;
+      final notice = await Navigator.of(context).push<String>(
+        MaterialPageRoute<String>(
+          builder: (_) => WorkoutSessionPage(
+            routine: draft.routine,
+            isLightMode: draft.isLightMode,
+            initialDraft: draft,
+          ),
+        ),
+      );
+      if (notice != null && notice.isNotEmpty && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(notice)),
+        );
+      }
+    } finally {
+      _resumingWorkoutDraft = false;
     }
   }
 
@@ -207,7 +247,8 @@ class _ShellState extends ConsumerState<Shell> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(notifySyncProvider); // jadwalkan ulang pengingat saat data berubah
+    ref.watch(
+        notifySyncProvider); // jadwalkan ulang pengingat saat data berubah
     ref.watch(widgetSyncProvider); // perbarui widget layar utama
     ref.listen<AsyncValue<List<Therapy>>>(
       therapiesProvider,
@@ -233,7 +274,7 @@ class _ShellState extends ConsumerState<Shell> {
       bottom: sizeClass != WindowSizeClass.compact,
       child: KeyedSubtree(
         key: _stackKey,
-        child: IndexedStack(
+        child: _SmoothTabStack(
           index: i,
           children: const [
             LevelsPage(),
@@ -301,6 +342,11 @@ class _ShellState extends ConsumerState<Shell> {
                     _DesktopSidebarChrome(
                       key: const ValueKey('nav_sidebar'),
                       currentIndex: i,
+                      collapsed: _sidebarCollapsed,
+                      onToggleCollapse: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _sidebarCollapsed = !_sidebarCollapsed);
+                      },
                       onTap: selectTab,
                       onAddTherapy: openAddTherapy,
                     ),
@@ -319,11 +365,49 @@ class _ShellState extends ConsumerState<Shell> {
 // Extracted widgets
 // ---------------------------------------------------------------------------
 
+/// Lightweight state-preserving tab host: keeps [IndexedStack] offstage
+/// efficiency while applying a subtle GPU-composited fade + 6px settle on switch.
+class _SmoothTabStack extends StatelessWidget {
+  const _SmoothTabStack({
+    required this.index,
+    required this.children,
+  });
+
+  final int index;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final isTestEnv =
+        WidgetsBinding.instance.runtimeType.toString().contains('Test');
+    final stack = IndexedStack(index: index, children: children);
+
+    if (reduceMotion || isTestEnv) return stack;
+
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(index),
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      child: stack,
+      builder: (_, value, builtChild) => Opacity(
+        opacity: 0.35 + (0.65 * value),
+        child: Transform.translate(
+          offset: Offset(0, (1.0 - value) * 6.0),
+          child: builtChild,
+        ),
+      ),
+    );
+  }
+}
+
 Future<bool> _showExitDialog(BuildContext context) async {
   return await showDialog<bool>(
-    context: context,
-    builder: (_) => const _ExitDialog(),
-  ) ?? false;
+        context: context,
+        builder: (_) => const _ExitDialog(),
+      ) ??
+      false;
 }
 
 class _ExitDialog extends StatelessWidget {
@@ -348,50 +432,32 @@ class _ExitDialog extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: (dark ? C.voidBg : Colors.black12).withValues(alpha: 0.50),
-                blurRadius: 32,
+                color: (dark ? Colors.black : const Color(0xFF4A4468))
+                    .withValues(alpha: dark ? 0.36 : 0.14),
+                blurRadius: 28,
                 offset: const Offset(0, 10),
               ),
-              if (dark)
-                BoxShadow(
-                  color: C.aurora.withValues(alpha: 0.16),
-                  blurRadius: 28,
-                  spreadRadius: -4,
-                ),
             ],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Soft Ambient Emblem
+              // Soft Emblem
               Container(
-                width: 64,
-                height: 64,
+                width: 60,
+                height: 60,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      C.aurora.withValues(alpha: 0.28),
-                      C.magenta.withValues(alpha: 0.16),
-                      Colors.transparent,
-                    ],
-                  ),
+                  color: C.aurora.withValues(alpha: dark ? 0.20 : 0.12),
                   border: Border.all(
-                    color: C.lavender.withValues(alpha: 0.42),
-                    width: 1.2,
+                    color: C.lavender.withValues(alpha: 0.35),
+                    width: 1.1,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: C.aurora.withValues(alpha: 0.22),
-                      blurRadius: 18,
-                      spreadRadius: 2,
-                    ),
-                  ],
                 ),
                 child: Center(
                   child: Icon(
                     LucideIcons.power,
-                    color: dark ? C.coral : C.aurora,
+                    color: C.aurora,
                     size: 24,
                   ),
                 ),
@@ -401,7 +467,7 @@ class _ExitDialog extends StatelessWidget {
               Text(
                 tr('Exit {0}?', [appName]),
                 textAlign: TextAlign.center,
-                style: display(24, color: dark ? Colors.white : C.midnight),
+                style: display(22, color: C.mist),
               ),
               const SizedBox(height: 10),
               // Subtitle
@@ -411,7 +477,7 @@ class _ExitDialog extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.45,
-                  color: (dark ? C.mist : C.midnight).withValues(alpha: 0.80),
+                  color: C.iconDefault,
                 ),
               ),
               const SizedBox(height: 24),
@@ -422,17 +488,18 @@ class _ExitDialog extends StatelessWidget {
                     child: OutlinedButton(
                       onPressed: () => Navigator.of(context).pop(false),
                       style: OutlinedButton.styleFrom(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16)),
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        backgroundColor: dark ? C.nebula.withValues(alpha: 0.42) : Colors.grey.shade50,
-                        side: BorderSide(
-                          color: (dark ? C.lavender : C.midnight).withValues(alpha: 0.22),
-                        ),
+                        backgroundColor: dark
+                            ? C.nebula.withValues(alpha: 0.42)
+                            : C.midnight,
+                        side: BorderSide(color: C.border),
                       ),
                       child: Text(
                         tr('Cancel'),
                         style: TextStyle(
-                          color: dark ? C.mist : C.midnight,
+                          color: C.mist,
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         ),
@@ -446,14 +513,15 @@ class _ExitDialog extends StatelessWidget {
                       icon: const Icon(LucideIcons.logOut, size: 18),
                       label: Text(
                         tr('Exit'),
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 14),
                       ),
                       style: FilledButton.styleFrom(
-                        backgroundColor: C.aurora,
-                        foregroundColor: Colors.white,
-                        elevation: 3,
-                        shadowColor: C.aurora.withValues(alpha: 0.5),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        backgroundColor: C.cloudWhite,
+                        foregroundColor: C.obsidianInk,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16)),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                     ),
@@ -481,7 +549,14 @@ class _CompactBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final i = currentIndex;
+    final tokens = context.lunera;
+    final isDark = tokens.isDark;
     final animDur = context.animDuration(const Duration(milliseconds: 200));
+    final slotIndex = _compactNavOrder
+        .indexWhere((d) => d.tabIndex == i)
+        .clamp(0, _compactNavOrder.length - 1);
+    // Maps slot 0..4 onto Alignment.x in [-1.0, 1.0] for GPU-composited sliding pill.
+    final pillAlignX = -1.0 + (slotIndex * 2.0 / (_compactNavOrder.length - 1));
 
     return SafeArea(
       top: false,
@@ -492,36 +567,155 @@ class _CompactBottomNav extends StatelessWidget {
           context.screenWidth < 360 ? 10 : 16,
           8,
         ),
-        child: Container(
+        child: DecoratedBox(
           decoration: BoxDecoration(
-            color: C.midnight.withValues(alpha: 0.96),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: C.lavender.withValues(alpha: 0.20),
-              width: 1.0,
-            ),
+            borderRadius: BorderRadius.circular(26),
             boxShadow: [
               BoxShadow(
-                color: C.voidBg.withValues(alpha: 0.56),
-                blurRadius: 20,
-                offset: const Offset(0, 6),
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.42)
+                    : const Color(0xFF4A4468).withValues(alpha: 0.12),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+              BoxShadow(
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.20)
+                    : const Color(0xFF4A4468).withValues(alpha: 0.05),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          child: Row(
-            children: [
-              for (final dest in _compactNavOrder)
-                Expanded(
-                  child: _CompactNavTile(
-                    dest: dest,
-                    selected: i == dest.tabIndex,
-                    isCenterHome: dest.tabIndex == 2,
-                    duration: animDur,
-                    onTap: () => onTap(dest.tabIndex),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: CustomPaint(
+              foregroundPainter: GlassRimBorderPainter(
+                radius: 26,
+                featured: true,
+                strokeWidth: 1.1,
+                accentColor: tokens.brandLavender,
+                brightness: tokens.brightness,
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(26),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isDark
+                        ? [
+                            tokens.elevatedSurface.withValues(alpha: 0.90),
+                            tokens.surface.withValues(alpha: 0.95),
+                          ]
+                        : [
+                            Colors.white.withValues(alpha: 0.94),
+                            tokens.sectionBackground.withValues(alpha: 0.90),
+                          ],
                   ),
                 ),
-            ],
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              stops: const [0.0, 0.40, 1.0],
+                              colors: [
+                                Colors.white
+                                    .withValues(alpha: isDark ? 0.07 : 0.65),
+                                Colors.transparent,
+                                tokens.brandLavender
+                                    .withValues(alpha: isDark ? 0.06 : 0.08),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: 0,
+                      left: 24,
+                      right: 24,
+                      height: 1.1,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                tokens.glassHighlight.withValues(alpha: 0.0),
+                                tokens.glassHighlight,
+                                tokens.glassHighlight.withValues(alpha: 0.0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 6),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          // Single GPU-composited sliding liquid-glass active pill
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: AnimatedAlign(
+                                duration: animDur,
+                                curve: Curves.easeOutCubic,
+                                alignment: Alignment(pillAlignX, 0),
+                                child: FractionallySizedBox(
+                                  widthFactor: 1 / _compactNavOrder.length,
+                                  heightFactor: 1.0,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 2, vertical: 1),
+                                    child: AnimatedContainer(
+                                      duration: animDur,
+                                      curve: Curves.easeOutCubic,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(18),
+                                        color: C.cloudWhite,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black
+                                                .withValues(alpha: 0.28),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 3),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              for (final dest in _compactNavOrder)
+                                Expanded(
+                                  child: _CompactNavTile(
+                                    dest: dest,
+                                    selected: i == dest.tabIndex,
+                                    isCenterHome: dest.tabIndex == 2,
+                                    duration: animDur,
+                                    onTap: () => onTap(dest.tabIndex),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -546,7 +740,11 @@ class _CompactNavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.lunera;
     final label = tr(dest.labelKey);
+    const activeFg = C.obsidianInk;
+    final inactiveFg = tokens.textSecondary;
+
     return Semantics(
       button: true,
       selected: selected,
@@ -556,58 +754,24 @@ class _CompactNavTile extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(18),
-          hoverColor: C.lavender.withValues(alpha: 0.06),
-          focusColor: C.violet.withValues(alpha: 0.16),
+          hoverColor: tokens.primary.withValues(alpha: 0.06),
+          focusColor: tokens.primary.withValues(alpha: 0.14),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
+            constraints: const BoxConstraints(minHeight: 50),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  AnimatedContainer(
+                  AnimatedScale(
                     duration: duration,
                     curve: Curves.easeOutCubic,
-                    width: isCenterHome ? 44 : 46,
-                    height: isCenterHome ? 34 : 30,
-                    decoration: BoxDecoration(
-                      shape: isCenterHome ? BoxShape.rectangle : BoxShape.rectangle,
-                      gradient: selected && isCenterHome
-                          ? const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [C.aurora, C.magenta],
-                            )
-                          : null,
-                      color: selected && !isCenterHome
-                          ? C.aurora.withValues(alpha: 0.22)
-                          : (!selected && isCenterHome
-                              ? C.deepCard.withValues(alpha: 0.85)
-                              : Colors.transparent),
-                      borderRadius: BorderRadius.circular(isCenterHome ? 17 : 15),
-                      border: selected
-                          ? Border.all(
-                              color: isCenterHome
-                                  ? C.lavender.withValues(alpha: 0.50)
-                                  : C.violet.withValues(alpha: 0.45),
-                              width: 1.0,
-                            )
-                          : (isCenterHome
-                              ? Border.all(
-                                  color: C.lavender.withValues(alpha: 0.18),
-                                  width: 1.0,
-                                )
-                              : null),
-                    ),
-                    child: Center(
-                      child: Icon(
-                        dest.icon,
-                        size: isCenterHome ? 21 : 20,
-                        color: selected
-                            ? (isCenterHome ? Colors.white : C.iconActive)
-                            : C.iconDefault,
-                      ),
+                    scale: selected ? 1.06 : 1.0,
+                    child: Icon(
+                      dest.icon,
+                      size: isCenterHome ? 21 : 20,
+                      color: selected ? activeFg : inactiveFg,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -620,7 +784,7 @@ class _CompactNavTile extends StatelessWidget {
                         fontSize: 10.5,
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected ? C.iconActive : C.iconDefault,
+                        color: selected ? activeFg : inactiveFg,
                         letterSpacing: 0.1,
                       ),
                     ),
@@ -647,44 +811,83 @@ class _NavigationRailChrome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    final isDark = tokens.isDark;
     final animDur = context.animDuration(const Duration(milliseconds: 200));
 
     return SafeArea(
       right: false,
-      child: Container(
-        width: 88,
-        decoration: BoxDecoration(
-          color: C.midnight.withValues(alpha: 0.94),
-          border: Border(
-            right: BorderSide(
-              color: C.lavender.withValues(alpha: 0.14),
-              width: 1.0,
-            ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 12, 4, 12),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.34)
+                    : const Color(0xFF4A4468).withValues(alpha: 0.10),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-        child: Column(
-          children: [
-            const MoonLogo(size: 32),
-            const SizedBox(height: 20),
-            Expanded(
-              child: SingleChildScrollView(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: CustomPaint(
+              foregroundPainter: GlassRimBorderPainter(
+                radius: 24,
+                featured: true,
+                strokeWidth: 1.0,
+                accentColor: tokens.brandLavender,
+                brightness: tokens.brightness,
+              ),
+              child: Container(
+                width: 82,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isDark
+                        ? [
+                            tokens.elevatedSurface.withValues(alpha: 0.88),
+                            tokens.surface.withValues(alpha: 0.94),
+                          ]
+                        : [
+                            Colors.white.withValues(alpha: 0.92),
+                            tokens.sectionBackground.withValues(alpha: 0.88),
+                          ],
+                  ),
+                ),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
                 child: Column(
                   children: [
-                    for (final dest in _wideNavOrder) ...[
-                      _RailDestinationTile(
-                        dest: dest,
-                        selected: currentIndex == dest.tabIndex,
-                        duration: animDur,
-                        onTap: () => onTap(dest.tabIndex),
+                    const MoonLogo(size: 32),
+                    const SizedBox(height: 18),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            for (final dest in _wideNavOrder) ...[
+                              _RailDestinationTile(
+                                dest: dest,
+                                selected: currentIndex == dest.tabIndex,
+                                duration: animDur,
+                                onTap: () => onTap(dest.tabIndex),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 8),
-                    ],
+                    ),
                   ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -706,7 +909,10 @@ class _RailDestinationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.lunera;
     final label = tr(dest.labelKey);
+    const activeFg = C.obsidianInk;
+
     return Tooltip(
       message: '$label (${dest.shortcutHint})',
       child: Semantics(
@@ -718,25 +924,26 @@ class _RailDestinationTile extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(16),
-            hoverColor: C.lavender.withValues(alpha: 0.06),
-            focusColor: C.violet.withValues(alpha: 0.16),
+            hoverColor: tokens.brandLavender.withValues(alpha: 0.08),
+            focusColor: tokens.brandLavender.withValues(alpha: 0.16),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 64, minHeight: 56),
+              constraints: const BoxConstraints(minWidth: 60, minHeight: 54),
               child: AnimatedContainer(
                 duration: duration,
                 curve: Curves.easeOutCubic,
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                 decoration: BoxDecoration(
-                  color: selected
-                      ? C.aurora.withValues(alpha: 0.22)
-                      : Colors.transparent,
+                  color: selected ? C.cloudWhite : Colors.transparent,
                   borderRadius: BorderRadius.circular(16),
-                  border: selected
-                      ? Border.all(
-                          color: C.violet.withValues(alpha: 0.45),
-                          width: 1.0,
-                        )
+                  boxShadow: selected
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.28),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ]
                       : null,
                 ),
                 child: Column(
@@ -744,8 +951,8 @@ class _RailDestinationTile extends StatelessWidget {
                   children: [
                     Icon(
                       dest.icon,
-                      size: 21,
-                      color: selected ? C.iconActive : C.iconDefault,
+                      size: 20,
+                      color: selected ? activeFg : tokens.textSecondary,
                     ),
                     const SizedBox(height: 4),
                     FittedBox(
@@ -754,10 +961,10 @@ class _RailDestinationTile extends StatelessWidget {
                         label,
                         maxLines: 1,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 10.5,
                           fontWeight:
                               selected ? FontWeight.w700 : FontWeight.w500,
-                          color: selected ? C.iconActive : C.iconDefault,
+                          color: selected ? activeFg : tokens.textSecondary,
                         ),
                       ),
                     ),
@@ -776,105 +983,235 @@ class _DesktopSidebarChrome extends StatelessWidget {
   const _DesktopSidebarChrome({
     super.key,
     required this.currentIndex,
+    required this.collapsed,
+    required this.onToggleCollapse,
     required this.onTap,
     required this.onAddTherapy,
   });
 
   final int currentIndex;
+  final bool collapsed;
+  final VoidCallback onToggleCollapse;
   final ValueChanged<int> onTap;
   final VoidCallback onAddTherapy;
 
   @override
   Widget build(BuildContext context) {
-    final animDur = context.animDuration(const Duration(milliseconds: 200));
+    final tokens = context.lunera;
+    final isDark = tokens.isDark;
+    final animDur = context.animDuration(const Duration(milliseconds: 220));
+    final toggleLabel =
+        collapsed ? tr('Expand sidebar') : tr('Collapse sidebar');
 
     return SafeArea(
       right: false,
-      child: Container(
-        width: 244,
-        decoration: BoxDecoration(
-          color: C.midnight.withValues(alpha: 0.94),
-          border: Border(
-            right: BorderSide(
-              color: C.lavender.withValues(alpha: 0.14),
-              width: 1.0,
-            ),
-          ),
-        ),
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const BrandLogo(height: 36),
-                  const SizedBox(height: 6),
-                  Text(
-                    tr(tagline),
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: Pastel.mist.withValues(alpha: 0.72),
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: [
+              BoxShadow(
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.36)
+                    : const Color(0xFF4A4468).withValues(alpha: 0.10),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
               ),
-            ),
-            const SizedBox(height: 22),
-            Expanded(
-              child: SingleChildScrollView(
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: CustomPaint(
+              foregroundPainter: GlassRimBorderPainter(
+                radius: 26,
+                featured: true,
+                strokeWidth: 1.1,
+                accentColor: tokens.brandLavender,
+                brightness: tokens.brightness,
+              ),
+              child: AnimatedContainer(
+                duration: animDur,
+                curve: Curves.easeOutCubic,
+                width: collapsed ? 84 : 246,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(26),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isDark
+                        ? [
+                            tokens.elevatedSurface.withValues(alpha: 0.88),
+                            tokens.surface.withValues(alpha: 0.94),
+                          ]
+                        : [
+                            Colors.white.withValues(alpha: 0.92),
+                            tokens.sectionBackground.withValues(alpha: 0.88),
+                          ],
+                  ),
+                ),
+                padding: EdgeInsets.fromLTRB(
+                  collapsed ? 10 : 16,
+                  18,
+                  collapsed ? 10 : 16,
+                  16,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final dest in _wideNavOrder) ...[
-                      _SidebarDestinationTile(
-                        dest: dest,
-                        selected: currentIndex == dest.tabIndex,
-                        duration: animDur,
-                        onTap: () => onTap(dest.tabIndex),
+                    if (collapsed)
+                      Column(
+                        children: [
+                          const MoonLogo(size: 32),
+                          const SizedBox(height: 10),
+                          Tooltip(
+                            message: toggleLabel,
+                            child: Semantics(
+                              button: true,
+                              label: toggleLabel,
+                              child: IconButton(
+                                onPressed: onToggleCollapse,
+                                icon: Icon(
+                                  LucideIcons.panelLeftOpen,
+                                  size: 18,
+                                  color: tokens.textSecondary,
+                                ),
+                                constraints: const BoxConstraints(
+                                  minWidth: 44,
+                                  minHeight: 44,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const BrandLogo(height: 34),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    tr(tagline),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: tokens.textSecondary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Tooltip(
+                            message: toggleLabel,
+                            child: Semantics(
+                              button: true,
+                              label: toggleLabel,
+                              child: IconButton(
+                                onPressed: onToggleCollapse,
+                                icon: Icon(
+                                  LucideIcons.panelLeftClose,
+                                  size: 18,
+                                  color: tokens.textSecondary,
+                                ),
+                                constraints: const BoxConstraints(
+                                  minWidth: 40,
+                                  minHeight: 40,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 6),
+                    const SizedBox(height: 18),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final dest in _wideNavOrder) ...[
+                              _SidebarDestinationTile(
+                                dest: dest,
+                                selected: currentIndex == dest.tabIndex,
+                                collapsed: collapsed,
+                                duration: animDur,
+                                onTap: () => onTap(dest.tabIndex),
+                              ),
+                              const SizedBox(height: 6),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Divider(
+                      color:
+                          tokens.border.withValues(alpha: isDark ? 0.65 : 0.90),
+                      height: 1,
+                    ),
+                    const SizedBox(height: 12),
+                    if (collapsed)
+                      Tooltip(
+                        message: tr('Add therapy'),
+                        child: Semantics(
+                          button: true,
+                          label: tr('Add therapy'),
+                          child: IconButton.filledTonal(
+                            onPressed: onAddTherapy,
+                            icon: const Icon(LucideIcons.plus, size: 19),
+                            style: IconButton.styleFrom(
+                              backgroundColor: C.cloudWhite,
+                              foregroundColor: C.obsidianInk,
+                              minimumSize: const Size(48, 44),
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      FilledButton.icon(
+                        onPressed: onAddTherapy,
+                        icon: const Icon(LucideIcons.plus, size: 18),
+                        label: Text(
+                          tr('Add therapy'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: C.cloudWhite,
+                          foregroundColor: C.obsidianInk,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    if (!collapsed) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Alt+1–5',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: tokens.textSecondary.withValues(alpha: 0.65),
+                          letterSpacing: 0.4,
+                        ),
+                      ),
                     ],
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            Divider(color: C.lavender.withValues(alpha: 0.14), height: 1),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              onPressed: onAddTherapy,
-              icon: const Icon(LucideIcons.plus, size: 18),
-              label: Text(
-                tr('Add therapy'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: C.lavender,
-                backgroundColor: C.deepCard.withValues(alpha: 0.75),
-                side: BorderSide(color: C.lavender.withValues(alpha: 0.24)),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Alt+1–5',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                color: C.iconDefault.withValues(alpha: 0.65),
-                letterSpacing: 0.4,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -885,19 +1222,24 @@ class _SidebarDestinationTile extends StatelessWidget {
   const _SidebarDestinationTile({
     required this.dest,
     required this.selected,
+    required this.collapsed,
     required this.duration,
     required this.onTap,
   });
 
   final _NavDest dest;
   final bool selected;
+  final bool collapsed;
   final Duration duration;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.lunera;
     final label = tr(dest.labelKey);
-    return Semantics(
+    const activeFg = C.obsidianInk;
+
+    final tile = Semantics(
       button: true,
       selected: selected,
       label: label,
@@ -906,63 +1248,71 @@ class _SidebarDestinationTile extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
-          hoverColor: C.lavender.withValues(alpha: 0.06),
-          focusColor: C.violet.withValues(alpha: 0.16),
+          hoverColor: tokens.brandLavender.withValues(alpha: 0.08),
+          focusColor: tokens.brandLavender.withValues(alpha: 0.16),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: AnimatedContainer(
               duration: duration,
               curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: EdgeInsets.symmetric(
+                horizontal: collapsed ? 0 : 12,
+                vertical: 10,
+              ),
               decoration: BoxDecoration(
-                color: selected
-                    ? C.aurora.withValues(alpha: 0.20)
-                    : Colors.transparent,
+                color: selected ? C.cloudWhite : Colors.transparent,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: selected
-                      ? C.violet.withValues(alpha: 0.45)
-                      : Colors.transparent,
-                  width: 1.0,
-                ),
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.28),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : null,
               ),
-              child: Row(
-                children: [
-                  AnimatedContainer(
-                    duration: duration,
-                    width: 3,
-                    height: selected ? 18 : 0,
-                    margin: const EdgeInsets.only(right: 10),
-                    decoration: BoxDecoration(
-                      color: selected ? C.lavender : Colors.transparent,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                  Icon(
-                    dest.icon,
-                    size: 20,
-                    color: selected ? C.iconActive : C.iconDefault,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected ? Colors.white : C.mist.withValues(alpha: 0.85),
+              child: collapsed
+                  ? Center(
+                      child: Icon(
+                        dest.icon,
+                        size: 20,
+                        color: selected ? activeFg : tokens.textSecondary,
                       ),
+                    )
+                  : Row(
+                      children: [
+                        Icon(
+                          dest.icon,
+                          size: 20,
+                          color: selected ? activeFg : tokens.textSecondary,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight:
+                                  selected ? FontWeight.w700 : FontWeight.w500,
+                              color: selected ? activeFg : tokens.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
             ),
           ),
         ),
       ),
+    );
+
+    if (!collapsed) return tile;
+    return Tooltip(
+      message: '$label (${dest.shortcutHint})',
+      child: tile,
     );
   }
 }

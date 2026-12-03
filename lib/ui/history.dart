@@ -38,12 +38,11 @@ class LogTile extends ConsumerWidget {
             if (l.places.isNotEmpty) l.places.map(tr).join(', '),
           ].join(', ');
     final fg = Theme.of(context).colorScheme.onSurface;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: cardBox(context, radius: 22),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(22),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        radius: 22,
         child: ListTile(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
           leading: Icon(l.skipped ? LucideIcons.skipForward : (t?.adm.icon ?? LucideIcons.pill), color: l.skipped ? fg.withValues(alpha: .45) : C.lagoon),
@@ -202,9 +201,9 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                 ]),
               gap(14),
               if (prefs.hrtCounter && starts.isNotEmpty)
-                Container(
+                GlassHeroCard(
                   padding: const EdgeInsets.all(20),
-                  decoration: cardBox(context, radius: R.card),
+                  radius: R.card,
                   child: Row(children: [
                     Icon(LucideIcons.hourglass, color: C.peony, size: 36),
                     const SizedBox(width: 16),

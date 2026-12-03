@@ -30,9 +30,9 @@ final ambientCompanionDismissedProvider = StateProvider<bool>((ref) => false);
     return (level: 3, title: 'Twilight Bestie', nextAt: 50);
   }
   if (pats < 100) {
-    return (level: 4, title: 'Celestial Confidante', nextAt: 100);
+    return (level: 4, title: 'Trusted Confidante', nextAt: 100);
   }
-  return (level: 5, title: 'Eternal Dusk Soulmate', nextAt: null);
+  return (level: 5, title: 'Lunera Soulmate', nextAt: null);
 }
 
 Color companionTierGlowColor(int level, Color fallback) => switch (level) {
@@ -47,8 +47,8 @@ const List<(int level, String title, String perk)> companionBondPerks = [
   (1, 'Stardust Pal', 'Daily status check-ins, water tracker & comforting hugs'),
   (2, 'Moonbeam Friend', 'Unlocks Moonbeam affirmations & soft azure aura'),
   (3, 'Twilight Bestie', 'Unlocks Twilight reflections & lavender sanctuary halo'),
-  (4, 'Celestial Confidante', 'Unlocks Confidante encouragement & twilight rose glow'),
-  (5, 'Eternal Dusk Soulmate', 'Unlocks all soulful keepsake notes & starlight cream aura'),
+  (4, 'Trusted Confidante', 'Unlocks Confidante encouragement & soft rose accent'),
+  (5, 'Lunera Soulmate', 'Unlocks all soulful keepsake notes & warm lavender glow'),
 ];
 
 const Map<int, List<String>> _tierUnlockedAffirmations = {
@@ -65,7 +65,7 @@ const Map<int, List<String>> _tierUnlockedAffirmations = {
     'Whatever today asks of you, you do not carry it alone.',
   ],
   5: [
-    'Eternal Dusk Soulmate: every phase you walk is luminous and yours.',
+    'Lunera Soulmate: every phase you walk is calm and yours.',
     'From your first step to today, thank you for letting me keep watch with you.',
   ],
 };
@@ -82,7 +82,7 @@ class AmbientCompanionStatus {
     required this.mood,
     required this.headline,
     required this.subtext,
-    this.glowColor = C.aurora,
+    this.glowColor = C.brandLavender,
     this.tag = 'general',
   });
 }
@@ -624,13 +624,13 @@ class _AmbientCompanionCardState extends ConsumerState<AmbientCompanionCard> {
                   children: [
                     Text(
                       tr(tier.title),
-                      style: display(24, color: Colors.white),
+                      style: display(24, color: C.mist),
                     ),
                     Text(
                       tier.nextAt != null
                           ? tr('♥ {0} • Next tier at {1}', [_pats, tier.nextAt!])
                           : tr('♥ {0} • Highest bond tier reached', [_pats]),
-                      style: tabular(const TextStyle(
+                      style: tabular(TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: C.lavender,
@@ -823,7 +823,7 @@ class _AmbientCompanionCardState extends ConsumerState<AmbientCompanionCard> {
                                 ),
                                 if (isInteractiveMode) ...[
                                   IconButton(
-                                    icon: const Icon(LucideIcons.rotateCcw,
+                                    icon: Icon(LucideIcons.rotateCcw,
                                         size: 14, color: Pastel.lilac),
                                     padding: EdgeInsets.zero,
                                     constraints: const BoxConstraints(
@@ -833,7 +833,7 @@ class _AmbientCompanionCardState extends ConsumerState<AmbientCompanionCard> {
                                   ),
                                 ],
                                 IconButton(
-                                  icon: const Icon(LucideIcons.x,
+                                  icon: Icon(LucideIcons.x,
                                       size: 15, color: C.iconDefault),
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(
@@ -1013,14 +1013,14 @@ class _CompanionTopicChip extends StatelessWidget {
             color: selected
                 ? accent.withValues(alpha: dark ? 0.22 : 0.16)
                 : (dark
-                    ? Colors.white.withValues(alpha: 0.05)
+                    ? C.mist.withValues(alpha: 0.05)
                     : C.midnight.withValues(alpha: 0.05)),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
               color: selected
                   ? accent.withValues(alpha: 0.55)
                   : (dark
-                      ? Colors.white.withValues(alpha: 0.12)
+                      ? C.mist.withValues(alpha: 0.12)
                       : C.midnight.withValues(alpha: 0.12)),
             ),
           ),

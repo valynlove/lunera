@@ -42,57 +42,49 @@ class AlertsCard extends ConsumerWidget {
     if (alerts.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () {
-            HapticFeedback.selectionClick();
-            ref.read(tabProvider.notifier).state = 3;
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: cardBox(context, radius: 20).copyWith(
-              border:
-                  Border.all(color: C.amber.withValues(alpha: .65), width: 1.2),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                iconBadge(LucideIcons.package, C.amber,
-                    size: 36, iconSize: 18),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        alerts.length == 1
-                            ? tr('Supply alert ({0})', [alerts.length])
-                            : tr('Supply alerts ({0})', [alerts.length]),
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                            color: Pastel.butter),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        alerts.first.$2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 11,
-                            color: Pastel.mist.withValues(alpha: 0.85)),
-                      ),
-                    ],
+      child: AppCard(
+        radius: 20,
+        highlight: true,
+        accentColor: C.amber,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          ref.read(tabProvider.notifier).state = 3;
+        },
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            iconBadge(LucideIcons.package, C.amber, size: 36, iconSize: 18),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    alerts.length == 1
+                        ? tr('Supply alert ({0})', [alerts.length])
+                        : tr('Supply alerts ({0})', [alerts.length]),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: Pastel.butter),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Icon(LucideIcons.chevronRight,
-                    size: 18, color: C.amber.withValues(alpha: 0.8)),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    alerts.first.$2,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 11,
+                        color: Pastel.mist.withValues(alpha: 0.85)),
+                  ),
+                ],
+              ),
             ),
-          ),
+            const SizedBox(width: 8),
+            Icon(LucideIcons.chevronRight,
+                size: 18, color: C.amber.withValues(alpha: 0.8)),
+          ],
         ),
       ),
     );
@@ -108,80 +100,62 @@ class OverdueAlertBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      decoration: BoxDecoration(
-        color: C.nebula.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: C.coral.withValues(alpha: 0.60),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: C.coral.withValues(alpha: 0.16),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onReview();
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                iconBadge(LucideIcons.triangleAlert, C.coral,
-                    size: 36, iconSize: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        tr('{0} missed {0?dose|doses}', [overdue.length]),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        tr('Tap to review and log or skip'),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Pastel.mist.withValues(alpha: 0.85),
-                        ),
-                      ),
-                    ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: AppCard(
+        radius: 20,
+        highlight: true,
+        accentColor: C.coral,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onReview();
+        },
+        child: Row(
+          children: [
+            iconBadge(LucideIcons.triangleAlert, C.coral,
+                size: 36, iconSize: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr('{0} missed {0?dose|doses}', [overdue.length]),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: C.mist,
+                    ),
                   ),
-                ),
-                FilledButton.tonal(
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    onReview();
-                  },
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
+                  const SizedBox(height: 2),
+                  Text(
+                    tr('Tap to review and log or skip'),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Pastel.mist.withValues(alpha: 0.85),
+                    ),
                   ),
-                  child: Text(tr('Review'),
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 12)),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            FilledButton.tonal(
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                onReview();
+              },
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
+              ),
+              child: Text(tr('Review'),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700, fontSize: 12)),
+            ),
+          ],
         ),
       ),
     );
@@ -243,11 +217,18 @@ void showOverdueSheet(
           ),
           child: Container(
             decoration: BoxDecoration(
-              color: C.deepCard,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  C.deepCard.withValues(alpha: 0.94),
+                  C.midnight.withValues(alpha: 0.97),
+                ],
+              ),
               borderRadius: BorderRadius.circular(R.modal),
               border: Border.all(
-                color: C.lavender.withValues(alpha: 0.22),
-                width: 1.0,
+                color: C.lavender.withValues(alpha: 0.28),
+                width: 1.1,
               ),
             ),
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
@@ -286,10 +267,17 @@ void showOverdueSheet(
       maxChildSize: 0.9,
       builder: (context, scroll) => Container(
         decoration: BoxDecoration(
-          color: C.deepCard,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              C.deepCard.withValues(alpha: 0.95),
+              C.midnight.withValues(alpha: 0.98),
+            ],
+          ),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           border: Border.all(
-            color: C.lavender.withValues(alpha: 0.24),
+            color: C.lavender.withValues(alpha: 0.28),
             width: 1.2,
           ),
         ),
@@ -302,7 +290,7 @@ void showOverdueSheet(
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: C.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

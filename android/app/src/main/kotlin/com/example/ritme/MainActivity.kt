@@ -72,6 +72,15 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     result.success(true)
                 }
+                "setKeepScreenOn" -> {
+                    val keepOn = call.argument<Boolean>("keepOn") ?: false
+                    if (keepOn) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                    result.success(true)
+                }
                 "playReferenceTone" -> {
                     val hz = (call.argument<Number>("hz")?.toDouble() ?: 175.0).coerceIn(65.0, 440.0)
                     val durationMs = (call.argument<Number>("durationMs")?.toInt() ?: 1400).coerceIn(200, 2500)

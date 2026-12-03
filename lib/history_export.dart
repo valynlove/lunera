@@ -785,7 +785,7 @@ class _FormatOptionTile extends StatelessWidget {
             style: TextStyle(
                 fontSize: 12, color: Pastel.mist.withValues(alpha: 0.8)),
           ),
-          trailing: const Icon(LucideIcons.chevronRight,
+          trailing: Icon(LucideIcons.chevronRight,
               size: 18, color: C.iconDefault),
           onTap: onTap,
         ),

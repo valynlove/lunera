@@ -88,7 +88,7 @@ class _CareCardSheetState extends ConsumerState<CareCardSheet> {
                 children: [
                   Text(
                     tr('Quick Clinic Care Card'),
-                    style: display(24, color: Colors.white),
+                    style: display(24, color: C.mist),
                   ),
                   Text(
                     tr('Fast summary for clinic visits, labs, or pharmacy refills.'),
@@ -110,7 +110,7 @@ class _CareCardSheetState extends ConsumerState<CareCardSheet> {
             children: [
               Text(
                 tr('Active Regimen'),
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: C.lavender),
@@ -130,9 +130,9 @@ class _CareCardSheetState extends ConsumerState<CareCardSheet> {
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text(
                       '• ${t.name} — ${fmt(t.dose)} ${t.doseUnit} (${routeOf(t.route).label}, ${scheduleText(t)})',
-                      style: tabular(const TextStyle(
+                      style: tabular(TextStyle(
                         fontSize: 12.5,
-                        color: Colors.white,
+                        color: C.mist,
                         height: 1.35,
                       )),
                     ),
@@ -140,7 +140,7 @@ class _CareCardSheetState extends ConsumerState<CareCardSheet> {
               gap(10),
               Text(
                 tr('Latest Lab Results'),
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: C.lavender),
@@ -165,9 +165,9 @@ class _CareCardSheetState extends ConsumerState<CareCardSheet> {
                       final f = p.units[u] ?? 1.0;
                       return Text(
                         '• ${p.name}: ${l.prefix}${fmt(l.base / f)} $u (${df.format(l.at)})',
-                        style: tabular(const TextStyle(
+                        style: tabular(TextStyle(
                           fontSize: 12.5,
-                          color: Colors.white,
+                          color: C.mist,
                         )),
                       );
                     }),

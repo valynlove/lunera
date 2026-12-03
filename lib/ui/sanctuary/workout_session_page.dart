@@ -1,11 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n.dart';
+import '../../lock.dart';
 import '../../models.dart';
 import '../../theme.dart';
 import '../../workout_catalog.dart';
@@ -14,6 +18,158 @@ import 'coach_avatar.dart';
 import '../responsive.dart';
 import 'workout_pose_painter.dart';
 
+const String _kWorkoutDraftKey = 'lunera_active_workout_draft_v1';
+const Duration _kWorkoutDraftMaxAge = Duration(hours: 4);
+const MethodChannel _kAppUtilsChannel = MethodChannel('com.example.ritme/app_utils');
+
+/// Persisted snapshot of an in-progress [WorkoutSessionPage] so turning off the
+/// screen or locking the app never loses the user's current exercise or sets.
+class WorkoutSessionDraft {
+  const WorkoutSessionDraft({
+    required this.routine,
+    required this.isLightMode,
+    required this.startedAt,
+    required this.savedAt,
+    required this.index,
+    required this.completedSets,
+    required this.completedSetsSide2,
+    required this.startWithRight,
+    required this.activeSide,
+    required this.easierVariant,
+    required this.showEffortCheck,
+  });
+
+  final WorkoutRoutine routine;
+  final bool isLightMode;
+  final DateTime startedAt;
+  final DateTime savedAt;
+  final int index;
+  final List<List<bool>> completedSets;
+  final List<List<bool>> completedSetsSide2;
+  final List<bool> startWithRight;
+  final List<int> activeSide;
+  final List<bool> easierVariant;
+  final bool showEffortCheck;
+
+  Map<String, dynamic> toMap() => {
+        'routine': routine.toMap(),
+        'isLightMode': isLightMode,
+        'startedAt': startedAt.toIso8601String(),
+        'savedAt': savedAt.toIso8601String(),
+        'index': index,
+        'completedSets': completedSets,
+        'completedSetsSide2': completedSetsSide2,
+        'startWithRight': startWithRight,
+        'activeSide': activeSide,
+        'easierVariant': easierVariant,
+        'showEffortCheck': showEffortCheck,
+      };
+
+  static WorkoutSessionDraft? fromMap(Map<String, dynamic> m) {
+    try {
+      final rawRoutine = m['routine'];
+      if (rawRoutine is! Map) return null;
+      final routineMap = rawRoutine.cast<String, dynamic>();
+      final routineId = (routineMap['id'] as String?) ?? 'draft';
+      final routine = WorkoutRoutine.from(routineId, routineMap);
+      if (routine.items.isEmpty) return null;
+
+      final n = routine.items.length;
+      final startedAt = DateTime.tryParse('${m['startedAt'] ?? ''}') ?? DateTime.now();
+      final savedAt = DateTime.tryParse('${m['savedAt'] ?? ''}') ?? DateTime.now();
+      if (DateTime.now().difference(savedAt) > _kWorkoutDraftMaxAge) {
+        return null;
+      }
+
+      List<List<bool>> parseMatrix(dynamic raw, List<int> expectedLens) {
+        final outer = raw is List ? raw : const [];
+        return [
+          for (int i = 0; i < n; i++)
+            [
+              for (int j = 0; j < expectedLens[i]; j++)
+                (i < outer.length && outer[i] is List && j < (outer[i] as List).length)
+                    ? (outer[i] as List)[j] == true
+                    : false,
+            ],
+        ];
+      }
+
+      final lens1 = [for (final item in routine.items) item.sets];
+      final lens2 = [
+        for (final item in routine.items)
+          exerciseById(item.exerciseId)?.sideMode == SideMode.unilateral
+              ? item.sets
+              : 0,
+      ];
+
+      final rawRight = m['startWithRight'] is List ? m['startWithRight'] as List : const [];
+      final rawSide = m['activeSide'] is List ? m['activeSide'] as List : const [];
+      final rawEasier = m['easierVariant'] is List ? m['easierVariant'] as List : const [];
+
+      return WorkoutSessionDraft(
+        routine: routine,
+        isLightMode: m['isLightMode'] == true,
+        startedAt: startedAt,
+        savedAt: savedAt,
+        index: ((m['index'] as num?)?.toInt() ?? 0).clamp(0, n - 1),
+        completedSets: parseMatrix(m['completedSets'], lens1),
+        completedSetsSide2: parseMatrix(m['completedSetsSide2'], lens2),
+        startWithRight: [
+          for (int i = 0; i < n; i++)
+            i < rawRight.length ? rawRight[i] != false : true,
+        ],
+        activeSide: [
+          for (int i = 0; i < n; i++)
+            i < rawSide.length && rawSide[i] == 1 ? 1 : 0,
+        ],
+        easierVariant: [
+          for (int i = 0; i < n; i++)
+            i < rawEasier.length
+                ? rawEasier[i] == true
+                : routine.items[i].useEasierVariant,
+        ],
+        showEffortCheck: m['showEffortCheck'] == true,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<WorkoutSessionDraft?> loadActive() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final raw = sp.getString(_kWorkoutDraftKey);
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) {
+        await sp.remove(_kWorkoutDraftKey);
+        return null;
+      }
+      final draft = fromMap(decoded.cast<String, dynamic>());
+      if (draft == null) {
+        await sp.remove(_kWorkoutDraftKey);
+      }
+      return draft;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> save(WorkoutSessionDraft draft) async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setString(_kWorkoutDraftKey, jsonEncode(draft.toMap()));
+    } catch (_) {}
+  }
+
+  static Future<void> clear() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.remove(_kWorkoutDraftKey);
+    } catch (_) {}
+  }
+}
+
 /// Distraction-free active workout mode with 2-pose diagram, step-by-step form
 /// cues, flexible rest/hold timers, and a guilt-free post-session effort check.
 class WorkoutSessionPage extends ConsumerStatefulWidget {
@@ -21,10 +177,12 @@ class WorkoutSessionPage extends ConsumerStatefulWidget {
     super.key,
     required this.routine,
     this.isLightMode = false,
+    this.initialDraft,
   });
 
   final WorkoutRoutine routine;
   final bool isLightMode;
+  final WorkoutSessionDraft? initialDraft;
 
   @override
   ConsumerState<WorkoutSessionPage> createState() => _WorkoutSessionPageState();
@@ -32,7 +190,8 @@ class WorkoutSessionPage extends ConsumerStatefulWidget {
 
 enum _RestKind { betweenSets, sideSwitch, nextExercise }
 
-class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
+class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage>
+    with WidgetsBindingObserver {
   late final DateTime _startedAt;
   late final List<List<bool>> _completedSets;
   late final List<List<bool>> _completedSetsSide2;
@@ -44,6 +203,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
   bool _guideExpanded = true;
   bool _showEffortCheck = false;
   bool _saving = false;
+  bool _explicitlyClosed = false;
   int _restCueIndex = 0;
   int _effortMoodIndex = 0;
 
@@ -58,27 +218,91 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
   @override
   void initState() {
     super.initState();
-    _startedAt = DateTime.now();
-    _completedSets = [
-      for (final item in widget.routine.items)
-        List<bool>.filled(item.sets, false),
-    ];
-    _completedSetsSide2 = [
-      for (final item in widget.routine.items)
-        exerciseById(item.exerciseId)?.sideMode == SideMode.unilateral
-            ? List<bool>.filled(item.sets, false)
-            : <bool>[],
-    ];
-    _startWithRight = List<bool>.filled(widget.routine.items.length, true);
-    _activeSide = List<int>.filled(widget.routine.items.length, 0);
-    _easierVariant = [
-      for (final item in widget.routine.items) item.useEasierVariant,
-    ];
+    WidgetsBinding.instance.addObserver(this);
+    final draft = widget.initialDraft;
+    if (draft != null && draft.routine.items.length == widget.routine.items.length) {
+      _startedAt = draft.startedAt;
+      _completedSets = [for (final row in draft.completedSets) [...row]];
+      _completedSetsSide2 = [for (final row in draft.completedSetsSide2) [...row]];
+      _startWithRight = [...draft.startWithRight];
+      _activeSide = [...draft.activeSide];
+      _easierVariant = [...draft.easierVariant];
+      _index = draft.index.clamp(0, widget.routine.items.isEmpty ? 0 : widget.routine.items.length - 1);
+      _showEffortCheck = draft.showEffortCheck;
+    } else {
+      _startedAt = DateTime.now();
+      _completedSets = [
+        for (final item in widget.routine.items)
+          List<bool>.filled(item.sets, false),
+      ];
+      _completedSetsSide2 = [
+        for (final item in widget.routine.items)
+          exerciseById(item.exerciseId)?.sideMode == SideMode.unilateral
+              ? List<bool>.filled(item.sets, false)
+              : <bool>[],
+      ];
+      _startWithRight = List<bool>.filled(widget.routine.items.length, true);
+      _activeSide = List<int>.filled(widget.routine.items.length, 0);
+      _easierVariant = [
+        for (final item in widget.routine.items) item.useEasierVariant,
+      ];
+    }
     _resetHoldTimerForCurrent();
+    _setKeepScreenOn(true);
+    if (widget.routine.items.isNotEmpty) {
+      _persistDraft();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if ((state == AppLifecycleState.inactive || state == AppLifecycleState.paused) &&
+        !_explicitlyClosed &&
+        widget.routine.items.isNotEmpty) {
+      _persistDraft();
+    }
+  }
+
+  void _setKeepScreenOn(bool keepOn) {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    final isTestEnv =
+        WidgetsBinding.instance.runtimeType.toString().contains('Test');
+    if (isTestEnv) return;
+    _kAppUtilsChannel
+        .invokeMethod<bool>('setKeepScreenOn', {'keepOn': keepOn})
+        .catchError((_) => false);
+  }
+
+  void _persistDraft() {
+    if (_explicitlyClosed || widget.routine.items.isEmpty) return;
+    unawaited(
+      WorkoutSessionDraft.save(
+        WorkoutSessionDraft(
+          routine: widget.routine,
+          isLightMode: widget.isLightMode,
+          startedAt: _startedAt,
+          savedAt: DateTime.now(),
+          index: _index,
+          completedSets: _completedSets,
+          completedSetsSide2: _completedSetsSide2,
+          startWithRight: _startWithRight,
+          activeSide: _activeSide,
+          easierVariant: _easierVariant,
+          showEffortCheck: _showEffortCheck,
+        ),
+      ),
+    );
+  }
+
+  void _clearDraftOnExplicitExit() {
+    _explicitlyClosed = true;
+    unawaited(WorkoutSessionDraft.clear());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _setKeepScreenOn(false);
     _restTimer?.cancel();
     _holdTimer?.cancel();
     super.dispose();
@@ -256,6 +480,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
         }
       }
     }
+    _persistDraft();
   }
 
   void _completeNextIncompleteSet() {
@@ -272,6 +497,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
         _activeSide[_index] = 1;
         _resetHoldTimerForCurrent();
       });
+      _persistDraft();
       return;
     }
     _goNextOrFinish();
@@ -286,6 +512,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
       _index = nextIndex.clamp(0, widget.routine.items.length - 1);
       _resetHoldTimerForCurrent();
     });
+    _persistDraft();
   }
 
   void _skipCurrentPhase() {
@@ -304,6 +531,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
         _holdRunning = false;
         _showEffortCheck = true;
       });
+      _persistDraft();
     }
   }
 
@@ -320,6 +548,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
         _holdRunning = false;
         _showEffortCheck = true;
       });
+      _persistDraft();
     }
   }
 
@@ -368,6 +597,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
     final notice = await ref
         .read(workoutProvider.notifier)
         .completeSession(log, effort);
+    _clearDraftOnExplicitExit();
     if (!mounted) return;
     Navigator.pop(context, notice ?? tr('Session saved. Nice work today!'));
   }
@@ -394,10 +624,21 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
     return PopScope(
       canPop: _showEffortCheck || _totalCompletedSets == 0,
       onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
+        final lockedOut = Lock.instance.isLocked.value ||
+            (Lock.instance.state.value.enabled && !Lock.instance.sessionUnlocked);
+        if (didPop) {
+          if (!lockedOut) {
+            _clearDraftOnExplicitExit();
+          }
+          return;
+        }
+        if (lockedOut) return;
         final nav = Navigator.of(context);
         final ok = await _confirmLeaveIfActive();
-        if (ok && mounted) nav.pop();
+        if (ok && mounted) {
+          _clearDraftOnExplicitExit();
+          nav.pop();
+        }
       },
       child: Scaffold(
         body: SafeArea(
@@ -444,7 +685,10 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                 onPressed: () async {
                   final nav = Navigator.of(context);
                   final ok = await _confirmLeaveIfActive();
-                  if (ok && mounted) nav.pop();
+                  if (ok && mounted) {
+                    _clearDraftOnExplicitExit();
+                    nav.pop();
+                  }
                 },
                 icon: const Icon(LucideIcons.x),
               ),
@@ -477,11 +721,11 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                         Text(
                           tr('Exercise {0} of {1}',
                               [_index + 1, widget.routine.items.length]),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: C.lavender,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -531,7 +775,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                   ),
                   child: Text(
                     tr('Light Mode'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: Pastel.mint,
@@ -566,7 +810,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                       color: C.lavender.withValues(alpha: 0.22),
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     LucideIcons.dumbbell,
                     size: 36,
                     color: C.lavender,
@@ -674,18 +918,18 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                         Text(
                           title,
                           style: display(26,
-                              color: Colors.white, weight: FontWeight.w600),
+                              color: C.mist, weight: FontWeight.w600),
                         ),
                         gap(4),
                         Text(
                           _isUnilateral
                               ? '${sets.length} ${tr('sets')} / ${tr('side')} · $targetLabel'
                               : '${sets.length} ${tr('sets')} · $targetLabel',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                             color: C.lavender,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         if (_currentSideMode == SideMode.alternating) ...[
@@ -699,7 +943,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                             ),
                             child: Text(
                               tr('Alternate L/R within each set'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                                 color: C.lavender,
@@ -793,7 +1037,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(LucideIcons.sparkles,
+                      Icon(LucideIcons.sparkles,
                           size: 16, color: Pastel.mint),
                       const SizedBox(width: 8),
                       Expanded(
@@ -888,11 +1132,11 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                             children: [
                               Text(
                                 bannerTitle,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                  fontFeatures: [FontFeature.tabularFigures()],
+                                  color: C.mist,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
                                 ),
                               ),
                               Text(
@@ -927,17 +1171,17 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                       horizontal: 16, vertical: 12),
                   child: Row(
                     children: [
-                      const Icon(LucideIcons.timer,
+                      Icon(LucideIcons.timer,
                           size: 20, color: C.lavender),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           '${_holdSecondsLeft ?? item.seconds ?? 30}s',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                            color: C.mist,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ),
@@ -968,7 +1212,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                       _isUnilateral
                           ? '${tr('Sets checklist')} · ${_sideLabel(_index, _activeSide[_index])}'
                           : tr('Sets checklist'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: C.lavender,
@@ -1068,10 +1312,10 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                               Expanded(
                                 child: Text(
                                   tr('Form & Breathing Guide'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    color: Colors.white,
+                                    color: C.mist,
                                   ),
                                 ),
                               ),
@@ -1094,7 +1338,7 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                             children: [
                               Text(
                                 '${i + 1}.',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
                                   color: C.lavender,
@@ -1119,13 +1363,13 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(LucideIcons.wind,
+                            Icon(LucideIcons.wind,
                                 size: 15, color: Pastel.mint),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 spec.breathCue,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: Pastel.mint,
@@ -1246,18 +1490,18 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
         Text(
           tr('You showed up today'),
           textAlign: TextAlign.center,
-          style: display(30, color: Colors.white, weight: FontWeight.w600),
+          style: display(30, color: C.mist, weight: FontWeight.w600),
         ),
         gap(6),
         Text(
           tr('{0} {0?set|sets} completed · ~{1} min',
               [_totalCompletedSets > 0 ? _totalCompletedSets : 1, elapsedMins]),
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13.5,
             color: Pastel.mint,
             fontWeight: FontWeight.w600,
-            fontFeatures: [FontFeature.tabularFigures()],
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
         gap(22),
@@ -1268,10 +1512,10 @@ class _WorkoutSessionPageState extends ConsumerState<WorkoutSessionPage> {
             children: [
               Text(
                 tr("How did today's session feel?"),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: C.mist,
                 ),
               ),
               gap(4),
@@ -1357,10 +1601,10 @@ class _EffortOptionTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: C.mist,
                     ),
                   ),
                   Text(
@@ -1373,7 +1617,7 @@ class _EffortOptionTile extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(LucideIcons.chevronRight,
+            Icon(LucideIcons.chevronRight,
                 size: 18, color: C.iconDefault),
           ],
         ),

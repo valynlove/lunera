@@ -62,14 +62,7 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
       firstDate: DateTime(now.year - 1),
       lastDate: DateTime(now.year + 2),
       builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.dark(
-            primary: C.lavender,
-            onPrimary: C.midnight,
-            surface: C.deepCard,
-            onSurface: Colors.white,
-          ),
-        ),
+        data: Theme.of(context),
         child: child!,
       ),
     );
@@ -255,7 +248,8 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
     final totalChecklist = session.checklist.length;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: glassAppBar(
+        context,
         title: Text(tr('Smart Consultation Prep'),
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
         actions: [
@@ -299,10 +293,10 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                         children: [
                           Text(
                             tr('Clinical Appointment'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
-                              color: Colors.white,
+                              color: C.mist,
                             ),
                           ),
                           Text(
@@ -351,7 +345,7 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                   decoration: InputDecoration(
                     labelText: tr('Doctor or Clinic Name'),
                     hintText: tr('e.g. Dr. Emily Thorne (Endocrinology)'),
-                    prefixIcon: const Icon(LucideIcons.userCheck,
+                    prefixIcon: Icon(LucideIcons.userCheck,
                         size: 18, color: C.iconDefault),
                     isDense: true,
                   ),
@@ -375,7 +369,7 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(LucideIcons.calendarDays,
+                        Icon(LucideIcons.calendarDays,
                             size: 18, color: Pastel.sky),
                         const SizedBox(width: 10),
                         Expanded(
@@ -404,7 +398,7 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                             },
                           )
                         else
-                          const Icon(LucideIcons.chevronRight,
+                          Icon(LucideIcons.chevronRight,
                               size: 16, color: C.iconDefault),
                       ],
                     ),
@@ -439,7 +433,7 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                   ),
                   child: Text(
                     tr('{0} patterns', [clusters.length]),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: Pastel.sky,
@@ -496,10 +490,10 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                             children: [
                               Text(
                                 cluster.symptomName,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                                  color: C.mist,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -656,7 +650,7 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(LucideIcons.trash2,
+                            icon: Icon(LucideIcons.trash2,
                                 size: 16, color: C.iconDefault),
                             visualDensity: VisualDensity.compact,
                             onPressed: () {
@@ -715,7 +709,7 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                 gap(12),
                 Text(
                   tr('Quick Suggested Topics:'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
                     color: C.mist,
@@ -816,7 +810,7 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                       ),
                       if (!item.isDefault)
                         IconButton(
-                          icon: const Icon(LucideIcons.x,
+                          icon: Icon(LucideIcons.x,
                               size: 15, color: C.iconDefault),
                           visualDensity: VisualDensity.compact,
                           onPressed: () {

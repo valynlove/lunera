@@ -42,10 +42,61 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
+      version: '3.0.1',
+      dateEn: 'December 3, 2026',
+      dateId: '3 Desember 2026',
+      isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Bloom Unfold Splash Animation & Official Wordmark Sheen: Upgraded SplashPage with a short staggered twin-petal Bloom Unfold animation built from Lunera\'s official mark, a single lavender-to-sky light sweep across the official Cloud White wordmark (respecting Reduce Motion), and unified Android 12+ safe-zone native splash icons.',
+          textId:
+              'Animasi Splash Bloom Unfold & Kilau Wordmark Resmi: Memperbarui SplashPage dengan animasi mekar singkat dua kelopak dari logo resmi Lunera, sapuan cahaya lavender-ke-biru tipis pada wordmark resmi Cloud White (mendukung Reduce Motion), serta penyelarasan ikon splash Android 12+ yang aman dari potongan.',
+        ),
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Audible Dose Notification Ringtone: Replaced the quiet 1.6s chime with Luminous Bloom — a single minimalist 4.3s two-phrase celesta and glass marimba reminder tuned for clear smartphone speaker audibility while remaining calm and discreet.',
+          textId:
+              'Ringtone Notifikasi Dosis Lebih Terdengar: Mengganti chime lama 1,6 detik yang terlalu pelan dengan Luminous Bloom — satu ringtone minimalis 4,3 detik dua frase bernuansa celesta dan marimba kaca yang jernih di speaker HP namun tetap tenang.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.0',
+      dateEn: 'December 3, 2026',
+      dateId: '3 Desember 2026',
+      isCurrent: false,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Obsidian Graphite Smoked Glass Design System: Unified Lunera into a single dark obsidian aesthetic with off-white high-contrast primary CTAs and active pills, restrained Soft Lavender accents, single-family Manrope typography, lightweight GPU-composited tab transitions and CalmReveal entrances, a sliding dock pill, and a collapsible floating glass desktop sidebar.',
+          textId:
+              'Sistem Desain Obsidian Graphite Smoked Glass: Menyatukan Lunera dalam satu identitas gelap obsidian dengan tombol primer & pil aktif off-white berkontras tinggi, aksen Soft Lavender tenang, tipografi Manrope tunggal, transisi tab & animasi CalmReveal ringan di GPU, pil dock meluncur, serta sidebar kaca lipat di desktop.',
+        ),
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Minimalist Home, DoseCard & More Hub Recreation: Redesigned DoseCard into a smoked-glass cycle spotlight with animated progress arc and a single overflow menu for secondary actions, streamlined HomePage controls, rebuilt MorePage into a clean 2x2 feature bento hub with uniform monochrome rows, refreshed all 36 companion/coach sprites, and softened Calm Space / Gentle Breath / Warm Lantern copy.',
+          textId:
+              'Desain Ulang Minimalis Home, DoseCard & Hub More: Merombak DoseCard menjadi kartu sorotan siklus dengan busur progres beranimasi dan satu menu overflow rapi, menyederhanakan kontrol HomePage, membangun ulang MorePage menjadi hub bento 2x2 bersih dengan ikon seragam, memperbarui 36 sprite companion/coach, serta memperhalus salinan Ruang Tenang / Napas Tenang / Lentera Tenang.',
+        ),
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Obsidian Android Widgets, Adaptive Launcher Icon & Interactive Studio Landing Page: Rebuilt the safe-zone Android adaptive launcher icon, locked all 5 home screen widgets to Obsidian Dark drawables, and recreated the GitHub Pages landing page and searchable /changelog/ archive from scratch with an interactive collapsible-sidebar Studio Window.',
+          textId:
+              'Widget Android Obsidian, Ikon Launcher Adaptif & Landing Page Studio Interaktif: Membangun ulang ikon launcher adaptif Android, mengunci ke-5 widget beranda ke tema gelap Obsidian, serta merancang ulang landing page GitHub Pages dan arsip /changelog/ dari nol dengan Jendela Studio interaktif bersidebar lipat.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
       version: '2.3.3',
       dateEn: 'November 30, 2026',
       dateId: '30 November 2026',
-      isCurrent: true,
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.added,

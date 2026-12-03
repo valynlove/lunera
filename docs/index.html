@@ -3,1224 +3,774 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Lunera — Your Journey, Our Care | Hormone Therapy &amp; Wellness Companion</title>
-  <meta name="description" content="Lunera is a private, clinical-grade wellness companion for hormone therapy. Pharmacokinetic modeling, tissue rest rotation, and empathetic rhythm tracking—safeguarded by biometric security.">
-  <meta name="keywords" content="Lunera, HRT tracker, hormone therapy, estradiol, testosterone, pharmacokinetic simulation, bra size calculator, privacy health app, offline first, eternal dusk">
+  <title>Lunera | A softer way to grow</title>
+  <meta name="description" content="Lunera is an offline-first personal progress and hormone therapy companion for Android. Log doses locally, follow pharmacokinetic curves, track injection site rest days, and keep every record behind biometric lock.">
+  <meta name="keywords" content="Lunera, HRT tracker, hormone therapy, estradiol, testosterone, pharmacokinetic curves, injection site rotation, privacy health app, offline first, obsidian smoked glass">
   <meta name="author" content="Lunera">
-  <meta name="theme-color" content="#080716">
+  <meta name="theme-color" content="#100E1B">
+  <meta name="color-scheme" content="dark">
 
-  <!-- Open Graph / Social Meta -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Lunera — Your Journey, Our Care">
-  <meta property="og:description" content="A private, clinical-grade wellness companion for your HRT journey. Pharmacokinetic modeling, tissue rest rotation, and biometric security.">
+  <meta property="og:title" content="Lunera - A softer way to grow">
+  <meta property="og:description" content="Offline-first hormone therapy and personal progress companion for Android with pharmacokinetic curves, site rotation, and biometric privacy.">
   <meta property="og:image" content="images/logo.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Lunera — Your Journey, Our Care">
-  <meta name="twitter:description" content="A personal health companion for your HRT journey.">
+  <meta name="twitter:title" content="Lunera - A softer way to grow">
+  <meta name="twitter:description" content="Offline-first hormone therapy and personal progress companion for Android.">
   <meta name="twitter:image" content="images/logo.png">
 
-  <!-- Favicon -->
   <link rel="icon" type="image/png" href="images/icon.png">
-
-  <!-- Fonts: Instrument Serif & Plus Jakarta Sans (Eternal Dusk) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-  <!-- Stylesheet -->
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var seen = sessionStorage.getItem("lunera_splash_seen") === "1";
+        if (!reduced && !seen) {
+          document.documentElement.classList.add("splash-active");
+        }
+      } catch (_) {}
+    })();
+  </script>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-  <!-- Ambient Atmospheric Lighting Elements -->
-  <div class="ambient-mesh" aria-hidden="true">
-    <div class="mesh-glow glow-top-right"></div>
-    <div class="mesh-glow glow-mid-left"></div>
-    <div class="mesh-glow glow-bottom-right"></div>
+  <a class="skip-link" href="#main-content" data-i18n="skipLink">Skip to main content</a>
+
+  <!-- First-Visit V35 Smoked-Glass Intro Splash (Once Per Browser Session) -->
+  <div class="v35-splash" id="v35-splash" role="presentation" aria-hidden="true">
+    <div class="v35-splash-aura" aria-hidden="true"></div>
+    <div class="v35-splash-core">
+      <div class="v35-splash-tile">
+        <img src="images/lunera_mark.png" alt="" width="56" height="56" fetchpriority="high">
+      </div>
+      <div class="v35-splash-brand">Lunera</div>
+      <div class="v35-splash-sub" data-i18n="splashTagline">A softer way to grow</div>
+      <div class="v35-splash-track" aria-hidden="true">
+        <div class="v35-splash-fill"></div>
+      </div>
+    </div>
+    <span class="v35-splash-hint" data-i18n="splashSkipHint">Click or press Esc to skip</span>
   </div>
 
-  <!-- Site Header (Floating Frosted Glass Navigation Bar) -->
+  <!-- Rich Dark Architectural Light Canvas (Refracts Through Smoked Glass on Scroll) -->
+  <div class="obsidian-bg" aria-hidden="true">
+    <div class="bg-beam bg-beam-1"></div>
+    <div class="bg-beam bg-beam-2"></div>
+    <div class="bg-beam bg-beam-3"></div>
+  </div>
+
+  <!-- Floating Smoked-Glass Capsule Header -->
   <header class="site-header" id="site-header">
     <div class="nav-wrap">
-      <a class="logo" href="#home" aria-label="Lunera home">
-        <img src="images/lunera_text.png" alt="Lunera" class="logo-wordmark-img">
-        <span class="app-version-tag">v2.3.3</span>
-      </a>
-      <nav aria-label="Main Navigation">
+      <div class="brand-cluster">
+        <a class="logo" href="#studio" aria-label="Lunera home">
+          <img src="images/lunera_mark.png" alt="" class="logo-mark-img" width="26" height="26">
+          <img src="images/lunera_wordmark.png" alt="Lunera" class="logo-wordmark-img" width="92" height="24">
+        </a>
+        <a class="app-version-tag" href="changelog/" data-changelog-link title="View release history">v3.0.1</a>
+      </div>
+
+      <nav aria-label="Primary Navigation">
         <ul class="nav-list">
-          <li><a class="nav-link on" href="#home"><span>Home</span></a></li>
-          <li><a class="nav-link" href="#features"><span>Features</span></a></li>
-          <li><a class="nav-link" href="#widgets"><span>Widgets</span></a></li>
-          <li><a class="nav-link" href="#architecture"><span>Architecture</span></a></li>
-          <li><a class="nav-link" href="#faq"><span>FAQ</span></a></li>
+          <li><a class="nav-link on" href="#studio"><span data-i18n="navStudio">Studio</span></a></li>
+          <li><a class="nav-link" href="#depth"><span data-i18n="navDepth">Overview</span></a></li>
+          <li><a class="nav-link" href="#widgets"><span data-i18n="navWidgets">Widgets</span></a></li>
+          <li><a class="nav-link" href="#privacy"><span data-i18n="navPrivacy">Privacy</span></a></li>
         </ul>
       </nav>
-      <div class="header-action-group">
-        <a class="btn btn-header-cta apk-download-btn" href="https://github.com/valynlove/lunera/releases/latest/download/Lunera.apk">
-          <span class="btn-shimmer" aria-hidden="true"></span>
-          <svg class="btn-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+
+      <div class="nav-actions">
+        <div class="lang-toggle" role="group" aria-label="Language switcher">
+          <button class="lang-btn active" type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button class="lang-btn" type="button" data-lang="id" aria-pressed="false">ID</button>
+        </div>
+
+        <a class="btn btn-primary btn-header-cta apk-download-btn" href="https://github.com/valynlove/lunera/releases/latest/download/Lunera.apk">
+          <svg class="btn-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="7 10 12 15 17 10"/>
             <line x1="12" y1="15" x2="12" y2="3"/>
           </svg>
-          <span>Download APK</span>
+          <span data-i18n="downloadApkShort">Download APK</span>
         </a>
-        <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Toggle navigation menu">
-          <span class="nav-toggle-bar" aria-hidden="true"></span>
-          <span class="nav-toggle-bar" aria-hidden="true"></span>
-          <span class="nav-toggle-bar" aria-hidden="true"></span>
+
+        <button class="mobile-menu-toggle" id="mobile-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
+          <span data-i18n="navMenuLabel">Menu</span>
         </button>
       </div>
-    </div>
-    <div class="mobile-nav-drawer" id="mobile-nav-drawer" hidden>
-      <nav aria-label="Mobile Navigation">
-        <ul class="mobile-nav-list">
-          <li><a class="mobile-nav-link on" href="#home">Home</a></li>
-          <li><a class="mobile-nav-link" href="#features">Features</a></li>
-          <li><a class="mobile-nav-link" href="#widgets">Widgets</a></li>
-          <li><a class="mobile-nav-link" href="#architecture">Architecture</a></li>
-          <li><a class="mobile-nav-link" href="#faq">FAQ</a></li>
-        </ul>
-        <a class="btn btn-primary mobile-nav-cta apk-download-btn" href="https://github.com/valynlove/lunera/releases/latest/download/Lunera.apk">
-          <span>Download APK (v2.3.3)</span>
-        </a>
-      </nav>
+      <div class="scroll-progress-bar" aria-hidden="true"></div>
     </div>
   </header>
 
   <main id="main-content">
-
-  <!-- Hero Section (Spacious Editorial Art Direction) -->
-  <section class="hero" id="home">
-    <div class="hero-backdrop" aria-hidden="true"></div>
-    <div class="hero-inner">
-      <!-- Eternal Dusk Orbital Watermark -->
-      <svg class="bg-watermark wm-hero" viewBox="0 0 400 400" fill="none" stroke="rgba(199,184,255,0.12)" stroke-width="1" aria-hidden="true">
-        <circle cx="200" cy="200" r="180" stroke-dasharray="3 4"/>
-        <circle cx="200" cy="200" r="140"/>
-        <circle cx="200" cy="200" r="95" stroke-dasharray="2 3" stroke="rgba(215,106,191,0.14)"/>
-        <circle cx="200" cy="200" r="45"/>
-        <line x1="20" y1="200" x2="380" y2="200" stroke="rgba(165,139,255,0.08)"/>
-        <line x1="200" y1="20" x2="200" y2="380" stroke="rgba(165,139,255,0.08)"/>
-        <ellipse cx="200" cy="200" rx="180" ry="70" transform="rotate(-30 200 200)" stroke="rgba(242,161,124,0.12)"/>
-        <polygon points="200,10 204,40 234,44 204,48 200,78 196,48 166,44 196,40" fill="rgba(199,184,255,0.16)"/>
-      </svg>
-
+    <!-- Section 1: Editorial Hero + Interactive Obsidian Smoked-Glass Studio Window -->
+    <section class="hero-stage wrap" id="studio">
       <div class="hero-copy">
-        <div class="hero-kicker">
-          <span class="kicker-glow-dot" aria-hidden="true"></span>
-          <span>Version 2.3.3 · 100% Offline-First Care</span>
-        </div>
-        <h1 class="hero-title">
-          Your Journey,<br>
-          <em class="hero-title-accent">Our Care.</em>
+        <h1 class="hero-title hero-enter" style="--enter-delay: 0ms;" data-i18n-html="heroTitle">
+          A softer way<br><span class="accent-text">to track your rhythm</span>
         </h1>
-        <p class="hero-lead">
-          A personal wellness companion engineered for hormone therapy. Continuous pharmacokinetic simulation, tissue rest rotation, and empathetic rhythm tracking—safeguarded by zero-knowledge biometric security.
+        <p class="hero-lead hero-enter" style="--enter-delay: 75ms;" data-i18n="heroLead">
+          Offline-first hormone therapy and personal progress tracking for Android. Log doses locally, calibrate pharmacokinetic curves to your lab tests, rotate injection sites, and keep every entry behind biometric lock.
         </p>
-        <div class="hero-actions">
-          <a class="btn btn-primary apk-download-btn" id="hero-download-btn" href="https://github.com/valynlove/lunera/releases/latest/download/Lunera.apk">
-            <span class="btn-shimmer" aria-hidden="true"></span>
-            <svg class="btn-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+
+        <div class="hero-actions hero-enter" style="--enter-delay: 140ms;">
+          <a class="btn btn-primary btn-lg apk-download-btn" href="https://github.com/valynlove/lunera/releases/latest/download/Lunera.apk">
+            <svg class="btn-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
               <polyline points="7 10 12 15 17 10"/>
               <line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
-            <span>Download APK</span>
+            <span class="apk-download-label">Download APK (v3.0.1)</span>
           </a>
-          <a class="btn btn-secondary" href="#features">
-            <span>Explore Architecture</span>
-            <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9"/>
-            </svg>
+
+          <a class="btn btn-quiet btn-lg" href="changelog/" data-changelog-link>
+            <span data-i18n="heroNotesBtn">Release notes</span>
           </a>
         </div>
-        <p class="hero-abi-note abi-note">
-          Default APK targets Android 64-bit (<code>arm64-v8a</code>). Using a 32-bit device or emulator?
-          <a href="https://github.com/valynlove/lunera/releases/latest" target="_blank" rel="noopener noreferrer">Choose another ABI on GitHub Releases</a>.
+
+        <p class="hero-meta-line hero-enter" style="--enter-delay: 190ms;" data-i18n="heroMetaLine">
+          Android APK · Offline-first SQLite &amp; encrypted JSON · Biometric &amp; decoy lock · Open source
         </p>
-        <div class="hero-proof-bar">
-          <div class="proof-item">
-            <svg class="proof-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            </svg>
-            <span>Zero Telemetry</span>
-          </div>
-          <span class="proof-dot" aria-hidden="true">•</span>
-          <div class="proof-item">
-            <svg class="proof-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
-              <path d="m9 12 2 2 4-4"/>
-            </svg>
-            <span>100% Offline-First</span>
-          </div>
-          <span class="proof-dot" aria-hidden="true">•</span>
-          <div class="proof-item">
-            <svg class="proof-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-            </svg>
-            <span>Free &amp; Open Source</span>
-          </div>
-        </div>
       </div>
 
-      <div class="hero-card-wrap">
-        <figure class="hero-showcase-card">
-          <img src="images/hero_card_dusk.jpg" alt="Lunera Eternal Dusk companion showcase card" loading="eager" width="768" height="1024" fetchpriority="high">
-          <div class="hero-card-sheen" aria-hidden="true"></div>
-          <div class="hero-card-floating-badge" aria-hidden="true">
-            <span class="badge-dot-mint"></span>
-            <span>Steady-State Calibrated</span>
-          </div>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <div class="wrap">
-    <!-- Highlights & Architectural Telemetry Strip -->
-    <section class="telemetry-strip" aria-label="Core Capabilities">
-      <h2 class="sr-only">Core Capabilities</h2>
-      <div class="telemetry-grid">
-        <div class="telemetry-card">
-          <div class="telemetry-icon-box">
-            <svg class="lucide-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
-              <polyline points="16 7 22 7 22 13"/>
-            </svg>
-          </div>
-          <div class="telemetry-content">
-            <h3 class="telemetry-title">Pharmacokinetic Modeling</h3>
-            <p class="telemetry-desc">Multi-compartment curves calibrated for Estradiol and Testosterone.</p>
-          </div>
+      <!-- Atmospheric Glass Stage Backdrop Behind Studio Window (Makes Refraction Visible) -->
+      <div class="studio-stage-wrap hero-enter" style="--enter-delay: 240ms;">
+        <div class="studio-backdrop" aria-hidden="true">
+          <div class="sb-light sb-light-a"></div>
+          <div class="sb-light sb-light-b"></div>
+          <div class="sb-light sb-light-c"></div>
         </div>
 
-        <div class="telemetry-card">
-          <div class="telemetry-icon-box">
-            <svg class="lucide-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M8 2v4"/>
-              <path d="M16 2v4"/>
-              <rect width="18" height="18" x="3" y="4" rx="2"/>
-              <path d="M3 10h18"/>
-            </svg>
-          </div>
-          <div class="telemetry-content">
-            <h3 class="telemetry-title">Tissue Rest Rotation</h3>
-            <p class="telemetry-desc">Front &amp; Back 2D anatomical map preventing localized tissue strain.</p>
-          </div>
-        </div>
-
-        <div class="telemetry-card">
-          <div class="telemetry-icon-box">
-            <svg class="lucide-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
-            </svg>
-          </div>
-          <div class="telemetry-content">
-            <h3 class="telemetry-title">Refill Horizon Forecast</h3>
-            <p class="telemetry-desc">Delivery buffer forecasting with depleted and critical stock warnings.</p>
-          </div>
-        </div>
-
-        <div class="telemetry-card">
-          <div class="telemetry-icon-box">
-            <svg class="lucide-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              <path d="m9 12 2 2 4-4"/>
-            </svg>
-          </div>
-          <div class="telemetry-content">
-            <h3 class="telemetry-title">Zero-Knowledge Sanctuary</h3>
-            <p class="telemetry-desc">Salted SHA-256 PIN, Decoy Calculator, and local encrypted dual backup.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Comprehensive HRT Tracking Section (Dual Interactive In-App Mockups) -->
-    <section class="track" id="features">
-      <!-- Constellation Map Watermark -->
-      <svg class="bg-watermark wm-track" viewBox="0 0 500 500" fill="none" stroke="rgba(165,139,255,0.12)" stroke-width="1" aria-hidden="true">
-        <ellipse cx="250" cy="250" rx="220" ry="110" transform="rotate(25 250 250)"/>
-        <circle cx="250" cy="250" r="160" stroke-dasharray="4 6" stroke="rgba(215,106,191,0.12)"/>
-        <line x1="80" y1="120" x2="160" y2="180"/>
-        <line x1="160" y1="180" x2="270" y2="140"/>
-        <line x1="270" y1="140" x2="350" y2="220"/>
-        <line x1="350" y1="220" x2="420" y2="190"/>
-        <circle cx="80" cy="120" r="2.5" fill="rgba(242,161,124,0.35)"/>
-        <circle cx="160" cy="180" r="3" fill="rgba(236,232,255,0.45)"/>
-        <circle cx="270" cy="140" r="2.5" fill="rgba(215,106,191,0.35)"/>
-        <circle cx="350" cy="220" r="3.5" fill="rgba(236,232,255,0.5)"/>
-        <circle cx="420" cy="190" r="2.5" fill="rgba(199,184,255,0.4)"/>
-      </svg>
-
-      <!-- Multi-Route Administration Selector Pill Bar -->
-      <div class="route-switcher-wrap" aria-label="Administration Routes">
-        <div class="route-switcher-kicker">
-          <span class="route-pulse-dot" aria-hidden="true"></span>
-          <span>Adaptive Administration Engine</span>
-        </div>
-        <div class="route-pills-bar" role="tablist" aria-label="Select therapy route">
-          <button class="route-pill active" data-route="inj" role="tab" aria-selected="true" title="Intramuscular & Subcutaneous Injections">
-            <span class="route-pill-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/><path d="m14 4 6 6"/></svg>
-            </span>
-            <div class="route-pill-text">
-              <strong class="route-pill-name">Injections</strong>
-              <span class="route-pill-detail">Ester multi-compartment PK</span>
-            </div>
-          </button>
-          <button class="route-pill" data-route="patch" role="tab" aria-selected="false" title="Transdermal Matrix Patches">
-            <span class="route-pill-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-35 12 12)"/><path d="M10 10h.01"/><path d="M14 14h.01"/><path d="M14 10h.01"/><path d="M10 14h.01"/></svg>
-            </span>
-            <div class="route-pill-text">
-              <strong class="route-pill-name">Patches</strong>
-              <span class="route-pill-detail">Twice-weekly matrix</span>
-            </div>
-          </button>
-          <button class="route-pill" data-route="gel" role="tab" aria-selected="false" title="Transdermal Gel Application">
-            <span class="route-pill-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-            </span>
-            <div class="route-pill-text">
-              <strong class="route-pill-name">Gels</strong>
-              <span class="route-pill-detail">Daily diurnal plateau</span>
-            </div>
-          </button>
-          <button class="route-pill" data-route="oral" role="tab" aria-selected="false" title="Sublingual & Oral Micronized">
-            <span class="route-pill-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
-            </span>
-            <div class="route-pill-text">
-              <strong class="route-pill-name">Sublingual &amp; Oral</strong>
-              <span class="route-pill-detail">Biphasic absorption curve</span>
-            </div>
-          </button>
-        </div>
-        <span class="sr-only" id="route-live-status" aria-live="polite"></span>
-      </div>
-
-      <div class="phones" aria-hidden="true">
-        <!-- Phone Mockup A: Home Screen (Foreground) -->
-        <div class="phone a">
-          <div class="screen phone-screen-app">
-            <!-- Hardware Device Status Bar -->
-            <div class="device-status-bar">
-              <span class="status-time" id="phone-time-display">9:41</span>
-              <span class="device-notch" aria-hidden="true"></span>
-              <span class="status-icons">📶 5G 🔋</span>
-            </div>
-
-            <!-- In-App Home Header -->
-            <div class="phone-header-row">
-              <div class="phone-header-left">
-                <span class="phone-header-greet" id="phone-greet-display">Good evening,</span>
-                <span class="phone-header-name">Olivia <span class="phone-heart">♡</span></span>
-                <span class="phone-header-date" id="phone-date-display">Monday, 9 November 2026</span>
+        <!-- Interactive Smoked-Glass Lunera Studio Window (V7 + V5 Collapsible Sidebar + V24 Spotlight) -->
+        <div class="studio-shell glass-hover-sheen" id="studio-shell" aria-label="Interactive Lunera workspace preview">
+          <!-- V5 Collapsible Liquid-Glass Sidebar with Vertical Sliding Lens Pill -->
+          <aside class="studio-sidebar" id="studio-sidebar" aria-label="Preview workspace navigation">
+            <div class="studio-sb-top">
+              <div class="studio-sb-brand">
+                <img src="images/lunera_mark.png" alt="" width="24" height="24" fetchpriority="high">
+                <span class="studio-sb-name">Lunera</span>
               </div>
-              <div class="phone-header-actions">
-                <span class="phone-add-btn" title="Add Therapy">+</span>
-                <div class="phone-avatar-badge">
-                  <img src="images/logo.png" alt="Eternal Dusk Profile" class="phone-avatar-img" width="512" height="512">
+              <button type="button" class="studio-collapse-btn" id="studio-collapse-btn" aria-label="Collapse preview sidebar" aria-expanded="true" title="Collapse sidebar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="3"/>
+                  <line x1="9" y1="3" x2="9" y2="21"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="studio-sb-group" id="studio-sb-group" role="tablist" aria-label="Studio views">
+              <span class="studio-sb-lens" id="studio-sb-lens" aria-hidden="true"></span>
+              <button type="button" class="studio-nav-btn active" role="tab" aria-selected="true" data-view="today" title="Today">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/>
+                </svg>
+                <span class="studio-nav-label" data-i18n="tabToday">Today</span>
+              </button>
+              <button type="button" class="studio-nav-btn" role="tab" aria-selected="false" data-view="curve" title="Hormone Curve">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+                <span class="studio-nav-label" data-i18n="tabCurve">Hormone curve</span>
+              </button>
+              <button type="button" class="studio-nav-btn" role="tab" aria-selected="false" data-view="sites" title="Site Rotation">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+                <span class="studio-nav-label" data-i18n="tabSites">Site rotation</span>
+              </button>
+              <button type="button" class="studio-nav-btn" role="tab" aria-selected="false" data-view="calm" title="Calm Space">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
+                </svg>
+                <span class="studio-nav-label" data-i18n="tabCalm">Calm space</span>
+              </button>
+            </div>
+
+            <div class="studio-sb-foot">
+              <div class="studio-sb-status">
+                <span class="studio-status-dot" aria-hidden="true"></span>
+                <span class="studio-nav-label" data-i18n="sbLocalOnly">Local vault</span>
+              </div>
+              <span class="studio-kbd">Alt+1-4</span>
+            </div>
+          </aside>
+
+          <!-- Main Studio Canvas -->
+          <div class="studio-main">
+            <div class="studio-topbar">
+              <div class="studio-topbar-left">
+                <span class="studio-date-kicker" data-i18n="studioDate">Thursday, 3 Dec</span>
+                <strong class="studio-view-title" id="studio-view-title" data-i18n="viewTitleToday">Today</strong>
+              </div>
+
+              <div class="studio-topbar-controls">
+                <button type="button" class="studio-tour-btn" id="studio-tour-btn">
+                  <svg id="studio-tour-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="6 4 20 12 6 20 6 4"/>
+                  </svg>
+                  <span id="studio-tour-label" data-i18n="tourPlay">Play tour</span>
+                </button>
+                <div class="unit-toggle" role="group" aria-label="Hormone unit switcher">
+                  <button class="unit-btn active" type="button" data-unit="pgml" aria-pressed="true">pg/mL</button>
+                  <button class="unit-btn" type="button" data-unit="pmoll" aria-pressed="false">pmol/L</button>
+                </div>
+                <button type="button" class="studio-mask-btn" id="studio-mask-btn" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <span id="studio-mask-label" data-i18n="maskOff">Discreet</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- View 1: Today (V24 Focal Cycle Spotlight + Smoked Glass Cards) -->
+            <div class="studio-panel active" id="panel-today" role="tabpanel">
+              <div class="studio-today-grid">
+                <div class="spotlight-card studio-anim-item glass-lift-card" style="--stagger: 0ms;">
+                  <div class="spotlight-head">
+                    <div>
+                      <h2 class="spotlight-title" id="demo-therapy-name">Estradiol Valerate</h2>
+                      <p class="spotlight-sub" id="demo-therapy-meta">4 mg · Every 5 days · IM</p>
+                    </div>
+                    <span class="pill-tag" data-i18n="pillActive">Active</span>
+                  </div>
+
+                  <div class="spotlight-body">
+                    <div class="cycle-ring-wrap">
+                      <svg class="cycle-ring-svg" viewBox="0 0 112 112" aria-hidden="true">
+                        <circle class="cycle-ring-track" cx="56" cy="56" r="46"/>
+                        <circle class="cycle-ring-fill" id="studio-ring-fill" cx="56" cy="56" r="46"/>
+                      </svg>
+                      <div class="cycle-ring-center">
+                        <strong class="cycle-ring-num" id="studio-ring-num">3</strong>
+                        <span class="cycle-ring-unit" id="studio-ring-unit" data-i18n="daysLeft">days left</span>
+                      </div>
+                    </div>
+
+                    <div class="spotlight-meta">
+                      <div class="meta-kv">
+                        <span class="meta-k" data-i18n="metaNextDose">Next scheduled</span>
+                        <strong class="meta-v" id="studio-next-dose">Sun, 6 Dec · 20:00</strong>
+                      </div>
+                      <div class="meta-kv">
+                        <span class="meta-k" data-i18n="metaSuggestedSite">Suggested site</span>
+                        <strong class="meta-v is-mint" id="studio-next-site">Right Thigh (14d rest)</strong>
+                      </div>
+                      <div class="meta-kv">
+                        <span class="meta-k" data-i18n="metaEstLevel">Estimated level</span>
+                        <strong class="meta-v" id="studio-est-level">164 pg/mL</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="spotlight-foot">
+                    <button type="button" class="btn btn-primary studio-log-btn" id="studio-log-btn">
+                      <svg class="btn-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12"/>
+                      </svg>
+                      <span id="studio-log-label" data-i18n="logInjectionBtn">Log injection</span>
+                    </button>
+                    <span class="studio-toast" id="studio-toast" role="status" aria-live="polite"></span>
+                  </div>
+                </div>
+
+                <div class="studio-side-col">
+                  <div class="glass-sub-card studio-anim-item glass-lift-card" style="--stagger: 65ms;">
+                    <div class="obs-card-head">
+                      <span class="obs-kicker" data-i18n="weekLabel">This week</span>
+                      <strong class="obs-stat" id="studio-adherence-val">100%</strong>
+                    </div>
+                    <div class="week-dots" aria-label="Weekly adherence">
+                      <div class="week-day is-done"><span>M</span><i></i></div>
+                      <div class="week-day is-done"><span>T</span><i></i></div>
+                      <div class="week-day is-done"><span>W</span><i></i></div>
+                      <div class="week-day is-today"><span>T</span><i></i></div>
+                      <div class="week-day"><span>F</span><i></i></div>
+                      <div class="week-day"><span>S</span><i></i></div>
+                      <div class="week-day is-due"><span>S</span><i></i></div>
+                    </div>
+                  </div>
+
+                  <div class="glass-sub-card companion-mini-card studio-anim-item glass-lift-card" style="--stagger: 125ms;">
+                    <img src="images/companion/wave.png" alt="Lunera companion greeting" class="companion-mini-img" width="76" height="114" fetchpriority="high" decoding="async">
+                    <div class="companion-mini-copy">
+                      <span class="obs-kicker" data-i18n="companionLabel">Companion</span>
+                      <strong data-i18n="companionNoteTitle">Steady mid-cycle</strong>
+                      <p data-i18n="companionNoteDesc">Levels are settling smoothly. Hydration 6 of 8 cups logged today.</p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- Authentic Lunera DoseCard -->
-            <div class="phone-dose-main-card">
-              <div class="dose-card-top">
-                <!-- Radial Cycle Dial -->
-                <div class="dose-dial-wrap">
-                  <svg class="phone-dial-svg" id="mockup-dial-svg" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(199,184,255,0.16)" stroke-width="1" stroke-dasharray="2,3"/>
-                    <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(165,139,255,0.14)" stroke-width="0.8"/>
-                    <line x1="50" y1="8" x2="50" y2="18" stroke="#7DE2C7" stroke-width="4.5" stroke-linecap="round"/>
-                    <line x1="79.7" y1="20.3" x2="72.6" y2="27.4" stroke="#7DE2C7" stroke-width="4.5" stroke-linecap="round"/>
-                    <line x1="92" y1="50" x2="82" y2="50" stroke="#7DE2C7" stroke-width="4.5" stroke-linecap="round"/>
-                    <line x1="79.7" y1="79.7" x2="72.6" y2="72.6" stroke="#7DE2C7" stroke-width="4.5" stroke-linecap="round"/>
-                    <line x1="50" y1="92" x2="50" y2="82" stroke="#F09ABF" stroke-width="4.5" stroke-linecap="round"/>
-                    <line x1="20.3" y1="79.7" x2="27.4" y2="72.6" stroke="#A58BFF" stroke-width="5" stroke-linecap="round"/>
-                    <line x1="8" y1="50" x2="18" y2="50" stroke="rgba(199,184,255,0.20)" stroke-width="4.5" stroke-linecap="round"/>
-                    <line x1="20.3" y1="20.3" x2="27.4" y2="27.4" stroke="rgba(199,184,255,0.20)" stroke-width="4.5" stroke-linecap="round"/>
-                    <text x="50" y="49" id="mockup-dial-num" text-anchor="middle" font-family="'Instrument Serif', Georgia, serif" font-size="26" font-weight="600" fill="#ECE8FF">1</text>
-                    <text x="50" y="61" id="mockup-dial-sub" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="7" font-weight="600" fill="#F2A17C" letter-spacing="0.4">1 day left</text>
+            <!-- View 2: Live 7-Day Estradiol Curve Calibrator -->
+            <div class="studio-panel" id="panel-curve" role="tabpanel" hidden>
+              <div class="curve-stage">
+                <div class="curve-readout-row studio-anim-item" style="--stagger: 0ms;">
+                  <div class="curve-metric glass-lift-card">
+                    <span class="obs-kicker" data-i18n="calEstLabel">Estimated E2</span>
+                    <strong class="curve-big-val" id="cal-level-val">164 pg/mL</strong>
+                  </div>
+                  <div class="curve-metric glass-lift-card">
+                    <span class="obs-kicker" data-i18n="calPhaseLabel">Cycle phase</span>
+                    <strong class="curve-val" id="cal-phase-val">Mid-cycle plateau</strong>
+                  </div>
+                  <div class="curve-metric glass-lift-card">
+                    <span class="obs-kicker" data-i18n="calLabLabel">Bloodwork window</span>
+                    <strong class="curve-val is-accent" id="cal-window-val">Wait 2 days for trough</strong>
+                  </div>
+                </div>
+
+                <div class="curve-canvas-box studio-anim-item" style="--stagger: 65ms;">
+                  <svg class="curve-svg" viewBox="0 0 600 170" preserveAspectRatio="none" aria-label="Estradiol Valerate 7-day curve">
+                    <defs>
+                      <linearGradient id="e2FillGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#E594B8" stop-opacity="0.34"/>
+                        <stop offset="100%" stop-color="#E594B8" stop-opacity="0.0"/>
+                      </linearGradient>
+                    </defs>
+                    <rect x="0" y="56" width="600" height="58" fill="rgba(184, 169, 229, 0.08)"/>
+                    <line x1="0" y1="56" x2="600" y2="56" stroke="rgba(184, 169, 229, 0.24)" stroke-dasharray="4 4"/>
+                    <line x1="0" y1="114" x2="600" y2="114" stroke="rgba(184, 169, 229, 0.24)" stroke-dasharray="4 4"/>
+                    <path d="M 20,136 C 72,58 118,24 185,32 C 260,42 350,74 445,104 C 505,122 548,132 580,138 L 580,170 L 20,170 Z" fill="url(#e2FillGrad)"/>
+                    <path id="studio-e2-path" class="draw-curve-path" d="M 20,136 C 72,58 118,24 185,32 C 260,42 350,74 445,104 C 505,122 548,132 580,138" fill="none" stroke="#E594B8" stroke-width="2.6" stroke-linecap="round"/>
+                    <line id="cal-guide-line" x1="310" y1="20" x2="310" y2="156" stroke="rgba(242, 241, 247, 0.30)" stroke-dasharray="3 3"/>
+                    <circle id="cal-marker-ring" cx="310" cy="72" r="10" fill="rgba(229, 148, 184, 0.28)"/>
+                    <circle id="cal-marker-dot" cx="310" cy="72" r="4.5" fill="#F2F1F7" stroke="#E594B8" stroke-width="2"/>
                   </svg>
                 </div>
 
-                <!-- Therapy Details & Presets -->
-                <div class="dose-info-wrap">
-                  <div class="dose-title-row">
-                    <span class="dose-therapy-name" id="mockup-therapy-name">Estradiol Valerate</span>
-                    <span class="dose-edit-ico">✎</span>
+                <div class="curve-controls studio-anim-item" style="--stagger: 120ms;">
+                  <label class="sr-only" for="cycle-scrubber-range" data-i18n="scrubberAria">Inspect cycle day</label>
+                  <input id="cycle-scrubber-range" class="curve-range" type="range" min="0" max="6" step="1" value="3">
+                  <div class="curve-ticks" role="group" aria-label="Cycle days">
+                    <button type="button" class="curve-tick" data-step="0">D0</button>
+                    <button type="button" class="curve-tick" data-step="1">D1</button>
+                    <button type="button" class="curve-tick" data-step="2">D2</button>
+                    <button type="button" class="curve-tick active" data-step="3">D3</button>
+                    <button type="button" class="curve-tick" data-step="4">D4</button>
+                    <button type="button" class="curve-tick" data-step="5">D5</button>
+                    <button type="button" class="curve-tick" data-step="6">D6</button>
                   </div>
-                  <div class="dose-pills-row">
-                    <span class="dose-pill-peony" id="mockup-dose-pill-main">
-                      <span class="dose-pill-ico" id="mockup-dose-ico">💉</span>
-                      <span id="mockup-dose-amount">4 mg</span>
-                    </span>
-                    <span class="dose-pill-subtle" id="mockup-dose-pill-interval">
-                      <span class="dose-pill-ico">🔁</span>
-                      <span id="mockup-dose-schedule">Every 7 days</span>
-                    </span>
+                  <p class="curve-note" id="cal-note-text">Day 3 sits near the calm midpoint of a 5-day Estradiol Valerate cycle. Bloodwork is most informative just before your next scheduled dose.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- View 3: Site Rotation Map -->
+            <div class="studio-panel" id="panel-sites" role="tabpanel" hidden>
+              <div class="sites-stage">
+                <div class="sites-list studio-anim-item" style="--stagger: 0ms;" role="group" aria-label="Injection sites">
+                  <button type="button" class="site-item active" data-site="rthigh">
+                    <div>
+                      <strong data-i18n="siteRThigh">Right Thigh</strong>
+                      <span data-i18n="siteVastus">Vastus Lateralis</span>
+                    </div>
+                    <span class="site-badge is-ready" data-i18n="days14">14d rested</span>
+                  </button>
+                  <button type="button" class="site-item" data-site="rglute">
+                    <div>
+                      <strong data-i18n="siteRGlute">Right Ventrogluteal</strong>
+                      <span data-i18n="siteHip">Upper outer hip</span>
+                    </div>
+                    <span class="site-badge is-ready" data-i18n="days21">21d rested</span>
+                  </button>
+                  <button type="button" class="site-item" data-site="lthigh">
+                    <div>
+                      <strong data-i18n="siteLThigh">Left Thigh</strong>
+                      <span data-i18n="siteVastus2">Vastus Lateralis</span>
+                    </div>
+                    <span class="site-badge is-wait" data-i18n="days7">7d resting</span>
+                  </button>
+                  <button type="button" class="site-item" data-site="lglute">
+                    <div>
+                      <strong data-i18n="siteLGlute">Left Ventrogluteal</strong>
+                      <span data-i18n="siteHip2">Upper outer hip</span>
+                    </div>
+                    <span class="site-badge is-ready" data-i18n="days28">28d rested</span>
+                  </button>
+                </div>
+
+                <div class="glass-sub-card site-detail-card studio-anim-item glass-lift-card" style="--stagger: 80ms;">
+                  <span class="obs-kicker" data-i18n="siteDetailKicker">Selected zone</span>
+                  <h3 id="site-detail-title">Right Thigh</h3>
+                  <p id="site-detail-desc">Fully rested for 14 days. Recommended next site to keep subcutaneous and intramuscular tissue healthy.</p>
+                  <div class="site-meter-row">
+                    <span data-i18n="tissueRecovery">Tissue recovery</span>
+                    <strong id="site-detail-pct">100%</strong>
                   </div>
-                  <div class="dose-site-row">
-                    <span class="dose-site-ico">📍</span>
-                    <span class="dose-site-text" id="mockup-dose-site">next: Right thigh</span>
+                  <div class="meter-track">
+                    <div class="meter-fill" id="site-detail-bar" style="transform: scaleX(1);"></div>
                   </div>
                 </div>
               </div>
-
-              <!-- Primary Log Injection + Guided Calm Injection Button -->
-              <div class="dose-actions-row">
-                <div class="dose-log-btn">
-                  <span class="dose-btn-ico">✓</span>
-                  <span>Log injection</span>
-                </div>
-                <div class="dose-calm-btn" title="Guided Calm Injection">
-                  <span>🧘</span>
-                </div>
-              </div>
             </div>
 
-            <!-- Secondary Daily Oral Therapy (Spironolactone) -->
-            <div class="phone-secondary-dose-card">
-              <div class="sec-dose-left">
-                <span class="sec-dose-check">✓</span>
-                <div class="sec-dose-meta">
-                  <strong class="sec-dose-name">Spironolactone</strong>
-                  <span class="sec-dose-sub">50 mg · Daily at 09:00</span>
-                </div>
-              </div>
-              <span class="sec-dose-badge">Taken today</span>
-            </div>
-
-            <!-- In-App Low Supply Alert -->
-            <div class="phone-supply-alert">
-              <span class="supply-alert-ico">⚠️</span>
-              <div class="supply-alert-info">
-                <strong class="supply-alert-title">Low Supply: Alcohol Wipes</strong>
-                <span class="supply-alert-sub">3 remaining (sample) • Refill soon</span>
-              </div>
-              <span class="supply-alert-badge">Refill</span>
-            </div>
-
-            <!-- Weekly Schedule Overview -->
-            <div class="home-week-card">
-              <div class="home-week-hdr">
-                <span class="home-week-title">Weekly Schedule</span>
-                <span class="home-week-sub">Nov 9 – Nov 15</span>
-              </div>
-              <div class="home-week-days">
-                <div class="week-day-col done">
-                  <span class="w-day">M</span>
-                  <span class="w-num">9</span>
-                  <span class="w-dot done">✓</span>
-                </div>
-                <div class="week-day-col active">
-                  <span class="w-day">T</span>
-                  <span class="w-num">10</span>
-                  <span class="w-dot active">●</span>
-                </div>
-                <div class="week-day-col">
-                  <span class="w-day">W</span>
-                  <span class="w-num">11</span>
-                  <span class="w-dot">○</span>
-                </div>
-                <div class="week-day-col">
-                  <span class="w-day">T</span>
-                  <span class="w-num">12</span>
-                  <span class="w-dot">○</span>
-                </div>
-                <div class="week-day-col">
-                  <span class="w-day">F</span>
-                  <span class="w-num">13</span>
-                  <span class="w-dot">○</span>
-                </div>
-                <div class="week-day-col">
-                  <span class="w-day">S</span>
-                  <span class="w-num">14</span>
-                  <span class="w-dot">○</span>
-                </div>
-                <div class="week-day-col">
-                  <span class="w-day">S</span>
-                  <span class="w-num">15</span>
-                  <span class="w-dot">○</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- 5-Tab Floating Dock -->
-            <div class="phone-dock">
-              <svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Levels">
-                <path d="M3 3v16a2 2 0 0 0 2 2h16"/>
-                <path d="m19 9-5 5-4-4-3 3"/>
-              </svg>
-              <svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Calendar">
-                <path d="M8 2v4"/>
-                <path d="M16 2v4"/>
-                <rect width="18" height="18" x="3" y="4" rx="2"/>
-                <path d="M3 10h18"/>
-              </svg>
-              <div class="dock-ico-active-wrap">
-                <svg class="dock-ico dock-active" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Home">
-                  <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>
-                  <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                </svg>
-              </div>
-              <svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Supplies">
-                <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/>
-                <path d="m8.5 8.5 7 7"/>
-              </svg>
-              <svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="More">
-                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
-                <circle cx="12" cy="7" r="4"/>
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        <!-- Phone Mockup B: Levels Screen (Background) -->
-        <div class="phone b">
-          <div class="screen phone-screen-app">
-            <!-- Hardware Device Status Bar -->
-            <div class="device-status-bar">
-              <span class="status-time">9:41</span>
-              <span class="device-notch" aria-hidden="true"></span>
-              <span class="status-icons">📶 5G 🔋</span>
-            </div>
-
-            <!-- Levels Header Row -->
-            <div class="levels-header-row">
-              <h4 class="levels-title">Levels</h4>
-              <div class="levels-action-btns">
-                <span class="levels-add-btn">+ Add Lab</span>
-                <span class="levels-insights-btn">Insights</span>
-              </div>
-            </div>
-
-            <!-- Estimated Hormone Simulation Card -->
-            <div class="pcard level-main-card">
-              <div class="level-card-top">
-                <div class="level-card-title-group">
-                  <span class="level-indicator-dot"></span>
-                  <span class="level-hormone-name" id="mockup-level-title">Estimated Estradiol</span>
-                </div>
-                <span class="level-badge-mint" id="mockup-level-badge">In Range</span>
-              </div>
-              <div class="level-value-row">
-                <span class="level-value-num" id="mockup-level-num">185</span>
-                <span class="level-value-unit" id="mockup-level-unit">pg/mL</span>
-                <span class="level-value-sub" id="mockup-level-sub">steady-state</span>
-              </div>
-              <div class="level-time-pills">
-                <span class="pill">30D</span>
-                <span class="pill pill-active">90D</span>
-                <span class="pill">180D</span>
-                <span class="pill">All</span>
-              </div>
-              <svg class="ch" viewBox="0 0 200 68">
-                <defs>
-                  <linearGradient id="chartTargetBand" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#7DE2C7" stop-opacity="0.22"/>
-                    <stop offset="100%" stop-color="#7DE2C7" stop-opacity="0.04"/>
-                  </linearGradient>
-                  <linearGradient id="curveRoseGlow" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#F09ABF" stop-opacity="0.30"/>
-                    <stop offset="100%" stop-color="#F09ABF" stop-opacity="0.0"/>
-                  </linearGradient>
-                </defs>
-                <!-- Target therapeutic range 100-200 pg/mL -->
-                <rect x="0" y="14" width="200" height="34" fill="url(#chartTargetBand)"/>
-                <line x1="0" y1="14" x2="200" y2="14" stroke="#7DE2C7" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.65"/>
-                <line x1="0" y1="48" x2="200" y2="48" stroke="#7DE2C7" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.65"/>
-                <!-- Shaded area under the pharmacokinetic curve -->
-                <path d="M0,50 C30,46 50,22 80,24 C110,26 130,42 160,30 C180,24 195,28 200,29 L200,68 L0,68 Z" fill="url(#curveRoseGlow)"/>
-                <!-- Pharmacokinetic simulation curve -->
-                <path d="M0,50 C30,46 50,22 80,24 C110,26 130,42 160,30 C180,24 195,28 200,29" fill="none" stroke="#F09ABF" stroke-width="2.2" id="mockup-chart-curve"/>
-                <!-- Dashed Now Timeline Marker -->
-                <line x1="155" y1="6" x2="155" y2="64" stroke="#C7B8FF" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.75" id="mockup-chart-timeline"/>
-                <!-- Current steady-state level marker -->
-                <circle cx="155" cy="30" r="3.5" fill="#F09ABF" stroke="#090817" stroke-width="1.5" id="mockup-chart-dot"/>
-                <!-- Verified Lab Dot -->
-                <circle cx="125" cy="27" r="3.5" fill="#7DE2C7" stroke="#090817" stroke-width="1.5"/>
-              </svg>
-            </div>
-
-            <!-- Blood Tests & Lab Markers Card -->
-            <div class="pcard level-lab-card">
-              <div class="level-lab-hdr">
-                <span class="level-lab-title">Blood Tests &amp; Lab Markers</span>
-                <span class="level-lab-date">Sample Data</span>
-              </div>
-              <div class="level-lab-grid">
-                <div class="level-lab-item">
-                  <div class="lab-item-hdr">
-                    <span class="lab-name">Estradiol (E2)</span>
-                    <span class="lab-badge-mint">In Range</span>
+            <!-- View 4: Calm Space -->
+            <div class="studio-panel" id="panel-calm" role="tabpanel" hidden>
+              <div class="calm-stage">
+                <div class="glass-sub-card studio-anim-item glass-lift-card" style="--stagger: 0ms;">
+                  <span class="obs-kicker" data-i18n="calmBreathKicker">Gentle Breath</span>
+                  <h3 id="breath-title">4-7-8 Sleep</h3>
+                  <p id="breath-desc">Inhale 4s, hold 7s, exhale 8s with soft phase haptics and zero countdown pressure.</p>
+                  <div class="breath-pills" role="group" aria-label="Breathing presets">
+                    <button type="button" class="breath-pill active" data-breath="sleep">4-7-8</button>
+                    <button type="button" class="breath-pill" data-breath="box">Box 4-4</button>
+                    <button type="button" class="breath-pill" data-breath="sigh">Calm Sigh</button>
                   </div>
-                  <strong class="lab-val">240 <small>pg/mL</small></strong>
-                  <span class="lab-hint">Peak level · 7 days ago</span>
                 </div>
-                <div class="level-lab-item">
-                  <div class="lab-item-hdr">
-                    <span class="lab-name">Testosterone</span>
-                    <span class="lab-badge-gold">Suppressed</span>
+
+                <div class="glass-sub-card calm-coach-card studio-anim-item glass-lift-card" style="--stagger: 80ms;">
+                  <img src="images/companion/coach_greet.png" alt="Lunera Movement Coach" width="76" height="114" loading="lazy" decoding="async">
+                  <div>
+                    <span class="obs-kicker" data-i18n="calmCoachKicker">Movement Coach</span>
+                    <strong data-i18n="calmCoachTitle">Low-energy trough flow</strong>
+                    <p data-i18n="calmCoachDesc">Adapts around sore injection sites and trough days with NHS/ACSM warm-ups and zero streak penalties.</p>
                   </div>
-                  <strong class="lab-val">35 <small>ng/dL</small></strong>
-                  <span class="lab-hint">Female range (&lt;50 ng/dL)</span>
                 </div>
               </div>
-            </div>
-
-            <!-- 5-Tab Floating Dock -->
-            <div class="phone-dock">
-              <div class="dock-ico-active-wrap">
-                <svg class="dock-ico dock-active" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Levels">
-                  <path d="M3 3v16a2 2 0 0 0 2 2h16"/>
-                  <path d="m19 9-5 5-4-4-3 3"/>
-                </svg>
-              </div>
-              <svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Calendar">
-                <path d="M8 2v4"/>
-                <path d="M16 2v4"/>
-                <rect width="18" height="18" x="3" y="4" rx="2"/>
-                <path d="M3 10h18"/>
-              </svg>
-              <svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Home">
-                <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>
-                <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-              </svg>
-              <svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Supplies">
-                <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/>
-                <path d="m8.5 8.5 7 7"/>
-              </svg>
-              <svg class="dock-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="More">
-                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
-                <circle cx="12" cy="7" r="4"/>
-              </svg>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Features Narrative Column -->
-      <div class="track-narrative">
-        <span class="eyebrow-pill">✦ Precision Therapy Tracking ✦</span>
-        <h2 class="section-title">
-          Engineered for Clarity,<br>
-          <em>Designed for Peace</em>
-        </h2>
-        <p class="section-lead">
-          Track your regimen with clinical accuracy. Calibrated pharmacokinetic estimates, tissue rest site mapping, and timely dosage alarms in an interface that never overwhelms.
-        </p>
-        <ul class="feature-list">
-          <li class="feature-item">
-            <div class="feature-ico-box">
-              <svg class="lucide-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/>
-                <path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/>
-              </svg>
-            </div>
-            <div class="feature-text">
-              <strong>Pharmacokinetic Simulation Curves</strong>
-              <span>Multi-compartment mathematical modeling calibrated for Estradiol and Testosterone.</span>
-            </div>
-          </li>
-          <li class="feature-item">
-            <div class="feature-ico-box">
-              <svg class="lucide-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m18 2 4 4"/>
-                <path d="m17 7 3-3"/>
-                <path d="M19 9 8.7 19.3c-1 1-2.5 1-3.4 0l-.6-.6c-1-1-1-2.5 0-3.4L15 5"/>
-                <path d="m9 11 4 4"/>
-                <path d="m5 19-3 3"/>
-                <path d="m14 4 6 6"/>
-              </svg>
-            </div>
-            <div class="feature-text">
-              <strong>Tissue Rest &amp; Site Rotation</strong>
-              <span>Front &amp; Back 2D anatomical map tracking injection rest days to prevent lipohypertrophy.</span>
-            </div>
-          </li>
-          <li class="feature-item">
-            <div class="feature-ico-box">
-              <svg class="lucide-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/>
-                <path d="m14.5 12.5 2-2"/>
-                <path d="m11.5 9.5 2-2"/>
-                <path d="m8.5 6.5 2-2"/>
-                <path d="m17.5 15.5 2-2"/>
-              </svg>
-            </div>
-            <div class="feature-text">
-              <strong>Physical Progression &amp; Measurements</strong>
-              <span>Multi-zone body measurements, waist-to-hip ratio, and built-in bra size calculator.</span>
-            </div>
-          </li>
-          <li class="feature-item">
-            <div class="feature-ico-box">
-              <svg class="lucide-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 7v14"/>
-                <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>
-              </svg>
-            </div>
-            <div class="feature-text">
-              <strong>Mood, Symptom &amp; Transition Journal</strong>
-              <span>Private reflection scrapbook with 90-day symptom correlation and doctor consultation prep.</span>
-            </div>
-          </li>
-        </ul>
-      </div>
-    </section>
-
-    <!-- Android Home Screen Widgets Showcase Section -->
-    <section class="widgets-showcase" id="widgets" aria-label="Android Home Screen Widgets">
-      <!-- Ambient Constellation Watermark -->
-      <svg class="bg-watermark wm-widgets" viewBox="0 0 460 460" fill="none" stroke="rgba(199,184,255,0.10)" stroke-width="1" aria-hidden="true">
-        <circle cx="230" cy="230" r="200" stroke-dasharray="4 6"/>
-        <circle cx="230" cy="230" r="140"/>
-        <line x1="50" y1="230" x2="410" y2="230" stroke="rgba(128,101,232,0.12)"/>
-        <line x1="230" y1="50" x2="230" y2="410" stroke="rgba(128,101,232,0.12)"/>
-        <ellipse cx="230" cy="230" rx="190" ry="85" transform="rotate(-35 230 230)" stroke="rgba(215,106,191,0.12)"/>
-      </svg>
-
-      <div class="section-header-center">
-        <span class="eyebrow-pill">✦ Glanceable Offline Care ✦</span>
-        <h2 class="section-title">Glanceable Care, <em>Right on Your Screen</em></h2>
-        <p class="section-lead">
-          Stay anchored in your hormonal rhythm without unlocking the full app. Privacy-first, zero-telemetry Android Home Screen widgets powered by Lunera's offline database engine.
-        </p>
-      </div>
-
-      <div class="widgets-canvas-frame">
-        <!-- Celestial Wallpaper Backing -->
-        <div class="widgets-wallpaper-bg">
-          <img src="images/celestial_bg.jpg" alt="Lunera Celestial Wallpaper" class="widgets-wallpaper-img" loading="lazy" width="576" height="1024">
-          <div class="widgets-wallpaper-scrim" aria-hidden="true"></div>
-        </div>
-
-        <div class="widgets-grid">
-          <!-- Widget 1: ScheduleWidget (Dose Horizon & Injection Site) -->
-          <div class="widget-card widget-schedule">
-            <div class="widget-hdr">
-              <div class="widget-brand">
-                <img src="images/icon.png" alt="Lunera icon" class="widget-brand-ico" width="512" height="512">
-                <span class="widget-brand-name">LUNERA SCHEDULE</span>
-              </div>
-              <span class="widget-pill-active">Next Dose</span>
-            </div>
-            <div class="widget-dose-item current">
-              <div class="widget-dose-left">
-                <div class="widget-dose-route-badge">💉</div>
-                <div class="widget-dose-meta">
-                  <div class="widget-dose-title">Estradiol Valerate</div>
-                  <div class="widget-dose-sub">4 mg · Due today at 20:00</div>
-                </div>
-              </div>
-              <div class="widget-dose-action">
-                <span class="widget-check-btn" title="Quick Log">✓</span>
-              </div>
-            </div>
-            <div class="widget-site-strip">
-              <span class="widget-site-pin">📍</span>
-              <span class="widget-site-label">Recommended Site:</span>
-              <strong class="widget-site-zone">Right Thigh (Vastus Lateralis)</strong>
-              <span class="widget-site-rest">14 days rest</span>
-            </div>
-            <div class="widget-dose-item secondary">
-              <div class="widget-dose-left">
-                <div class="widget-dose-route-badge oral">💊</div>
-                <div class="widget-dose-meta">
-                  <div class="widget-dose-title">Spironolactone</div>
-                  <div class="widget-dose-sub">50 mg · Daily at 09:00</div>
-                </div>
-              </div>
-              <span class="widget-status-tag taken">Taken ✓</span>
-            </div>
-          </div>
-
-          <!-- Widget 2: HrtWidget (Cycle Arc & Remaining Days) -->
-          <div class="widget-card widget-hrt">
-            <div class="widget-hdr">
-              <div class="widget-brand">
-                <span class="widget-brand-dot"></span>
-                <span class="widget-brand-name">CYCLE DIAL</span>
-              </div>
-              <span class="widget-status-mini">Day 6 / 7</span>
-            </div>
-            <div class="widget-hrt-dial-wrap">
-              <svg class="widget-dial-svg" viewBox="0 0 100 100" aria-label="Cycle Dial Indicator">
-                <defs>
-                  <linearGradient id="widgetDialGrad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#8065E8"/>
-                    <stop offset="50%" stop-color="#D76ABF"/>
-                    <stop offset="100%" stop-color="#7DE2C7"/>
-                  </linearGradient>
-                </defs>
-                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(199,184,255,0.14)" stroke-width="6"/>
-                <circle cx="50" cy="50" r="40" fill="none" stroke="url(#widgetDialGrad)" stroke-width="6" stroke-dasharray="251.2" stroke-dashoffset="36" stroke-linecap="round" transform="rotate(-90 50 50)"/>
-                <text x="50" y="47" text-anchor="middle" font-family="'Instrument Serif', serif" font-size="28" font-weight="600" fill="#ECE8FF">1</text>
-                <text x="50" y="60" text-anchor="middle" font-family="'Plus Jakarta Sans', sans-serif" font-size="7.5" font-weight="600" fill="#F2A17C">DAY LEFT</text>
-              </svg>
-            </div>
-            <div class="widget-hrt-footer">
-              <span class="widget-hrt-badge">EV 4mg · Inj</span>
-              <span class="widget-hrt-site">📍 Right Thigh</span>
-            </div>
-          </div>
-
-          <!-- Widget 3: LevelWidget (Hormone Concentration Curve & Target Range) -->
-          <div class="widget-card widget-level">
-            <div class="widget-hdr">
-              <div class="widget-brand">
-                <span class="widget-brand-dot mint"></span>
-                <span class="widget-brand-name">ESTIMATED LEVEL</span>
-              </div>
-              <span class="widget-badge-mint">Target 100–200</span>
-            </div>
-            <div class="widget-level-stat">
-              <div class="widget-level-num">185 <small>pg/mL</small></div>
-              <div class="widget-level-sub">steady-state estradiol</div>
-            </div>
-            <div class="widget-level-chart">
-              <svg viewBox="0 0 220 54" class="widget-chart-svg" aria-hidden="true">
-                <rect x="0" y="10" width="220" height="28" fill="rgba(125,226,199,0.12)" rx="3"/>
-                <line x1="0" y1="10" x2="220" y2="10" stroke="#7DE2C7" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.6"/>
-                <line x1="0" y1="38" x2="220" y2="38" stroke="#7DE2C7" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.6"/>
-                <path d="M0,40 C35,38 65,14 100,16 C140,18 165,34 200,24 C210,21 216,23 220,24" fill="none" stroke="#F09ABF" stroke-width="2.2"/>
-                <circle cx="175" cy="25" r="3.5" fill="#F09ABF" stroke="#11102B" stroke-width="1.8"/>
-              </svg>
-            </div>
-            <div class="widget-level-footer">
-              <span>Trough Lab Window: Nov 15</span>
-              <span class="widget-footer-pill">90D Calibrated</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="widgets-grid widgets-grid-secondary">
-          <!-- Widget 4: WorkoutWidget (Movement Coach) -->
-          <div class="widget-card widget-mascot-card">
-            <div class="widget-hdr">
-              <div class="widget-brand">
-                <span class="widget-brand-dot mint"></span>
-                <span class="widget-brand-name">MOVEMENT COACH</span>
-              </div>
-              <span class="widget-badge-mint">Protect injection site</span>
-            </div>
-            <div class="widget-mascot-title">Low Energy / Trough Recovery</div>
-            <div class="widget-mascot-body">
-              <div class="widget-mascot-copy">
-                <span class="widget-mascot-sub">~10 min · 12 active days</span>
-              </div>
-              <img class="widget-mascot-img" src="images/companion/coach_greet.png" alt="Lunera Movement Coach mascot" loading="lazy">
-            </div>
-            <div class="widget-action-row">
-              <span class="widget-action-btn primary">Start</span>
-              <span class="widget-action-btn">Rest</span>
-            </div>
-          </div>
-
-          <!-- Widget 5: CompanionWidget (Interactive Mascot) -->
-          <div class="widget-card widget-mascot-card">
-            <div class="widget-hdr">
-              <div class="widget-brand">
-                <span class="widget-brand-dot"></span>
-                <span class="widget-brand-name">COMPANION</span>
-              </div>
-              <span class="widget-pill-active">♥ 42 · 💧5</span>
-            </div>
-            <div class="widget-mascot-body">
-              <div class="widget-mascot-copy">
-                <p class="widget-mascot-speech">“Warm headpats received! Energy +100 ♥”</p>
-              </div>
-              <img class="widget-mascot-img" src="images/companion/wave.png" alt="Lunera interactive companion mascot" loading="lazy">
-            </div>
-            <div class="widget-action-row">
-              <span class="widget-action-btn rose">Pat</span>
-              <span class="widget-action-btn">Chat</span>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Architecture & Bento Grid (Linear/Figma-Style Asymmetric Visual Grid) -->
-    <section class="bento-section" id="architecture">
-      <!-- Watermark Horizon Geometry -->
-      <svg class="bg-watermark wm-why" viewBox="0 0 360 360" fill="none" stroke="rgba(199,184,255,0.12)" stroke-width="1" aria-hidden="true">
-        <circle cx="180" cy="180" r="160" stroke-dasharray="3 5"/>
-        <circle cx="180" cy="180" r="110" stroke="rgba(215,106,191,0.12)"/>
-        <polygon points="180,30 190,130 290,140 190,150 180,250 170,150 70,140 170,130" stroke="rgba(242,161,124,0.12)"/>
-        <circle cx="180" cy="180" r="4" fill="rgba(165,139,255,0.28)"/>
-      </svg>
-
-      <div class="section-header-center">
-        <span class="eyebrow-pill">✦ Architecture &amp; Privacy ✦</span>
-        <h2 class="section-title">A Safe Space for Your <em>Journey</em></h2>
-        <p class="section-lead">
-          Built from the ground up for absolute patient autonomy, clinical rigor, and zero third-party compromise.
-        </p>
+    <!-- Section 2: 3 Interactive Asymmetric Editorial Deep-Dives -->
+    <section class="depth-section wrap" id="depth" aria-label="Product Deep Dive">
+      <!-- Row 1: Interactive Curve Calibration Focus -->
+      <div class="depth-row" data-reveal>
+        <div class="depth-copy">
+          <span class="section-label" data-i18n="d1Label">Pharmacokinetics</span>
+          <h2 class="depth-title" data-i18n="d1Title">Real two-compartment curves, calibrated to your labs</h2>
+          <p class="depth-desc" data-i18n="d1Desc">
+            Lunera models Estradiol and Testosterone esters plus transdermal gels locally on your phone. Add lab results in pg/mL, pmol/L, ng/L, or censored comparators to calibrate the curve to your own physiology and plan trough blood draws accurately.
+          </p>
+          <ul class="depth-facts">
+            <li data-i18n="d1Fact1">Multi-ester absorption &amp; elimination math offline</li>
+            <li data-i18n="d1Fact2">Trough countdown &amp; doctor visit PDF summary export</li>
+            <li data-i18n="d1Fact3">Syringe dead-space loss &amp; open-vial expiry alerts</li>
+          </ul>
+        </div>
+        <div class="depth-visual glass-card-surface glass-lift-card glass-hover-sheen" id="dv-curve-card">
+          <div class="dv-head">
+            <span class="obs-kicker" data-i18n="dv1Kicker">Lab calibration</span>
+            <div class="mini-seg" role="group" aria-label="Inspect curve highlight">
+              <button type="button" class="mini-seg-btn active" data-dv-focus="trough" data-i18n="dvTrough">Trough</button>
+              <button type="button" class="mini-seg-btn" data-dv-focus="peak" data-i18n="dvPeak">Peak</button>
+            </div>
+          </div>
+          <div class="dv-stats-row">
+            <div>
+              <span class="meta-k" data-i18n="dvPeak">Peak</span>
+              <strong class="dv-num"><span id="dv-peak-num">248</span> <small>pg/mL</small></strong>
+            </div>
+            <div>
+              <span class="meta-k" data-i18n="dvTrough">Trough</span>
+              <strong class="dv-num is-accent"><span id="dv-trough-num">126</span> <small>pg/mL</small></strong>
+            </div>
+            <div>
+              <span class="meta-k" data-i18n="dvScale">Calibration</span>
+              <strong class="dv-num is-mint" id="dv-scale-num">1.04x</strong>
+            </div>
+          </div>
+          <svg class="dv-chart-svg" viewBox="0 0 420 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="dvFillGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#E594B8" stop-opacity="0.26"/>
+                <stop offset="100%" stop-color="#E594B8" stop-opacity="0.0"/>
+              </linearGradient>
+            </defs>
+            <line x1="0" y1="34" x2="420" y2="34" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4"/>
+            <line x1="0" y1="86" x2="420" y2="86" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4"/>
+            <path d="M 10,92 C 42,32 76,22 118,46 C 156,68 184,88 214,90 C 246,32 280,22 322,46 C 360,68 388,88 410,90 L 410,120 L 10,120 Z" fill="url(#dvFillGrad)"/>
+            <path id="dv-e2-path" class="draw-curve-path" d="M 10,92 C 42,32 76,22 118,46 C 156,68 184,88 214,90 C 246,32 280,22 322,46 C 360,68 388,88 410,90" fill="none" stroke="#E594B8" stroke-width="2.4" stroke-linecap="round"/>
+            <circle id="dv-focus-halo" cx="214" cy="90" r="11" fill="rgba(122, 201, 166, 0.28)"/>
+            <circle id="dv-focus-dot" cx="214" cy="90" r="4.5" fill="#F2F1F7" stroke="#7AC9A6" stroke-width="2"/>
+          </svg>
+        </div>
       </div>
 
-      <div class="bento-grid">
-        <!-- Bento 1: Pharmacokinetic Intelligence + Interactive 7-Day Cycle Scrubber (Wide Hero Tile) -->
-        <div class="bento-card bento-wide">
-          <div class="bento-card-aura" aria-hidden="true"></div>
-          <div class="bento-header">
-            <span class="bento-pill-tag">Pharmacokinetics</span>
-            <span class="bento-status-pill" id="scrubber-status-pill">Continuous Simulation</span>
-          </div>
-          <div class="bento-copy">
-            <h3 class="bento-title">Steady-State Mathematical Simulation</h3>
-            <p class="bento-desc">
-              Mathematical compartmental models calculated continuously for Estradiol and Testosterone esters. Pinpoint peak absorptions and schedule bloodwork exactly within your Trough Testing Window.
-            </p>
-          </div>
-
-          <div class="bento-visual-preview">
-            <div class="preview-metric-box">
-              <span class="preview-metric-label">Estimated Concentration</span>
-              <div class="preview-metric-val" id="scrubber-metric-num">185 <small>pg/mL</small></div>
-              <span class="preview-metric-tag in-range" id="scrubber-metric-badge">In Therapeutic Target (100–200)</span>
-            </div>
-            <div class="preview-chart-sim">
-              <svg viewBox="0 0 280 64" class="bento-svg-chart" id="bento-svg-chart" aria-hidden="true">
-                <rect x="0" y="14" width="280" height="32" fill="rgba(125,226,199,0.12)" rx="4"/>
-                <line x1="0" y1="14" x2="280" y2="14" stroke="#7DE2C7" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.6"/>
-                <line x1="0" y1="46" x2="280" y2="46" stroke="#7DE2C7" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.6"/>
-                <!-- Target band label -->
-                <text x="6" y="24" font-size="7.5" fill="#7DE2C7" opacity="0.75" font-family="'Plus Jakarta Sans', sans-serif">Target Window (100–200)</text>
-                <path d="M0,48 C40,44 70,18 110,20 C150,22 180,38 220,28 C250,22 270,25 280,26" fill="none" stroke="#F09ABF" stroke-width="2.4" id="bento-chart-curve"/>
-                <!-- Interactive Scrubber Indicator Circle -->
-                <circle cx="220" cy="28" r="4.5" fill="#F09ABF" stroke="#11102B" stroke-width="2.2" id="bento-scrubber-dot"/>
-                <!-- Verified Bloodwork Lab Dot -->
-                <circle cx="160" cy="24" r="3.5" fill="#7DE2C7" stroke="#11102B" stroke-width="1.5" title="Verified Lab Test Result"/>
-              </svg>
-            </div>
-          </div>
-
-          <!-- Interactive 7-Day Cycle Timeline Scrubber Bar -->
-          <div class="cycle-scrubber-wrap">
-            <div class="cycle-scrubber-top">
-              <div class="scrubber-label-group">
-                <span class="scrubber-title">Cycle Scrubber:</span>
-                <strong class="scrubber-day-text" id="scrubber-day-readout">Day 6 of 7 · 1 Day Left</strong>
-              </div>
-              <span class="scrubber-stage-badge" id="scrubber-stage-badge">🎯 Ideal Lab Window</span>
-            </div>
-            <div class="scrubber-slider-container">
-              <input type="range" min="0" max="7" value="6" step="1" id="cycle-scrubber-range" class="cycle-slider" aria-label="Simulate cycle day (0 to 7)">
-              <div class="scrubber-ticks-row" aria-hidden="true">
-                <span class="tick" data-step="0">D0<span class="tick-sub"> Dose</span></span>
-                <span class="tick" data-step="1">D1<span class="tick-sub"> Peak</span></span>
-                <span class="tick" data-step="2">D2</span>
-                <span class="tick" data-step="3">D3</span>
-                <span class="tick" data-step="4">D4</span>
-                <span class="tick" data-step="5">D5</span>
-                <span class="tick active" data-step="6">D6<span class="tick-sub"> Lab</span></span>
-                <span class="tick" data-step="7">D7<span class="tick-sub"> Due</span></span>
-              </div>
-            </div>
-            <p class="scrubber-hint-text" id="scrubber-hint-text">
-              Drag the scrubber to inspect simulated ester release, steady-state concentration, and your ideal trough lab testing window.
-            </p>
-          </div>
-        </div>
-
-        <!-- Bento 2: Zero-Knowledge Privacy (Compact Vault Tile) -->
-        <div class="bento-card">
-          <div class="bento-card-aura" aria-hidden="true"></div>
-          <div class="bento-header">
-            <span class="bento-pill-tag">Data Sovereignty</span>
-          </div>
-          <div class="bento-icon-hero">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              <path d="m9 12 2 2 4-4"/>
-            </svg>
-          </div>
-          <h3 class="bento-title">Zero-Knowledge Vault</h3>
-          <p class="bento-desc">
-            Protected by salted SHA-256 PIN, biometric authentication, and Decoy Calculator camouflage. Zero trackers, zero ads, zero data brokering.
+      <!-- Row 2: Interactive Draw Volume & Vial Math -->
+      <div class="depth-row is-reverse" data-reveal>
+        <div class="depth-copy">
+          <span class="section-label" data-i18n="d2Label">Safety &amp; rotation</span>
+          <h2 class="depth-title" data-i18n="d2Title">Every injection site tracked, every vial accounted for</h2>
+          <p class="depth-desc" data-i18n="d2Desc">
+            Log doses in two taps without guessing where you injected last week. Lunera counts tissue rest days across front and back sites, suggests the freshest zone automatically, and computes draw volumes from mg to mL and U-100 units.
           </p>
-          <div class="bento-meta-tags">
-            <span class="mini-tag">100% Offline-First</span>
-            <span class="mini-tag">Encrypted JSON</span>
+          <ul class="depth-facts">
+            <li data-i18n="d2Fact1">Guided Calm Injection mode with step-by-step pacing</li>
+            <li data-i18n="d2Fact2">Automatic supply deduction &amp; refill horizon alerts</li>
+            <li data-i18n="d2Fact3">Gradual timezone dose-shift calculator for travel</li>
+          </ul>
+        </div>
+        <div class="depth-visual glass-card-surface glass-lift-card glass-hover-sheen">
+          <div class="dv-head">
+            <span class="obs-kicker" data-i18n="dv2Kicker">Supply &amp; draw math</span>
+            <div class="mini-seg" role="group" aria-label="Test dose amount">
+              <button type="button" class="mini-seg-btn" data-dose-mg="2">2 mg</button>
+              <button type="button" class="mini-seg-btn active" data-dose-mg="4">4 mg</button>
+              <button type="button" class="mini-seg-btn" data-dose-mg="6">6 mg</button>
+            </div>
+          </div>
+          <div class="dv-ledger">
+            <div class="dv-ledger-row">
+              <span id="dv-draw-label" data-i18n="dvDrawVol">Draw volume (4 mg)</span>
+              <strong id="dv-draw-val">0.10 mL · 10 U</strong>
+            </div>
+            <div class="dv-ledger-row">
+              <span data-i18n="dvHubLoss">Dead-space buffer</span>
+              <strong>+0.02 mL</strong>
+            </div>
+            <div class="dv-ledger-row">
+              <span data-i18n="dvVialLife">Remaining doses in vial</span>
+              <strong class="is-mint" id="dv-vial-doses">~20 doses left</strong>
+            </div>
+            <div class="dv-ledger-row">
+              <span data-i18n="dvNextSite">Top rested site</span>
+              <strong class="is-accent" data-i18n="siteRThigh">Right Thigh</strong>
+            </div>
           </div>
         </div>
+      </div>
 
-        <!-- Bento 3: Anatomical Site Rotation (Compact Anatomy Tile) -->
-        <div class="bento-card">
-          <div class="bento-card-aura" aria-hidden="true"></div>
-          <div class="bento-header">
-            <span class="bento-pill-tag">Clinical Care</span>
-          </div>
-          <div class="bento-icon-hero">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
-              <path d="M20 3v4"/>
-              <path d="M22 5h-4"/>
-              <path d="M4 17v2"/>
-              <path d="M5 18H3"/>
-            </svg>
-          </div>
-          <h3 class="bento-title">Tissue Rest Rotation</h3>
-          <p class="bento-desc">
-            Interactive 2D anatomical map tracking days since last injection across thigh, deltoid, and gluteal zones to prevent lipohypertrophy.
+      <!-- Row 3: Interactive Companion Expression Switcher -->
+      <div class="depth-row" data-reveal>
+        <div class="depth-copy">
+          <span class="section-label" data-i18n="d3Label">Calm space</span>
+          <h2 class="depth-title" data-i18n="d3Title">Supportive daily rituals with zero streak guilt</h2>
+          <p class="depth-desc" data-i18n="d3Desc">
+            Consistency works better when an app does not punish rest days. Open Calm Space for guided breathing, an HRT-aware Movement Coach, offline Care Guides, and an on-device Voice Pitch Studio that analyzes pitch in RAM without saving audio.
           </p>
-          <div class="bento-meta-tags">
-            <span class="mini-tag">Front &amp; Back 2D</span>
-            <span class="mini-tag">Harm Reduction</span>
-          </div>
+          <ul class="depth-facts">
+            <li data-i18n="d3Fact1">Gentle Breath, Warm Lantern, and 60-second daily check-in</li>
+            <li data-i18n="d3Fact2">In-RAM voice pitch &amp; resonance analysis (zero recordings saved)</li>
+            <li data-i18n="d3Fact3">Full English and Bahasa Indonesia localization</li>
+          </ul>
         </div>
-
-        <!-- Bento 4: Voice Pitch Studio & Biofeedback (Compact Studio Tile) -->
-        <div class="bento-card">
-          <div class="bento-card-aura" aria-hidden="true"></div>
-          <div class="bento-header">
-            <span class="bento-pill-tag">Voice &amp; Resonance</span>
-            <span class="bento-status-pill">On-Device DSP</span>
-          </div>
-          <div class="bento-icon-hero voice-hero">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-              <line x1="12" y1="19" x2="12" y2="22"/>
-            </svg>
-          </div>
-          <h3 class="bento-title">Voice Pitch Studio</h3>
-          <p class="bento-desc">
-            Analyze your fundamental speech frequency in Hz in real time. Compare against gender perception target bands with zero audio ever recorded or uploaded.
-          </p>
-          <div class="voice-spectrum-preview" aria-hidden="true">
-            <div class="voice-freq-display">
-              <span class="voice-freq-num">212</span>
-              <span class="voice-freq-unit">Hz</span>
-              <span class="voice-freq-band">Feminine Target (165–255 Hz)</span>
-            </div>
-            <div class="voice-spectrum-bars">
-              <span class="vbar" style="height: 38%;"></span>
-              <span class="vbar" style="height: 52%;"></span>
-              <span class="vbar" style="height: 75%;"></span>
-              <span class="vbar active" style="height: 94%;"></span>
-              <span class="vbar active" style="height: 82%;"></span>
-              <span class="vbar" style="height: 60%;"></span>
-              <span class="vbar" style="height: 44%;"></span>
-              <span class="vbar" style="height: 30%;"></span>
-            </div>
-          </div>
-          <div class="bento-meta-tags">
-            <span class="mini-tag">100% Private Hz</span>
-            <span class="mini-tag">Pitch Progression</span>
-          </div>
-        </div>
-
-        <!-- Bento 5: Twilight Sanctuary & Stealth Camouflage (Compact Mindfulness Tile) -->
-        <div class="bento-card">
-          <div class="bento-card-aura" aria-hidden="true"></div>
-          <div class="bento-header">
-            <span class="bento-pill-tag">Mindfulness &amp; Stealth</span>
-          </div>
-          <div class="bento-icon-hero sanctuary-hero">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-            </svg>
-          </div>
-          <h3 class="bento-title">Twilight Sanctuary &amp; Decoy</h3>
-          <p class="bento-desc">
-            4-4-6 guided mindful breathwork to soothe pre-injection anxiety. In unsupportive environments, transform Lunera into a fully functioning scientific calculator.
-          </p>
-          <div class="sanctuary-preview-wrap" aria-hidden="true">
-            <!-- Mindful Breathing Canvas Indicator -->
-            <div class="breath-ring-container">
-              <div class="breath-ring">
-                <span class="breath-phase-text">Breathe (4-4-6)</span>
-              </div>
-            </div>
-            <!-- Decoy Calculator Stealth Keypad Mock -->
-            <div class="decoy-calc-strip">
-              <span class="decoy-key">7</span>
-              <span class="decoy-key">8</span>
-              <span class="decoy-key">9</span>
-              <span class="decoy-key op">÷</span>
-              <span class="decoy-key">4</span>
-              <span class="decoy-key">5</span>
-              <span class="decoy-key">6</span>
-              <span class="decoy-key op">×</span>
-            </div>
-          </div>
-          <div class="bento-meta-tags">
-            <span class="mini-tag">Calm Injections</span>
-            <span class="mini-tag">Decoy Calculator</span>
-          </div>
-        </div>
-
-        <!-- Bento 6: Smart Consultation Prep & Refill Horizon (Wide Clinical Tile) -->
-        <div class="bento-card bento-wide">
-          <div class="bento-card-aura" aria-hidden="true"></div>
-          <div class="bento-header">
-            <span class="bento-pill-tag">Clinical Prep &amp; Inventory</span>
-            <span class="bento-status-pill coral">Refill Horizon Guard</span>
-          </div>
-          <div class="bento-copy">
-            <h3 class="bento-title">Smart Consultation Prep &amp; Refill Horizon</h3>
-            <p class="bento-desc">
-              Cluster 90 days of transition symptoms with dose cycle correlations, generate doctor-ready summary reports, and forecast supply depletion with delivery buffer windows.
-            </p>
-          </div>
-          <div class="bento-pill-preview-row">
-            <div class="bento-preview-chip">
-              <span class="chip-status-dot green"></span>
-              <span>Doctor Summary PDF Ready</span>
-            </div>
-            <div class="bento-preview-chip">
-              <span class="chip-status-dot coral"></span>
-              <span>Refill Horizon: 12 days buffer</span>
-            </div>
-            <div class="bento-preview-chip">
-              <span class="chip-status-dot violet"></span>
-              <span>Trough Lab Window: Nov 15</span>
+        <div class="depth-visual glass-card-surface glass-lift-card glass-hover-sheen dv-companion-visual">
+          <button type="button" class="dv-mascot-trigger" id="dv-mascot-trigger" aria-label="Cycle companion pose">
+            <img id="dv-companion-img" src="images/companion/cheer.png" alt="Lunera companion cheering" width="150" height="225" loading="lazy" decoding="async">
+          </button>
+          <div class="dv-companion-meta">
+            <span class="obs-kicker" data-i18n="dv3Kicker">Interactive companion</span>
+            <strong id="dv-companion-title" data-i18n="dv3Title">Calm &amp; steady</strong>
+            <p id="dv-companion-desc" data-i18n="dv3Desc">20 expressive companion poses and 16 sporty coach poses tuned to your cycle rhythm and rest days.</p>
+            <div class="mini-seg dv-pose-seg" role="group" aria-label="Companion poses">
+              <button type="button" class="mini-seg-btn active" data-pose="cheer">Cheer</button>
+              <button type="button" class="mini-seg-btn" data-pose="wave">Wave</button>
+              <button type="button" class="mini-seg-btn" data-pose="explain">Guide</button>
+              <button type="button" class="mini-seg-btn" data-pose="coach">Coach</button>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- FAQ Section -->
-    <section class="faq" id="faq">
-      <div class="faq-companion">
-        <span class="eyebrow-pill">✦ Gentle Guidance ✦</span>
-        <h2 class="section-title">Questions,<br><em>answered</em></h2>
-        <p class="faq-companion-text">
-          Everything you need to know about privacy, offline reliability, and how Lunera keeps your personal health journey safe.
+    <!-- Section 3: 5 Interactive Native Android Obsidian Widgets -->
+    <section class="widgets-section wrap" id="widgets" aria-label="Android Home Screen Widgets">
+      <div class="section-head" data-reveal>
+        <span class="section-label" data-i18n="widgetsEyebrow">Android home screen</span>
+        <h2 class="section-title" data-i18n="widgetsTitle">Five obsidian widgets built for quick glances</h2>
+        <p class="section-lead" data-i18n="widgetsLead">
+          Pin directly from Lunera Settings. Try tapping the widgets below to preview quick dose logging, hydration check-ins, and rest-day toggles.
         </p>
-        <div class="chibi-stage chibi-stage-faq">
-          <img class="chibi-img" src="images/companion/explain.png" alt="Lunera companion explaining answers" loading="lazy" width="359" height="349">
-        </div>
       </div>
 
-      <div class="faq-list">
-        <details>
-          <summary>
-            <span>Is my personal health data completely private?</span>
-          </summary>
-          <p>
-            Yes. Your health data stays strictly on your device or in your personal private backup. There is zero telemetry, zero advertising SDKs, and zero third-party data broker integration. You can use Lunera with 100% features without creating an external cloud account.
-          </p>
-        </details>
-        <details>
-          <summary>
-            <span>What clinical parameters can I track in Lunera?</span>
-          </summary>
-          <p>
-            Lunera tracks hormone levels and multi-compartment pharmacokinetic simulations, injection sites with tissue rest rotation, oral/sublingual/patch/gel administration, laboratory blood markers, physical body measurements, supply inventory, and mood &amp; symptom journals.
-          </p>
-        </details>
-        <details>
-          <summary>
-            <span>Is Lunera completely free to download and use?</span>
-          </summary>
-          <p>
-            Yes. Lunera is 100% free and open-source under the MIT License. There are no paywalls, subscriptions, or hidden charges. You can download the standalone APK directly from GitHub Releases and begin tracking immediately.
-          </p>
-        </details>
-        <details>
-          <summary>
-            <span>Does the app function offline without internet access?</span>
-          </summary>
-          <p>
-            Absolutely. Lunera is built offline-first. All alarms, schedules, pharmacokinetic level simulations, body measurements, and local JSON backups function without an internet connection. Cloud synchronization via Cloud Firestore is completely optional.
-          </p>
-        </details>
-        <details>
-          <summary>
-            <span>How does Lunera calculate estimated hormone levels?</span>
-          </summary>
-          <p>
-            Lunera utilizes peer-reviewed pharmacokinetic models from scientific literature for common estradiol and testosterone formulations. The simulation estimates steady-state concentrations based on dose, interval, and administration route, calibrated against your verified blood test laboratory results.
-          </p>
-        </details>
+      <div class="widgets-stage-wrap" data-reveal>
+        <div class="widgets-backdrop" aria-hidden="true"></div>
+        <div class="widgets-stage">
+          <article class="aw-card aw-featured glass-lift-card glass-hover-sheen" style="--reveal-i: 0;">
+            <div class="aw-head">
+              <span class="aw-name" data-i18n="wSchedule">Schedule</span>
+              <span class="aw-meta">4x2</span>
+            </div>
+            <div class="aw-list">
+              <button type="button" class="aw-row is-on" id="aw-dose-1">
+                <div>
+                  <strong>Estradiol Valerate</strong>
+                  <span>Sun · 20:00 · Right Thigh</span>
+                </div>
+                <span class="aw-tag" id="aw-dose-1-tag">4 mg</span>
+              </button>
+              <button type="button" class="aw-row" id="aw-dose-2">
+                <div>
+                  <strong>Progesterone</strong>
+                  <span>Tonight · 22:00 · Oral</span>
+                </div>
+                <span class="aw-tag is-mint" id="aw-dose-2-tag">Logged</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="aw-card glass-lift-card glass-hover-sheen" style="--reveal-i: 1;">
+            <div class="aw-head">
+              <span class="aw-name" data-i18n="wCycle">HRT Cycle Dial</span>
+              <span class="aw-meta">2x2</span>
+            </div>
+            <div class="aw-big-metric">
+              <strong>3d</strong>
+              <span data-i18n="wCycleSub">until next dose · Day 2 of 5</span>
+            </div>
+          </article>
+
+          <article class="aw-card glass-lift-card glass-hover-sheen" style="--reveal-i: 2;">
+            <div class="aw-head">
+              <span class="aw-name" data-i18n="wLevels">Hormone Levels</span>
+              <span class="aw-meta">4x2</span>
+            </div>
+            <div class="aw-big-metric">
+              <strong id="widget-e2-val">164 pg/mL</strong>
+              <span data-i18n="wLevelsSub">In target band · Calibrated</span>
+            </div>
+          </article>
+
+          <article class="aw-card aw-mascot glass-lift-card glass-hover-sheen" style="--reveal-i: 3;">
+            <div class="aw-mascot-body">
+              <div class="aw-head">
+                <span class="aw-name" data-i18n="wCoach">Movement Coach</span>
+                <span class="aw-meta">2x2</span>
+              </div>
+              <strong class="aw-mascot-title" id="aw-coach-title" data-i18n="wCoachTitle">15m Lower Body</strong>
+              <p class="aw-mascot-desc" id="aw-coach-desc" data-i18n="wCoachDesc">Tap Start or mark Rest today directly from home.</p>
+              <div class="aw-actions">
+                <button type="button" class="aw-mini-btn is-primary" id="aw-coach-toggle" data-i18n="wCoachRestBtn">Rest today</button>
+              </div>
+            </div>
+            <img src="images/companion/coach_greet.png" alt="Movement Coach widget" width="66" height="99" loading="lazy" decoding="async">
+          </article>
+
+          <article class="aw-card aw-mascot glass-lift-card glass-hover-sheen" style="--reveal-i: 4;">
+            <div class="aw-mascot-body">
+              <div class="aw-head">
+                <span class="aw-name" data-i18n="wCompanion">Interactive Companion</span>
+                <span class="aw-meta">2x2</span>
+              </div>
+              <strong class="aw-mascot-title" id="aw-water-title">Hydration 6/8</strong>
+              <div class="meter-track aw-water-track">
+                <div class="meter-fill" id="aw-water-bar" style="transform: scaleX(0.75);"></div>
+              </div>
+              <div class="aw-actions">
+                <button type="button" class="aw-mini-btn is-primary" id="aw-water-btn" data-i18n="wWaterAddBtn">+1 cup</button>
+              </div>
+            </div>
+            <img src="images/companion/explain.png" alt="Companion widget" width="66" height="99" loading="lazy" decoding="async">
+          </article>
+        </div>
       </div>
     </section>
 
-    <!-- Call to Action Banner -->
-    <section class="cta" id="download">
-      <div class="cta-copy">
-        <span class="eyebrow-pill">✦ Get Started Today ✦</span>
-        <h2 class="cta-title">Ready to begin your journey with Lunera?</h2>
-        <p class="cta-desc">
-          Download the official standalone Android APK. Step into a peaceful, mindful rhythm with complete privacy and zero advertisements.
-        </p>
-        <div class="cta-actions">
-          <a class="btn btn-primary apk-download-btn" id="cta-download-btn" href="https://github.com/valynlove/lunera/releases/latest/download/Lunera.apk">
-            <span class="btn-shimmer" aria-hidden="true"></span>
-            <svg class="btn-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <polyline points="7 10 12 15 17 10"/>
-              <line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            <span>Download APK (v2.3.3)</span>
+    <!-- Section 4: Privacy Architecture Spec & Concise FAQ -->
+    <section class="privacy-section wrap" id="privacy" aria-label="Privacy and FAQ">
+      <div class="privacy-grid">
+        <div class="privacy-spec" data-reveal>
+          <span class="section-label" data-i18n="privEyebrow">Privacy architecture</span>
+          <h2 class="section-title" data-i18n="privTitle">Your health records stay under your control</h2>
+          <p class="section-lead" data-i18n="privLead">
+            Lunera works completely offline without an account. Cloud Firestore sync is optional, and backups can be exported locally in plain or encrypted form.
+          </p>
+
+          <dl class="spec-ledger">
+            <div class="spec-row">
+              <dt data-i18n="specLockTitle">Biometric &amp; PIN lock</dt>
+              <dd data-i18n="specLockDesc">Salted PBKDF2-HMAC-SHA256 6-digit PIN, hardware biometrics, 3-second photo picker grace period, and an optional working Decoy Calculator.</dd>
+            </div>
+            <div class="spec-row">
+              <dt data-i18n="specBackupTitle">Encrypted backups</dt>
+              <dd data-i18n="specBackupDesc">Passphrase-protected AES-256-GCM (.enc.json) exports validated on restore so older backups migrate safely.</dd>
+            </div>
+            <div class="spec-row">
+              <dt data-i18n="specNotifyTitle">Discreet reminders</dt>
+              <dd data-i18n="specNotifyDesc">Exact Android alarm-manager notifications masked by default on lock screens with Mark taken and snooze actions.</dd>
+            </div>
+            <div class="spec-row">
+              <dt data-i18n="specOpenTitle">Open source</dt>
+              <dd data-i18n="specOpenDesc">Built in Flutter and published transparently via GitHub Actions split-ABI APK releases.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="faq-col" data-reveal>
+          <span class="section-label" data-i18n="faqEyebrow">Questions</span>
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary data-i18n="faq1Q">Does Lunera require an account or internet?</summary>
+              <p data-i18n="faq1A">No. Dose logging, pharmacokinetic simulations, site rotation, journaling, and encrypted JSON backups all run 100% offline. Optional Firebase sign-in only adds multi-device sync if you turn it on.</p>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faq2Q">Are hormone curve estimates medical advice?</summary>
+              <p data-i18n="faq2A">No. Curves are informational pharmacokinetic estimates designed to help you visualize trends and prepare questions for your clinician, never a substitute for blood tests or medical guidance.</p>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faq3Q">How do I keep Lunera discreet on my phone?</summary>
+              <p data-i18n="faq3A">Enable Biometric/PIN lock, turn on the Decoy Calculator camouflage, keep discreet notification wording enabled, and toggle widget privacy masking in Settings.</p>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faq4Q">Will my older backup restore into v3.0.0?</summary>
+              <p data-i18n="faq4A">Yes. The v3.0.0 redesign preserves the exact backup schema and validation pipeline so existing plain and encrypted backups restore cleanly.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <!-- Smoked-Glass Closing Download Band -->
+      <div class="closing-band glass-card-surface glass-hover-sheen" data-reveal>
+        <div>
+          <h2 class="closing-title" data-i18n="ctaTitle">Ready for a calmer daily companion?</h2>
+          <p class="closing-desc" data-i18n="ctaDesc">Download the latest open-source Android APK directly from GitHub Releases or inspect every version in the changelog.</p>
+        </div>
+        <div class="closing-actions">
+          <a class="btn btn-primary btn-lg apk-download-btn" href="https://github.com/valynlove/lunera/releases/latest/download/Lunera.apk">
+            <span class="apk-download-label">Download APK (v3.0.1)</span>
           </a>
-          <a class="btn btn-secondary" href="https://github.com/valynlove/lunera" target="_blank" rel="noopener noreferrer">
-            <svg class="btn-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
-            </svg>
-            <span>View on GitHub</span>
+          <a class="btn btn-quiet btn-lg" href="changelog/" data-changelog-link>
+            <span data-i18n="ctaChangelogBtn">Browse changelog</span>
           </a>
         </div>
-        <p class="cta-abi-note abi-note">
-          Default APK targets Android 64-bit (<code>arm64-v8a</code>). Using a 32-bit device or emulator?
-          <a href="https://github.com/valynlove/lunera/releases/latest" target="_blank" rel="noopener noreferrer">Choose another ABI on GitHub Releases</a>.
-        </p>
-        <div class="cta-specs">
-          <span>Requires Android 8.0+</span>
-          <span>•</span>
-          <span>No Account Required</span>
-          <span>•</span>
-          <span>MIT License</span>
-        </div>
-      </div>
-      <div class="chibi-stage chibi-stage-cta">
-        <img class="chibi-img" src="images/companion/cheer.png" alt="Lunera companion cheering you on" loading="lazy" width="391" height="349">
       </div>
     </section>
-  </div> <!-- /.wrap -->
   </main>
 
-  <!-- Site Footer (Minimalist Apple/Linear-Grade Structure) -->
+  <!-- Minimal 3-Column Footer -->
   <footer class="site-footer">
-    <div class="footer-wrap">
-      <div class="footer-brand-row">
-        <div class="footer-logo">
-          <img src="images/lunera_text.png" alt="Lunera" class="footer-wordmark-img">
-          <span class="app-version-tag">v2.3.3</span>
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="footer-lockup">
+          <img src="images/lunera_mark.png" alt="" class="footer-mark-img" width="24" height="24" loading="lazy">
+          <img src="images/lunera_wordmark.png" alt="Lunera" class="footer-wordmark-img" width="90" height="24" loading="lazy">
         </div>
-        <p class="footer-tagline">
-          A personal wellness companion for hormone therapy, health rhythms, and transition tracking.
+        <p class="footer-tagline" data-i18n="footerTagline">
+          A softer way to grow. Offline-first hormone therapy and personal progress tracking with pharmacokinetic clarity and biometric privacy.
         </p>
       </div>
-
-      <div class="footer-divider-subtle"></div>
-
-      <p class="footer-disclaimer">
-        Lunera is an independent wellness tracking companion and harm-reduction utility, not a licensed medical device or clinical diagnostic tool. Pharmacokinetic curves and steady-state levels are statistical mathematical estimations derived from peer-reviewed scientific literature. Always consult your endocrinologist or licensed medical professional for clinical treatment and dosage decisions.
-      </p>
-
-      <div class="footer-bottom-row">
-        <p class="footer-copy">© 2026 Lunera • Open-source under MIT License</p>
-        <div class="footer-links">
-          <a href="https://github.com/valynlove/lunera" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href="https://github.com/valynlove/lunera/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
-          <a href="https://github.com/valynlove/lunera/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-          <a href="#home">Back to top ↑</a>
-        </div>
+      <div class="footer-col">
+        <h4 data-i18n="footerNavTitle">Navigation</h4>
+        <ul>
+          <li><a href="#studio" data-i18n="navStudio">Studio</a></li>
+          <li><a href="#depth" data-i18n="navDepth">Overview</a></li>
+          <li><a href="#widgets" data-i18n="navWidgets">Widgets</a></li>
+          <li><a href="#privacy" data-i18n="navPrivacy">Privacy</a></li>
+        </ul>
       </div>
+      <div class="footer-col">
+        <h4 data-i18n="footerCommunityTitle">Open source</h4>
+        <ul>
+          <li><a href="changelog/" data-changelog-link data-i18n="footerChangelog">Full changelog</a></li>
+          <li><a href="https://github.com/valynlove/lunera" target="_blank" rel="noopener" data-i18n="footerGithub">GitHub repository</a></li>
+          <li><a href="https://github.com/valynlove/lunera/releases" target="_blank" rel="noopener" data-i18n="footerReleases">GitHub Releases</a></li>
+          <li><a href="https://github.com/valynlove/lunera/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="footerLicense">License</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-copy">&copy; 2026 Lunera &middot; Obsidian Studio v3.0.1</span>
+      <span class="footer-copy" data-i18n="footerDisclaimer">Informational wellness tool, not medical advice.</span>
     </div>
   </footer>
 
-  <!-- Scripts -->
-  <script src="script.js"></script>
+  <script src="script.js" defer></script>
 </body>
 </html>

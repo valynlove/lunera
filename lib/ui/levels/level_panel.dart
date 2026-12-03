@@ -38,9 +38,10 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
         ? projectedIntakes(widget.hormoneId, ths, logs, prefs)
         : const <Intake>[];
 
-    Widget box(List<Widget> kids) => Container(
+    Widget box(List<Widget> kids) => GlassHeroCard(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-          decoration: cardBox(context),
+          radius: R.card,
+          accentColor: hormoneColor(widget.hormoneId),
           child: Column(
               crossAxisAlignment: CrossAxisAlignment.start, children: kids),
         );
@@ -238,23 +239,18 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
       final sparkPoints = sim.isNotEmpty
           ? [for (final s in sim) s.y]
           : [for (final l in labs) l.base / f];
-      return Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        decoration: cardBox(context),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(28),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(28),
-            onTap: () {
-              HapticFeedback.selectionClick();
-              Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => HormonePage(widget.hormoneId)));
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Row(
-                children: [
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: AppCard(
+          padding: const EdgeInsets.all(20),
+          accentColor: hColor,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => HormonePage(widget.hormoneId)));
+          },
+          child: Row(
+            children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -281,7 +277,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
                                 p.name,
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                                  color: C.mist,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -311,7 +307,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
                             child: Text.rich(
                               TextSpan(
                                 text: estText,
-                                style: display(36, color: Colors.white),
+                                style: display(36, color: C.mist),
                                 children: [
                                   TextSpan(
                                     text: ' $u',
@@ -332,7 +328,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
                             child: Text.rich(
                               TextSpan(
                                 text: '${lastLab.prefix}${fmt(lastLab.base / f)}',
-                                style: display(36, color: Colors.white),
+                                style: display(36, color: C.mist),
                                 children: [
                                   TextSpan(
                                     text: ' $u',
@@ -399,12 +395,10 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
                       child: _spark(sparkPoints, hColor),
                     )
                   else
-                    const Icon(LucideIcons.chevronRight,
+                    Icon(LucideIcons.chevronRight,
                         size: 16, color: Pastel.lilac),
                 ],
               ),
-            ),
-          ),
         ),
       );
     }
@@ -432,7 +426,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
               hasSim ? tr('Estimated {0}', [p.name]) : p.name,
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: C.mist,
               ),
             ),
           ),
@@ -472,7 +466,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
                 Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => HormonePage(widget.hormoneId)));
               },
-              icon: const Icon(LucideIcons.chevronRight,
+              icon: Icon(LucideIcons.chevronRight,
                   size: 18, color: C.iconActive),
             ),
         ],
@@ -481,7 +475,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
         gap(4),
         Text.rich(TextSpan(
             text: estText,
-            style: display(38, color: Colors.white),
+            style: display(38, color: C.mist),
             children: [
               TextSpan(
                   text: tr(' {0} now', [u]),
@@ -687,12 +681,12 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(tr('View lab history & calibrate'),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: Pastel.lilac)),
                   const SizedBox(width: 4),
-                  const Icon(LucideIcons.arrowRight,
+                  Icon(LucideIcons.arrowRight,
                       size: 13, color: Pastel.lilac),
                 ],
               ),

@@ -233,7 +233,8 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
         : moments.where((m) => m.category == _selectedCategory).toList();
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: glassAppBar(
+        context,
         title: Text(
           tr('Lunera Moments'),
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
@@ -399,7 +400,7 @@ class _MomentCard extends StatelessWidget {
                     cacheWidth: 600,
                     errorBuilder: (_, __, ___) => Container(
                       color: C.surface,
-                      child: const Center(
+                      child: Center(
                         child: Icon(LucideIcons.imageOff, color: C.mist),
                       ),
                     ),
@@ -458,7 +459,7 @@ class _MomentCard extends StatelessWidget {
                       ),
                       const Spacer(),
                       PopupMenuButton<String>(
-                        icon: const Icon(LucideIcons.moreHorizontal,
+                        icon: Icon(LucideIcons.moreHorizontal,
                             size: 16, color: C.iconDefault),
                         onSelected: (action) {
                           if (action == 'edit') onEdit();
@@ -491,11 +492,11 @@ class _MomentCard extends StatelessWidget {
                             value: 'delete',
                             child: Row(
                               children: [
-                                const Icon(LucideIcons.trash2,
+                                Icon(LucideIcons.trash2,
                                     size: 16, color: C.coral),
                                 const SizedBox(width: 8),
                                 Text(tr('Delete'),
-                                    style: const TextStyle(color: C.coral)),
+                                    style: TextStyle(color: C.coral)),
                               ],
                             ),
                           ),
@@ -663,9 +664,9 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: C.midnight,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomInset),
       child: SingleChildScrollView(
@@ -727,7 +728,7 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
                     child: CircleAvatar(
                       backgroundColor: Colors.black.withValues(alpha: 0.65),
                       child: IconButton(
-                        icon: const Icon(LucideIcons.trash2,
+                        icon: Icon(LucideIcons.trash2,
                             size: 16, color: C.coral),
                         onPressed: () => setState(() => _photoBase64 = null),
                       ),
@@ -753,7 +754,7 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(LucideIcons.camera,
+                        Icon(LucideIcons.camera,
                             color: Pastel.rose, size: 26),
                         const SizedBox(height: 6),
                         Text(
@@ -777,7 +778,7 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
               decoration: InputDecoration(
                 labelText: tr('Moment Title'),
                 hintText: tr('e.g. 6 Months on HRT, First New Dress, etc.'),
-                prefixIcon: const Icon(LucideIcons.sparkles,
+                prefixIcon: Icon(LucideIcons.sparkles,
                     size: 18, color: C.iconDefault),
               ),
             ),
@@ -786,7 +787,7 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
             // Category picker
             Text(
               tr('Category:'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: C.mist,
@@ -823,7 +824,7 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(LucideIcons.calendar,
+                    Icon(LucideIcons.calendar,
                         size: 18, color: Pastel.sky),
                     const SizedBox(width: 10),
                     Expanded(
@@ -833,7 +834,7 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
                             fontSize: 13, fontWeight: FontWeight.w600),
                       ),
                     ),
-                    const Icon(LucideIcons.chevronRight,
+                    Icon(LucideIcons.chevronRight,
                         size: 16, color: C.iconDefault),
                   ],
                 ),

@@ -4,6 +4,24 @@ All notable changes to the **Lunera** personal health & therapy tracking applica
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] - 2026-12-03
+
+### Changed
+- **Bloom Unfold Splash Animation & Official Wordmark Sheen (`lib/ui/splash.dart`, `assets/images/lunera_mark_top.png`, `assets/images/lunera_mark_bottom.png`, `android/app/src/main/res/`):** Split Lunera's official twin-petal emblem into pixel-exact bottom wave and top petal layers for a short staggered Bloom Unfold entrance (~1.35s) paired with a single lavender-to-sky luminous sheen sweep across the official Cloud White wordmark (`lunera_wordmark.png`), honoring `Reduce Motion` and unifying Android 12+ native launch splash icons onto the circular safe-zone `@drawable/splash_icon`.
+- **Audible Notification Ringtone (`android/app/src/main/res/raw/lunera_chime.wav`):** Replaced the quiet 1.60s chime with **Luminous Bloom** (a single minimalist ~4.30s two-phrase F Major 9 celesta & glass marimba reminder tuned to smartphone speaker clarity at 700Hz–2.8kHz, -0.5 dBFS peak / -11.8 dBFS RMS, zero clipping) while preserving the `doses` notification channel (`Importance.max`).
+
+## [3.0.0] - 2026-12-03
+
+### Added
+- **Obsidian Graphite Smoked Glass Design System (`lib/theme.dart`, `lib/main.dart`, `lib/ui/shell.dart`, `DESIGN.md`):** Established a unified single dark identity (`#0C0D12` to `#1E212E` neutral obsidian ramp, off-white `#F2F1F7` primary CTAs and active pills with `#0E1017` dark ink, and restrained Soft Lavender `#B8A9E5` accents verified to WCAG AA contrast), single-family **Manrope** typography, selective smoked glass (`AppCard(solid: false/true)`, `GlassHeroCard`, double-rim `GlassRimBorderPainter`, static `RepaintBoundary` `appBackdrop`), lightweight GPU-composited `CalmReveal` entrances, `_SmoothTabStack` tab transitions (`180ms`), floating dock sliding active pill, and a collapsible floating glass desktop sidebar.
+- **Interactive Web Changelog Archive (`docs/changelog/`, `tool/build_web_changelog.py`):** Added a standalone Obsidian Dark bilingual release archive page (`docs/changelog/`) generated directly from `CHANGELOG.md` and `lib/ui/app_changelog.dart`, featuring instant search, era (`v3.x` / `v2.x` / `v1.x`) and change-type filters, Major & Minor highlights mode, milestone jump buttons, and offline `file://` compatibility.
+
+### Changed
+- **Minimalist Home, DoseCard & More Hub Recreation (`lib/ui/home.dart`, `lib/ui/home/dose_card.dart`, `lib/ui/more.dart`, `lib/ui/settings_page.dart`, `lib/ui/splash.dart`):** Redesigned `DoseCard` into a smoked-glass cycle spotlight with a smooth animated progress arc, a single off-white primary CTA, and a clean overflow menu (`...`) consolidating secondary actions; removed the overlapping Workout FAB on `HomePage` and streamlined header controls; rebuilt `MorePage` with a clean profile metrics card, 2x2 minimalist feature bento (*Calm Space*, *Insights & Patterns*, *Site Rotation & Health*, *Body & Changes*), and uniform monochrome hairline rows; simplified `SettingsPage` and `SplashPage` to the single Obsidian Dark theme.
+- **Brand Assets & Calm Space Copy (`assets/images/`, `lib/ui/`, `lib/l10n_id.dart`):** Replaced legacy celestial artwork with clean Lunera mark, wordmark, sprout empty-state art, soft double-ring `UserAvatar`, 20 refreshed regular companion sprites, and 16 refreshed sporty coach sprites; softened legacy UI labels to *Calm Space* / *Ruang Tenang*, *Gentle Breath* / *Napas Tenang*, and *Warm Lantern* / *Lentera Tenang* with zero changes to routes, storage keys, or backup formats.
+- **Android Adaptive Launcher Icon & Dark-Only Home Screen Widgets (`android/app/src/main/res/`, `ScheduleWidget.kt`, `lib/widget_sync.dart`):** Generated a clean transparent safe-zone Android Adaptive Launcher Icon (`ic_launcher_foreground.png` + `ic_launcher_background.xml`) and legacy mipmap icons across all 5 densities, replaced all 14 companion and 4 coach widget drawables, and locked cold-launch splash plus all 5 home screen widgets to Obsidian Graphite Smoked Glass.
+- **Landing Page Ground-Up Recreation (`docs/index.html`, `docs/style.css`, `docs/script.js`):** Rebuilt the GitHub Pages showcase from scratch in Obsidian Smoked Glass with a quiet floating capsule header (sliding glass nav pill), an interactive **Lunera Studio Window** featuring a collapsible V5 sidebar, 4 live product views (*Today*, *Hormone Curve* 7-day Estradiol calibrator, *Site Rotation*, *Calm Space*), `pg/mL` & `pmol/L` unit switching, a live Discreet privacy mask toggle, 3 asymmetric deep-dive sections, 5 obsidian Android widget previews, a privacy specification ledger, EN/ID bilingual switching, and `prefers-reduced-transparency` / `prefers-reduced-motion` / `forced-colors` support.
+
 ## [2.3.3] - 2026-11-30
 
 ### Added

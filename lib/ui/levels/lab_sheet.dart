@@ -160,7 +160,7 @@ class _LabSheetState extends ConsumerState<LabSheet> {
           for (final other in h.units.keys)
             if (other != u)
               ActionChip(
-                avatar: const Icon(LucideIcons.arrowLeftRight,
+                avatar: Icon(LucideIcons.arrowLeftRight,
                     size: 14, color: C.lavender),
                 label: Text(
                     '${fmt(parsedVal * (currentFactor / (h.units[other] ?? 1.0)))} $other'),

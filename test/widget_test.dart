@@ -57,14 +57,23 @@ void main() {
   });
   group('Lunera App Metadata & Smoke Tests', () {
     test('UpdateCheckerService version check configuration', () {
-      expect(UpdateCheckerService.currentVersion, equals('2.3.3'));
+      expect(UpdateCheckerService.currentVersion, equals('3.0.1'));
     });
 
     test('AppChangelog releases metadata is populated and ordered', () {
       expect(AppChangelog.releases, isNotEmpty);
-      expect(AppChangelog.releases.first.version, equals('2.3.3'));
+      expect(AppChangelog.releases.first.version, equals('3.0.1'));
       expect(AppChangelog.releases.first.isCurrent, isTrue);
       expect(AppChangelog.releases.first.changes, isNotEmpty);
+    });
+
+    test('Splash bloom assets and audible notification ringtone exist', () {
+      expect(File('assets/images/lunera_mark_top.png').existsSync(), isTrue);
+      expect(File('assets/images/lunera_mark_bottom.png').existsSync(), isTrue);
+      expect(File('assets/images/lunera_wordmark.png').existsSync(), isTrue);
+      final chime = File('android/app/src/main/res/raw/lunera_chime.wav');
+      expect(chime.existsSync(), isTrue);
+      expect(chime.lengthSync(), greaterThan(300000));
     });
 
     test('CompanionMood defines 20 moods and all PNG assets exist', () {
@@ -267,6 +276,7 @@ void main() {
         ),
       );
       expect(find.byType(MorePage), findsOneWidget);
+      expect(find.byTooltip(tr('Settings')), findsOneWidget);
       expect(find.text(tr('Edit Profile')), findsOneWidget);
       expect(find.text(tr('Local Account')), findsOneWidget);
       expect(find.text(tr('Journey')), findsOneWidget);
@@ -274,10 +284,18 @@ void main() {
       expect(find.text(tr('Doses')), findsOneWidget);
       expect(find.text(tr('Adherence')), findsOneWidget);
       expect(find.text(tr(tagline)), findsOneWidget);
-      expect(find.text(tr('Health & Journey')), findsOneWidget);
-      expect(find.text(tr('Care & Assistant Tools')), findsOneWidget);
-      expect(find.text(tr('System')), findsOneWidget);
-      expect(find.text(tr('Settings')), findsOneWidget);
+      expect(find.text(tr('Calm Space')), findsOneWidget);
+      expect(find.text(tr('Journey Timeline')), findsOneWidget);
+      expect(find.text(tr('Lunera Moments')), findsOneWidget);
+      expect(find.text(tr('Smart Consultation Prep')), findsOneWidget);
+      expect(find.text(tr('Care & HRT Guides')), findsOneWidget);
+
+      // Tap Settings icon in header: opens SettingsPage
+      await tester.tap(find.byTooltip(tr('Settings')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsPage), findsOneWidget);
+      Navigator.of(tester.element(find.byType(SettingsPage))).pop();
+      await tester.pumpAndSettle();
 
       // Tap profile card in MorePage: opens ProfilePage with zero-duration transition
       await tester.tap(find.byType(UserAvatar));
@@ -285,7 +303,8 @@ void main() {
       expect(find.byType(ProfilePage), findsOneWidget);
     });
 
-    testWidgets('MorePage profile card fits narrow phone width without overflow',
+    testWidgets(
+        'MorePage profile card fits narrow phone width without overflow',
         (tester) async {
       L10n.notifier.value = 'en';
       tester.view.physicalSize = const Size(360, 800);
@@ -343,6 +362,7 @@ void main() {
       expect(find.text(tr('Security & Privacy')), findsOneWidget);
       expect(find.text(tr('Preferences')), findsOneWidget);
       expect(find.text(tr('Appearance')), findsNothing);
+      expect(find.text(tr('Language')), findsOneWidget);
 
       // Verify PillTabs segmentation
       expect(find.text(tr('Clinical')), findsOneWidget);
@@ -586,7 +606,7 @@ void main() {
     });
 
     testWidgets(
-        'SplashPage renders Eternal Dusk staged splash, logo, wordmark, tagline, and invokes onFinish',
+        'SplashPage renders Gentle Living staged splash, logo, wordmark, tagline, and invokes onFinish',
         (tester) async {
       L10n.notifier.value = 'en';
       tester.view.physicalSize = const Size(1080, 2400);
@@ -597,6 +617,7 @@ void main() {
       var finished = false;
       await tester.pumpWidget(
         MaterialApp(
+          theme: buildTheme(Brightness.light),
           home: SplashPage(onFinish: () => finished = true),
         ),
       );
@@ -605,8 +626,7 @@ void main() {
       expect(find.byType(SplashPage), findsOneWidget);
       expect(find.byType(MoonLogo), findsOneWidget);
       expect(find.bySemanticsLabel(appName), findsOneWidget);
-      expect(find.text(tr('Your Journey, In Every Phase.')), findsOneWidget);
-      expect(find.byIcon(LucideIcons.sparkles), findsOneWidget);
+      expect(find.text(tr(tagline)), findsOneWidget);
       expect(find.byType(Image), findsWidgets);
       expect(finished, isTrue);
     });
@@ -626,6 +646,7 @@ void main() {
           MediaQuery(
             data: MediaQueryData(size: size, disableAnimations: true),
             child: MaterialApp(
+              theme: buildTheme(Brightness.light),
               home: SplashPage(
                 key: ValueKey(size),
                 onFinish: () => finished = true,
@@ -635,7 +656,7 @@ void main() {
         );
         await tester.pump();
         expect(find.bySemanticsLabel(appName), findsOneWidget);
-        expect(find.text(tr('Your Journey, In Every Phase.')), findsOneWidget);
+        expect(find.text(tr(tagline)), findsOneWidget);
         expect(finished, isTrue);
       }
     });
@@ -670,11 +691,11 @@ void main() {
       expect(find.byType(AboutLuneraSheet), findsOneWidget);
       expect(find.text(tr('About {0}', [appName])), findsOneWidget);
       expect(find.bySemanticsLabel(appName), findsOneWidget);
-      expect(find.text(tr('Brand Lore & Philosophy')), findsOneWidget);
-      expect(find.text(tr('The Moon Phase Rhythms')), findsOneWidget);
-      expect(find.text(tr('The Celestial Sanctuary')), findsOneWidget);
-      expect(find.text(tr('The Guiding Star')), findsOneWidget);
-      expect(find.text(tr('The Eternal Dusk Canvas')), findsOneWidget);
+      expect(find.text(tr('Brand Philosophy')), findsOneWidget);
+      expect(find.text(tr('Natural Body Rhythms')), findsOneWidget);
+      expect(find.text(tr('Private Calm Space')), findsOneWidget);
+      expect(find.text(tr('Clear Clinical Guidance')), findsOneWidget);
+      expect(find.text(tr('Obsidian Smoked Glass')), findsOneWidget);
       expect(find.text(tr('Core Principles')), findsOneWidget);
       expect(find.text(tr('Medical Disclaimer')), findsOneWidget);
       expect(find.text(tr('Version Changelog')), findsOneWidget);
@@ -1168,15 +1189,16 @@ void main() {
       expect(find.text(tr('No history entries yet')), findsOneWidget);
     });
 
-    testWidgets('UserAvatar renders CircleAvatar with celestial frame overlay',
+    testWidgets('UserAvatar renders CircleAvatar with Gentle Living ring frame',
         (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
             userProvider.overrideWith((ref) => Stream.value(null)),
           ],
-          child: const MaterialApp(
-            home: Scaffold(
+          child: MaterialApp(
+            theme: buildTheme(Brightness.light),
+            home: const Scaffold(
               body: UserAvatar(size: 80),
             ),
           ),
@@ -1185,7 +1207,7 @@ void main() {
 
       expect(find.byType(UserAvatar), findsOneWidget);
       expect(find.byType(CircleAvatar), findsOneWidget);
-      expect(find.byType(Image), findsOneWidget);
+      expect(find.byType(Container), findsWidgets);
     });
 
     testWidgets(
@@ -1576,6 +1598,141 @@ void main() {
       }
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+    });
+
+    testWidgets(
+        'Obsidian Dark primitives support smoked glass cards, CalmReveal, tactile press, and reduced-motion compliance',
+        (tester) async {
+      var cardTapped = false;
+      var heroTapped = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          builder: appBackdrop,
+          home: Builder(
+            builder: (context) {
+              expect(context.lunera.isDark, isTrue);
+              expect(context.lunera.background, const Color(0xFF141223));
+              expect(context.lunera.surface, const Color(0xFF1B182E));
+              return Scaffold(
+                appBar:
+                    glassAppBar(context, title: const Text('Obsidian Header')),
+                body: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    const CalmReveal(
+                      delayMs: 40,
+                      child: AppCard(solid: true, child: Text('Solid Form Card')),
+                    ),
+                    AppCard(
+                      highlight: true,
+                      onTap: () => cardTapped = true,
+                      child: const Text('Interactive Glass Card'),
+                    ),
+                    GlassHeroCard(
+                      onTap: () => heroTapped = true,
+                      child: const Text('Hero Glass Spotlight'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.byType(TactilePressSurface), findsNWidgets(2));
+      expect(find.text('Obsidian Header'), findsOneWidget);
+      expect(find.text('Solid Form Card'), findsOneWidget);
+      expect(C.isDark, isTrue);
+
+      await tester.tap(find.text('Interactive Glass Card'));
+      await tester.pumpAndSettle();
+      expect(cardTapped, isTrue);
+
+      await tester.tap(find.text('Hero Glass Spotlight'));
+      await tester.pumpAndSettle();
+      expect(heroTapped, isTrue);
+
+      // Reduced-motion mode bypasses AnimatedScale inside TactilePressSurface
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Scaffold(
+              body: CalmReveal(
+                child: AppCard(
+                  onTap: () {},
+                  child: const Text('Reduced Motion Card'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(AnimatedScale), findsNothing);
+      expect(find.text('Reduced Motion Card'), findsOneWidget);
+    });
+
+    testWidgets(
+        'TherapySheet guides 2-step input with Combination in Step 1 and collapsible More options in Step 2',
+        (tester) async {
+      L10n.notifier.value = 'en';
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: buildTheme(Brightness.dark),
+            home: const Scaffold(
+              body: SingleChildScrollView(
+                padding: EdgeInsets.all(16),
+                child: TherapySheet(supplies: <Supply>[]),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(tr('1. Medication & dose')), findsOneWidget);
+      expect(find.text(tr('2. Schedule')), findsOneWidget);
+      expect(find.text(tr('Combination medication')), findsOneWidget);
+      expect(find.text(tr('Continue to schedule')), findsOneWidget);
+
+      // Missing dose blocks advancing via Continue to schedule
+      await tester.ensureVisible(find.text(tr('Continue to schedule')));
+      await tester.tap(find.text(tr('Continue to schedule')));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('Enter a dose.')), findsOneWidget);
+      expect(find.text(tr('Continue to schedule')), findsOneWidget);
+
+      // Enter dose and continue to Step 2
+      final doseField = find.widgetWithText(TextField, tr('Dose'));
+      await tester.ensureVisible(doseField);
+      await tester.enterText(doseField, '4');
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text(tr('Continue to schedule')));
+      await tester.tap(find.text(tr('Continue to schedule')));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(tr('Schedule repeat')), findsOneWidget);
+      expect(find.text(tr('More options')), findsOneWidget);
+      expect(find.text(tr('Count from last dose')), findsNothing);
+
+      // Expand More options to reveal rolling schedule & start date
+      await tester.ensureVisible(find.text(tr('More options')));
+      await tester.tap(find.text(tr('More options')));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('Count from last dose')), findsOneWidget);
+      expect(find.text(tr('Save therapy')), findsOneWidget);
     });
   });
 }

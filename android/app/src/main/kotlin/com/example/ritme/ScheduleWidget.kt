@@ -33,9 +33,9 @@ class ScheduleWidget : HomeWidgetProvider() {
                 v.setTextViewText(rows[i][2], widgetData.getString("sch_${i}_sub", "") ?: "")
                 v.setTextViewText(rows[i][3], whenText(atMs, lang))
                 if (isOverdue(atMs)) {
-                    v.setTextColor(rows[i][3], android.graphics.Color.parseColor("#F09ABF"))
+                    v.setTextColor(rows[i][3], context.getColor(R.color.widget_accent_rose))
                 } else {
-                    v.setTextColor(rows[i][3], android.graphics.Color.parseColor("#ECE8FF"))
+                    v.setTextColor(rows[i][3], context.getColor(R.color.widget_text_primary))
                 }
                 shown++
             }

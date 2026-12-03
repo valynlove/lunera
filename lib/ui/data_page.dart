@@ -150,16 +150,16 @@ class _DataPageState extends ConsumerState<DataPage> {
                       ),
                     ),
                   ] else if (syncState.status == SyncStatus.queuedOffline) ...[
-                    const Icon(LucideIcons.cloudOff, size: 15, color: C.amber),
+                    Icon(LucideIcons.cloudOff, size: 15, color: C.amber),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         tr('Queued offline ({0} pending)', [syncState.pendingCount]),
-                        style: const TextStyle(fontSize: 12, color: C.amber, fontWeight: FontWeight.w600),
+                        style: TextStyle(fontSize: 12, color: C.amber, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ] else if (syncState.status == SyncStatus.error) ...[
-                    const Icon(LucideIcons.circleAlert, size: 15, color: Pastel.rose),
+                    Icon(LucideIcons.circleAlert, size: 15, color: Pastel.rose),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -168,7 +168,7 @@ class _DataPageState extends ConsumerState<DataPage> {
                             : tr('Sync failed'),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: Pastel.rose, fontWeight: FontWeight.w600),
+                        style: TextStyle(fontSize: 12, color: Pastel.rose, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ] else if (syncState.status == SyncStatus.synced && syncState.lastSynced != null) ...[

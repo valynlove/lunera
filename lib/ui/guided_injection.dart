@@ -148,9 +148,20 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
 
     return Container(
       decoration: BoxDecoration(
-        color: bg,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: dark
+              ? [
+                  C.deepCard.withValues(alpha: 0.95),
+                  C.midnight.withValues(alpha: 0.98),
+                ]
+              : [bg, bg],
+        ),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        border: dark ? Border.all(color: Colors.white.withValues(alpha: 0.12)) : null,
+        border: dark
+            ? Border.all(color: C.lavender.withValues(alpha: 0.26), width: 1.1)
+            : null,
       ),
       child: SafeArea(
         top: false,
@@ -328,7 +339,7 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
                   ],
                 ),
               ),
-              child: const Center(
+              child: Center(
                 child: CompanionAvatar(
                   mood: CompanionMood.calm,
                   size: 102,
@@ -409,7 +420,7 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
                 ? Icon(LucideIcons.circleCheckBig, color: C.lagoon, size: 52)
                 : Text(
                     '$_secondsLeft',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 38,
                       fontWeight: FontWeight.w800,
                       color: C.amber,
@@ -482,7 +493,7 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
             children: [
               Row(
                 children: [
-                  const Icon(LucideIcons.lightbulb, color: C.amber, size: 22),
+                  Icon(LucideIcons.lightbulb, color: C.amber, size: 22),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -523,7 +534,7 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
             shape: BoxShape.circle,
             color: C.peony.withValues(alpha: 0.16),
           ),
-          child: const Center(
+          child: Center(
             child: CompanionAvatar(
               mood: CompanionMood.happy,
               size: 98,

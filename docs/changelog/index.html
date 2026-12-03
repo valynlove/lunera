@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Changelog - Lunera | Complete Version History</title>
+  <meta name="description" content="Complete release history of Lunera from v1.0.0 to v3.0.0. Search versions, filter by era or change type, and explore every release including the Obsidian Studio redesign.">
+  <meta name="theme-color" content="#100E1B">
+  <meta name="color-scheme" content="dark">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Lunera Changelog - Complete Version History">
+  <meta property="og:description" content="Browse every Lunera release from v1.0.0 to v3.0.0 with instant search, era filters, and bilingual English and Indonesian notes.">
+  <meta property="og:image" content="../images/logo.png">
+
+  <link rel="icon" type="image/png" href="../images/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="changelog.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skipLink">Skip to main content</a>
+
+  <!-- Deep Twilight Ambient Backdrop with Refracting Light Beams -->
+  <div class="obsidian-bg" aria-hidden="true">
+    <div class="bg-beam bg-beam-1"></div>
+    <div class="bg-beam bg-beam-2"></div>
+    <div class="bg-beam bg-beam-3"></div>
+  </div>
+  <div class="cl-scroll-progress" id="cl-scroll-progress" aria-hidden="true"></div>
+
+  <!-- Site Header -->
+  <header class="site-header" id="site-header">
+    <div class="nav-wrap">
+      <div class="brand-cluster">
+        <a class="logo" href="../" data-home-link aria-label="Lunera home">
+          <img src="../images/lunera_mark.png" alt="" class="logo-mark-img" width="26" height="26">
+          <img src="../images/lunera_wordmark.png" alt="Lunera" class="logo-wordmark-img" width="92" height="24">
+        </a>
+        <a class="app-version-tag" href="#top" id="cl-header-ver" aria-current="page">v3.0.0</a>
+      </div>
+      <nav aria-label="Changelog Navigation">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="../" data-home-link><span data-i18n="navBackHome">Home</span></a></li>
+          <li><a class="nav-link on" href="#top" aria-current="page"><span data-i18n="navChangelog">Changelog</span></a></li>
+          <li><a class="nav-link" href="#milestones"><span data-i18n="navMilestones">Milestones</span></a></li>
+          <li><a class="nav-link" href="#timeline"><span data-i18n="navTimeline">All releases</span></a></li>
+        </ul>
+      </nav>
+      <div class="nav-actions">
+        <div class="lang-toggle" role="group" aria-label="Language switcher">
+          <button class="lang-btn active" type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button class="lang-btn" type="button" data-lang="id" aria-pressed="false">ID</button>
+        </div>
+
+        <a class="btn btn-primary btn-header-cta" href="https://github.com/valynlove/lunera/releases/latest/download/Lunera.apk">
+          <svg class="btn-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span data-i18n="downloadApkShort">Download APK</span>
+        </a>
+
+        <button class="mobile-menu-toggle" id="mobile-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">
+          <span data-i18n="navMenuLabel">Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="wrap cl-wrap">
+    <!-- Hero -->
+    <section class="cl-hero" id="top">
+      <a class="cl-back-pill" href="../" data-home-link>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"/>
+          <polyline points="12 19 5 12 12 5"/>
+        </svg>
+        <span data-i18n="backToLanding">Back to landing page</span>
+      </a>
+
+      <div class="hero-meta">
+        <span class="meta-dot" aria-hidden="true"></span>
+        <span class="meta-text" data-i18n="heroKicker">Complete release archive · v1.0.0 to v3.0.0</span>
+      </div>
+
+      <h1 class="cl-hero-title" data-i18n-html="heroTitle">Every update,<br><span class="hero-title-accent">clearly documented</span></h1>
+      <p class="cl-hero-lead" data-i18n="heroLead">
+        Follow the evolution of Lunera from its first offline release to the v3.0.0 Obsidian Smoked Glass redesign. Search any version, filter by era or category, or jump directly to major milestones.
+      </p>
+
+      <div class="cl-stats-grid" aria-label="Release archive summary">
+        <div class="cl-stat-card">
+          <span class="cl-stat-label" data-i18n="statTotalLabel">Total releases</span>
+          <strong class="cl-stat-val" id="stat-total">136</strong>
+        </div>
+        <div class="cl-stat-card">
+          <span class="cl-stat-label" data-i18n="statLatestLabel">Latest build</span>
+          <strong class="cl-stat-val cl-stat-accent" id="stat-latest">v3.0.0</strong>
+        </div>
+        <div class="cl-stat-card">
+          <span class="cl-stat-label" data-i18n="statFirstLabel">First release</span>
+          <strong class="cl-stat-val" id="stat-first">v1.0.0</strong>
+        </div>
+        <div class="cl-stat-card">
+          <span class="cl-stat-label" data-i18n="statRangeLabel">Timeline</span>
+          <strong class="cl-stat-val" id="stat-range">Oct 2026 - Dec 2026</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Milestones Strip -->
+    <section class="cl-milestones" id="milestones" aria-label="Version milestones">
+      <div class="cl-milestones-head">
+        <span class="eyebrow-tag" data-i18n="milestonesEyebrow">Jump to milestone</span>
+        <span class="cl-milestones-hint" data-i18n="milestonesHint">Select a major turning point to jump directly to its release notes</span>
+      </div>
+      <div class="cl-milestone-row">
+        <button type="button" class="cl-milestone-pill" data-jump="3.0.0">
+          <span class="cl-ms-ver">v3.0.0</span>
+          <span class="cl-ms-name" data-i18n="ms30">Obsidian Studio</span>
+        </button>
+        <button type="button" class="cl-milestone-pill" data-jump="2.3.0">
+          <span class="cl-ms-ver">v2.3.0</span>
+          <span class="cl-ms-name" data-i18n="ms23">Cycle Insights</span>
+        </button>
+        <button type="button" class="cl-milestone-pill" data-jump="2.2.0">
+          <span class="cl-ms-ver">v2.2.0</span>
+          <span class="cl-ms-name" data-i18n="ms22">Eternal Dusk</span>
+        </button>
+        <button type="button" class="cl-milestone-pill" data-jump="2.1.0">
+          <span class="cl-ms-ver">v2.1.0</span>
+          <span class="cl-ms-name" data-i18n="ms21">Arcane Astral</span>
+        </button>
+        <button type="button" class="cl-milestone-pill" data-jump="1.10.0">
+          <span class="cl-ms-ver">v1.10.0</span>
+          <span class="cl-ms-name" data-i18n="ms110">Body &amp; Sizing</span>
+        </button>
+        <button type="button" class="cl-milestone-pill" data-jump="1.0.0">
+          <span class="cl-ms-ver">v1.0.0</span>
+          <span class="cl-ms-name" data-i18n="ms10">Initial Launch</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Sticky Filter Toolbar -->
+    <section class="cl-toolbar" aria-label="Filter releases">
+      <div class="cl-toolbar-top">
+        <div class="cl-search-wrap">
+          <svg class="cl-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="search" id="cl-search" class="cl-search-input" placeholder="Search version or feature (e.g. 3.0, biometric, widget, estradiol)..." autocomplete="off">
+          <button type="button" id="cl-search-clear" class="cl-search-clear" aria-label="Clear search" hidden>&times;</button>
+        </div>
+
+        <button type="button" id="cl-highlights-btn" class="cl-toggle-pill" aria-pressed="false">
+          <span class="cl-toggle-dot" aria-hidden="true"></span>
+          <span data-i18n="highlightsOnly">Major &amp; Minor only</span>
+        </button>
+      </div>
+
+      <div class="cl-toolbar-filters">
+        <div class="cl-filter-group" role="group" aria-label="Filter by era">
+          <span class="cl-filter-label" data-i18n="filterEraLabel">Era</span>
+          <div class="cl-lens-track" data-lens-group="era">
+            <span class="cl-v5-lens" aria-hidden="true"></span>
+            <button type="button" class="cl-chip active" data-era="all" aria-pressed="true" data-i18n="eraAll">All eras</button>
+            <button type="button" class="cl-chip" data-era="v3.x" aria-pressed="false">v3.x <span class="cl-chip-count" id="count-v3"></span></button>
+            <button type="button" class="cl-chip" data-era="v2.x" aria-pressed="false">v2.x <span class="cl-chip-count" id="count-v2"></span></button>
+            <button type="button" class="cl-chip" data-era="v1.x" aria-pressed="false">v1.x <span class="cl-chip-count" id="count-v1"></span></button>
+          </div>
+        </div>
+
+        <div class="cl-filter-group" role="group" aria-label="Filter by change type">
+          <span class="cl-filter-label" data-i18n="filterTypeLabel">Type</span>
+          <div class="cl-lens-track" data-lens-group="type">
+            <span class="cl-v5-lens" aria-hidden="true"></span>
+            <button type="button" class="cl-chip active" data-type="all" aria-pressed="true" data-i18n="typeAll">All</button>
+            <button type="button" class="cl-chip" data-type="added" aria-pressed="false" data-i18n="typeAdded">Added</button>
+            <button type="button" class="cl-chip" data-type="changed" aria-pressed="false" data-i18n="typeChanged">Changed</button>
+            <button type="button" class="cl-chip" data-type="fixed" aria-pressed="false" data-i18n="typeFixed">Fixed</button>
+            <button type="button" class="cl-chip" data-type="removed" aria-pressed="false" data-i18n="typeRemoved">Removed</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cl-toolbar-meta">
+        <p class="cl-result-status" id="cl-result-status" role="status" aria-live="polite"></p>
+        <button type="button" id="cl-reset-btn" class="cl-reset-btn" hidden data-i18n="resetFilters">Reset filters</button>
+      </div>
+    </section>
+
+    <!-- Timeline Container -->
+    <section id="timeline" aria-label="Release timeline">
+      <div class="cl-timeline" id="cl-timeline"></div>
+
+      <div class="cl-empty-state" id="cl-empty-state" hidden>
+        <p class="cl-empty-title" data-i18n="emptyTitle">No matching releases found</p>
+        <p class="cl-empty-desc" data-i18n="emptyDesc">Try another keyword, clear a category filter, or switch back to all eras.</p>
+        <button type="button" class="btn btn-secondary" id="cl-empty-reset" data-i18n="resetFilters">Reset filters</button>
+      </div>
+
+      <div class="cl-pagination" id="cl-pagination" hidden>
+        <button type="button" class="btn btn-secondary" id="cl-load-more"></button>
+        <button type="button" class="btn btn-secondary" id="cl-load-all"></button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Back to top button -->
+  <button type="button" id="cl-back-top" class="cl-back-top" aria-label="Back to top" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="18 15 12 9 6 15"/>
+    </svg>
+    <span data-i18n="backToTop">Top</span>
+  </button>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="footer-lockup">
+          <img src="../images/lunera_mark.png" alt="" class="footer-mark-img" width="26" height="26" loading="lazy">
+          <img src="../images/lunera_wordmark.png" alt="Lunera" class="footer-wordmark-img" width="96" height="25" loading="lazy">
+        </div>
+        <p class="footer-tagline" data-i18n="footerTagline">
+          A softer way to grow. Offline-first hormone therapy and wellness tracking with clear pharmacokinetics and biometric privacy.
+        </p>
+      </div>
+      <div class="footer-col">
+        <h4 data-i18n="footerNavTitle">Navigation</h4>
+        <ul>
+          <li><a href="../" data-home-link data-i18n="navBackHome">Home</a></li>
+          <li><a href="#top" data-i18n="navChangelog">Changelog</a></li>
+          <li><a href="#milestones" data-i18n="navMilestones">Milestones</a></li>
+          <li><a href="#timeline" data-i18n="navTimeline">All releases</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4 data-i18n="footerCommunityTitle">Open source &amp; community</h4>
+        <ul>
+          <li><a href="https://github.com/valynlove/lunera" target="_blank" rel="noopener" data-i18n="footerGithub">GitHub repository</a></li>
+          <li><a href="https://github.com/valynlove/lunera/releases" target="_blank" rel="noopener" data-i18n="footerReleases">GitHub Releases</a></li>
+          <li><a href="https://github.com/valynlove/lunera/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-i18n="footerRawMd">Raw CHANGELOG.md</a></li>
+          <li><a href="https://github.com/valynlove/lunera/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="footerLicense">License</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span class="footer-copy">&copy; 2026 Lunera &middot; Obsidian Studio v3.0.0</span>
+      <span class="footer-copy" data-i18n="footerDisclaimer">Informational wellness tool, not medical advice.</span>
+    </div>
+  </footer>
+
+  <script src="changelog-data.js" defer></script>
+  <script src="changelog.js" defer></script>
+</body>
+</html>

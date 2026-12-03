@@ -54,16 +54,13 @@ class SlotTile extends ConsumerWidget {
       }
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: cardBox(context, radius: 22).copyWith(
-        border: late && s.pending
-            ? Border.all(color: C.peony.withValues(alpha: .5), width: 1.5)
-            : null,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(22),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        radius: 22,
+        highlight: late && s.pending,
+        accentColor: late && s.pending ? C.peony : null,
         child: ListTile(
           onTap: s.skipped ? undoSkip : open,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -76,7 +73,7 @@ class SlotTile extends ConsumerWidget {
           title: Text(t.name,
               style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: s.skipped ? fg.withValues(alpha: .7) : Colors.white)),
+                  color: s.skipped ? fg.withValues(alpha: .7) : C.mist)),
           subtitle: Text(
             s.skipped
                 ? tr('Skipped, scheduled {0}', [label])

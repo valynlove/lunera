@@ -6,68 +6,268 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'l10n.dart';
 
 const appName = 'Lunera';
-const tagline = 'Every Phase, Your Own.';
+const tagline = 'A softer way to grow.';
 
-/// Celestial Reverie color tokens pairing Midnight Purple & Royal Violet with Lavender, Celestial Pink, and Starlight Cream.
+/// Typed Lunera Obsidian Smoked Glass design tokens exposed via [ThemeExtension].
+@immutable
+class LuneraColors extends ThemeExtension<LuneraColors> {
+  const LuneraColors({
+    required this.brightness,
+    required this.background,
+    required this.sectionBackground,
+    required this.surface,
+    required this.elevatedSurface,
+    required this.primary,
+    required this.brandLavender,
+    required this.secondary,
+    required this.powderBlue,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.border,
+    required this.glassTop,
+    required this.glassBottom,
+    required this.glassFeaturedTop,
+    required this.glassFeaturedBottom,
+    required this.glassHighlight,
+    required this.glassChrome,
+    required this.success,
+    required this.warning,
+    required this.error,
+    required this.info,
+  });
+
+  final Brightness brightness;
+  final Color background;
+  final Color sectionBackground;
+  final Color surface;
+  final Color elevatedSurface;
+  final Color primary;
+  final Color brandLavender;
+  final Color secondary;
+  final Color powderBlue;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color border;
+  final Color glassTop;
+  final Color glassBottom;
+  final Color glassFeaturedTop;
+  final Color glassFeaturedBottom;
+  final Color glassHighlight;
+  final Color glassChrome;
+  final Color success;
+  final Color warning;
+  final Color error;
+  final Color info;
+
+  bool get isDark => true;
+
+  /// Unified Deep Twilight Lavender smoked-glass dark tokens (WCAG AA verified).
+  static const dark = LuneraColors(
+    brightness: Brightness.dark,
+    background: Color(0xFF141223), // Deep twilight canvas
+    sectionBackground: Color(0xFF100E1B), // Midnight violet void
+    surface: Color(0xFF1B182E), // Soft twilight surface
+    elevatedSurface: Color(0xFF24203B), // Raised twilight card surface
+    primary: Color(0xFF7A5CE0), // Logo lavender-violet fill (4.74:1 with white)
+    brandLavender: Color(0xFFBEA5FA), // Signature luminous lavender (8.18:1)
+    secondary: Color(0xFF85C5FA), // Logo sky-ice blue accent (9.34:1)
+    powderBlue: Color(0xFF85C5FA),
+    textPrimary: Color(0xFFF4F2FC), // Soft lavender-white ink (15.58:1)
+    textSecondary: Color(0xFFA7A1C2), // Muted twilight lilac-slate (7.00:1)
+    border: Color(0xFF312B50), // Quiet twilight violet hairline border
+    glassTop: Color(0xD6262140),
+    glassBottom: Color(0xE8171429),
+    glassFeaturedTop: Color(0xE0312859),
+    glassFeaturedBottom: Color(0xF019152E),
+    glassHighlight: Color(0x45D0BEFF),
+    glassChrome: Color(0xEB151226),
+    success: Color(0xFF7AC9A6),
+    warning: Color(0xFFE6B87A),
+    error: Color(0xFFE88B8B),
+    info: Color(0xFF85C5FA),
+  );
+
+  /// Retained alias pointing to unified dark palette so no caller breaks.
+  static const light = dark;
+
+  @override
+  LuneraColors copyWith({
+    Brightness? brightness,
+    Color? background,
+    Color? sectionBackground,
+    Color? surface,
+    Color? elevatedSurface,
+    Color? primary,
+    Color? brandLavender,
+    Color? secondary,
+    Color? powderBlue,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? border,
+    Color? glassTop,
+    Color? glassBottom,
+    Color? glassFeaturedTop,
+    Color? glassFeaturedBottom,
+    Color? glassHighlight,
+    Color? glassChrome,
+    Color? success,
+    Color? warning,
+    Color? error,
+    Color? info,
+  }) =>
+      LuneraColors(
+        brightness: brightness ?? this.brightness,
+        background: background ?? this.background,
+        sectionBackground: sectionBackground ?? this.sectionBackground,
+        surface: surface ?? this.surface,
+        elevatedSurface: elevatedSurface ?? this.elevatedSurface,
+        primary: primary ?? this.primary,
+        brandLavender: brandLavender ?? this.brandLavender,
+        secondary: secondary ?? this.secondary,
+        powderBlue: powderBlue ?? this.powderBlue,
+        textPrimary: textPrimary ?? this.textPrimary,
+        textSecondary: textSecondary ?? this.textSecondary,
+        border: border ?? this.border,
+        glassTop: glassTop ?? this.glassTop,
+        glassBottom: glassBottom ?? this.glassBottom,
+        glassFeaturedTop: glassFeaturedTop ?? this.glassFeaturedTop,
+        glassFeaturedBottom: glassFeaturedBottom ?? this.glassFeaturedBottom,
+        glassHighlight: glassHighlight ?? this.glassHighlight,
+        glassChrome: glassChrome ?? this.glassChrome,
+        success: success ?? this.success,
+        warning: warning ?? this.warning,
+        error: error ?? this.error,
+        info: info ?? this.info,
+      );
+
+  @override
+  LuneraColors lerp(ThemeExtension<LuneraColors>? other, double t) {
+    if (other is! LuneraColors) return this;
+    return LuneraColors(
+      brightness: t < 0.5 ? brightness : other.brightness,
+      background: Color.lerp(background, other.background, t)!,
+      sectionBackground:
+          Color.lerp(sectionBackground, other.sectionBackground, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
+      elevatedSurface: Color.lerp(elevatedSurface, other.elevatedSurface, t)!,
+      primary: Color.lerp(primary, other.primary, t)!,
+      brandLavender: Color.lerp(brandLavender, other.brandLavender, t)!,
+      secondary: Color.lerp(secondary, other.secondary, t)!,
+      powderBlue: Color.lerp(powderBlue, other.powderBlue, t)!,
+      textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
+      textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
+      border: Color.lerp(border, other.border, t)!,
+      glassTop: Color.lerp(glassTop, other.glassTop, t)!,
+      glassBottom: Color.lerp(glassBottom, other.glassBottom, t)!,
+      glassFeaturedTop:
+          Color.lerp(glassFeaturedTop, other.glassFeaturedTop, t)!,
+      glassFeaturedBottom:
+          Color.lerp(glassFeaturedBottom, other.glassFeaturedBottom, t)!,
+      glassHighlight: Color.lerp(glassHighlight, other.glassHighlight, t)!,
+      glassChrome: Color.lerp(glassChrome, other.glassChrome, t)!,
+      success: Color.lerp(success, other.success, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
+      error: Color.lerp(error, other.error, t)!,
+      info: Color.lerp(info, other.info, t)!,
+    );
+  }
+}
+
+extension LuneraThemeX on BuildContext {
+  LuneraColors get lunera =>
+      Theme.of(this).extension<LuneraColors>() ?? LuneraColors.dark;
+}
+
+/// Unified Obsidian Graphite Smoked Glass color tokens.
 class C {
-  static const voidBg = Color(0xFF0D0624); // Deepest cosmic indigo-void
-  static const midnight =
-      Color(0xFF170B3D); // Midnight Purple — primary nocturnal canvas
-  static const nebula = Color(0xFF351078); // Royal Violet — elevated cosmic surface
-  static const aurora = Color(0xFF7737D9); // Cosmic Purple — primary brand action
-  static const violet = Color(0xFFC16AFF); // Lavender — luminous highlight
-  static const lavender = Color(0xFFE2B8FF); // Soft lavender rim & active icon
-  static const magenta = Color(0xFFD966E8); // Celestial orchid secondary accent
-  static const rose = Color(0xFFF3A8F4); // Celestial Pink — warm twilight rose
-  static const coral = Color(0xFFFFE2C8); // Starlight Cream — horizon warmth
+  static bool get isDark => true;
 
-  // Semantic & legacy design token aliases mapped cleanly to Celestial Reverie
-  static const deepCard = Color(0xFF1F104F); // Layered dark card surface
-  static const surface = deepCard;
-  static const ink = voidBg;
-  static const deep = midnight;
-  static const indigo = nebula;
-  static const mist = Color(0xFFFAF4FF); // Starlight-tinted white
-  static const amber = coral;
-  static const gold = coral;
-  static const moonlight = lavender;
+  static void syncBrightness(Brightness brightness) {
+    // Unified single dark theme; kept as no-op for compatibility.
+  }
 
-  // Functional UI icon tokens (Lucide outline system)
-  static const iconDefault = Color(0xFFB8A4D6);
-  static const iconActive = lavender; // #E2B8FF
-  static const iconHighlight = aurora; // #7737D9
+  // Named Deep Twilight Lavender Smoked Glass palette tokens
+  static const brandLavender = Color(0xFFBEA5FA);
+  static const softPeriwinkle = Color(0xFFA58FF2);
+  static const powderBlue = Color(0xFF85C5FA);
+  static const cloudWhite = Color(0xFFF4F2FC);
+  static const obsidianInk = Color(0xFF100E1B);
+  static const lavenderMist = Color(0xFF201C36);
+  static const coolGray = Color(0xFF312B50);
+  static const softSlate = Color(0xFFA7A1C2);
+  static const midnightInk = Color(0xFF100E1B);
 
-  static Color lagoon = magenta; // Secondary dusk accent
-  static Color peony = aurora; // Primary aurora accent
+  // Canvas & surface steps
+  static Color get voidBg => const Color(0xFF100E1B);
+  static Color get midnight => const Color(0xFF141223);
+  static Color get deepCard => const Color(0xFF1B182E);
+  static Color get surface => deepCard;
+  static Color get nebula => const Color(0xFF24203B);
+  static Color get ink => voidBg;
+  static Color get deep => midnight;
+  static Color get indigo => nebula;
+
+  // Typography & icons
+  static Color get mist => cloudWhite;
+  static Color get iconDefault => softSlate;
+  static Color get iconActive => brandLavender;
+  static Color get iconHighlight => cloudWhite;
+
+  // Brand & semantic accents (WCAG AA verified on twilight surfaces)
+  static Color get aurora => const Color(0xFF7A5CE0);
+  static Color get lavender => brandLavender;
+  static Color get violet => const Color(0xFFD0BEFF);
+  static Color get magenta => powderBlue;
+  static Color get rose => const Color(0xFFE594B8);
+  static Color get coral => const Color(0xFFE6B87A);
+  static Color get amber => coral;
+  static Color get gold => coral;
+  static Color get moonlight => brandLavender;
+
+  // Semantic status colors
+  static Color get success => const Color(0xFF7AC9A6);
+  static Color get warning => coral;
+  static Color get error => const Color(0xFFE88B8B);
+  static Color get info => powderBlue;
+
+  // Selective Smoked Glass tokens
+  static Color get glassTop => LuneraColors.dark.glassTop;
+  static Color get glassBottom => LuneraColors.dark.glassBottom;
+  static Color get glassFeaturedTop => LuneraColors.dark.glassFeaturedTop;
+  static Color get glassFeaturedBottom => LuneraColors.dark.glassFeaturedBottom;
+  static Color get glassHighlight => LuneraColors.dark.glassHighlight;
+  static Color get glassChrome => LuneraColors.dark.glassChrome;
+  static Color get border => LuneraColors.dark.border;
+
+  static Color get lagoon => powderBlue;
+  static Color get peony => error;
 }
 
-/// Supporting tonal palette for clinical states, badges, and readable dark UI text.
+/// Supporting tonal palette for clinical states, badges, and readable text.
 class Pastel {
-  static const lilac = C.lavender; // Highlights, active labels, countdowns
-  static const rose = C.rose; // Estradiol & warm mood accents
-  static const mint = Color(0xFF7DE2C7); // Completed doses, adherence, in-range
-  static const sky = C.violet; // Testosterone, telemetry, secondary highlights
-  static const butter = C.coral; // Alerts, stock reminders, progesterone
-  static const cream = C.lavender; // Subtle editorial trim & luminous captions
-  static const mist = C.mist; // High-contrast foreground text
-  static const glow = Color(0x337737D9); // Soft cosmic purple ambient glow
+  static Color get lilac => C.lavender;
+  static Color get rose => C.rose;
+  static Color get mint => C.success;
+  static Color get sky => C.magenta;
+  static Color get butter => C.coral;
+  static Color get cream => C.lavender;
+  static Color get mist => C.mist;
+  static Color get glow => C.aurora.withValues(alpha: 0.16);
 }
 
-/// Accent preset metadata (retained for preferences compatibility).
-const accents = <String, (String, Color, Color)>{
-  'lunera': ('Eternal Dusk (Aurora & Sunset)', C.magenta, C.aurora),
-  'rose': ('Twilight Rose & Violet', C.rose, C.aurora),
-  'lagoon': ('Violet & Lavender', C.lavender, C.violet),
-  'solstice': ('Sunset Coral & Magenta', C.coral, C.magenta),
+/// Accent preset metadata (retained for preferences backward compatibility).
+final accents = <String, (String, Color, Color)>{
+  'lunera': ('Obsidian Smoked Glass', C.brandLavender, C.powderBlue),
+  'rose': ('Soft Rose & Lavender', C.rose, C.brandLavender),
+  'lagoon': ('Powder Blue & Periwinkle', C.powderBlue, C.softPeriwinkle),
+  'solstice': ('Warm Sand & Lavender', C.coral, C.brandLavender),
 };
 
 void applyAccent([String? id]) {
-  // Locked to the unified Eternal Dusk palette.
-  C.lagoon = C.magenta;
-  C.peony = C.aurora;
+  // Unified Gentle Living / Gentle Night palette; kept as no-op for prefs compatibility.
 }
 
-/// Hormone series colors aligned with Eternal Dusk data visualization harmony.
+/// Hormone series colors calibrated for readable charts in both Light and Dark modes.
 Color hormoneColor(String hormoneId) {
   switch (hormoneId.toLowerCase()) {
     case 'progesterone':
@@ -75,7 +275,7 @@ Color hormoneColor(String hormoneId) {
       return C.coral;
     case 'testosterone':
     case 't':
-      return C.violet;
+      return C.magenta;
     case 'estradiol':
     case 'e2':
     default:
@@ -83,21 +283,23 @@ Color hormoneColor(String hormoneId) {
   }
 }
 
+/// Display heading helper using single-family Manrope SemiBold.
 TextStyle display(double size, {Color? color, FontWeight? weight}) =>
-    GoogleFonts.instrumentSerif(
+    GoogleFonts.manrope(
       fontSize: size,
-      fontWeight: weight ?? FontWeight.w400,
-      height: 1.12,
-      letterSpacing: -size * 0.01,
+      fontWeight: weight ?? FontWeight.w600,
+      height: 1.18,
+      letterSpacing: -size * 0.015,
       color: color,
     );
 
+/// Brand wordmark style in Manrope Bold.
 TextStyle wordmark(double size, {Color? color, FontWeight? weight}) =>
-    GoogleFonts.instrumentSerif(
+    GoogleFonts.manrope(
       fontSize: size,
-      fontWeight: weight ?? FontWeight.w400,
-      letterSpacing: size * 0.08,
-      height: 1.05,
+      fontWeight: weight ?? FontWeight.w700,
+      letterSpacing: size * 0.02,
+      height: 1.08,
       color: color,
     );
 
@@ -112,12 +314,12 @@ class S {
   static const double xxxl = 32;
 }
 
-/// Concentric radius scale (outer = inner + padding).
+/// Concentric radius scale (design-system.md: 10, 16, 22, 28, pill).
 class R {
   static const double chip = 10;
-  static const double inner = 12;
+  static const double inner = 16;
   static const double card = 22;
-  static const double modal = 26;
+  static const double modal = 28;
   static const double pill = 999;
 }
 
@@ -126,23 +328,33 @@ TextStyle tabular(TextStyle base) =>
     base.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
 ThemeData buildTheme([Brightness b = Brightness.dark]) {
-  const fg = C.mist;
-  final scheme =
-      ColorScheme.fromSeed(seedColor: C.aurora, brightness: Brightness.dark)
-          .copyWith(
-    primary: C.aurora,
-    secondary: C.magenta,
-    tertiary: C.coral,
-    surface: C.deepCard,
-    surfaceContainerHighest: C.nebula,
+  const tokens = LuneraColors.dark;
+  final fg = tokens.textPrimary;
+
+  final scheme = ColorScheme.fromSeed(
+    seedColor: tokens.brandLavender,
+    brightness: Brightness.dark,
+  ).copyWith(
+    primary: tokens.brandLavender,
+    onPrimary: C.obsidianInk,
+    secondary: tokens.secondary,
+    onSecondary: C.obsidianInk,
+    tertiary: tokens.warning,
+    surface: tokens.surface,
+    surfaceContainerHighest: tokens.elevatedSurface,
     onSurface: fg,
-    outlineVariant: C.lavender.withValues(alpha: 0.22),
+    onSurfaceVariant: tokens.textSecondary,
+    outline: tokens.border,
+    outlineVariant: tokens.border.withValues(alpha: 0.72),
+    error: tokens.error,
   );
+
   final base = ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: Colors.transparent,
+    extensions: const [tokens],
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
         TargetPlatform.android: PredictiveBackPageTransitionsBuilder(
@@ -162,23 +374,29 @@ ThemeData buildTheme([Brightness b = Brightness.dark]) {
       },
     ),
   );
+
   return base.copyWith(
-    hoverColor: C.lavender.withValues(alpha: 0.06),
-    focusColor: C.violet.withValues(alpha: 0.14),
-    highlightColor: C.aurora.withValues(alpha: 0.10),
-    textTheme: GoogleFonts.plusJakartaSansTextTheme(base.textTheme)
+    hoverColor: tokens.brandLavender.withValues(alpha: 0.06),
+    focusColor: tokens.brandLavender.withValues(alpha: 0.14),
+    highlightColor: tokens.brandLavender.withValues(alpha: 0.09),
+    dividerColor: tokens.border,
+    dividerTheme: DividerThemeData(
+      color: tokens.border,
+      thickness: 1,
+    ),
+    textTheme: GoogleFonts.manropeTextTheme(base.textTheme)
         .apply(bodyColor: fg, displayColor: fg),
-    iconTheme: const IconThemeData(color: C.iconDefault, size: 24),
-    primaryIconTheme: const IconThemeData(color: C.iconActive, size: 24),
+    iconTheme: IconThemeData(color: tokens.textSecondary, size: 22),
+    primaryIconTheme: IconThemeData(color: tokens.brandLavender, size: 22),
     iconButtonTheme: IconButtonThemeData(
       style: ButtonStyle(
         tapTargetSize: MaterialTapTargetSize.padded,
         overlayColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.focused)) {
-            return C.violet.withValues(alpha: 0.18);
+            return tokens.brandLavender.withValues(alpha: 0.16);
           }
           if (states.contains(WidgetState.hovered)) {
-            return C.lavender.withValues(alpha: 0.08);
+            return tokens.brandLavender.withValues(alpha: 0.07);
           }
           return null;
         }),
@@ -186,10 +404,28 @@ ThemeData buildTheme([Brightness b = Brightness.dark]) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return tokens.border;
+          }
+          return C.cloudWhite;
+        }),
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return tokens.textSecondary;
+          }
+          return C.obsidianInk;
+        }),
+        textStyle: const WidgetStatePropertyAll(
+          TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+        ),
         tapTargetSize: MaterialTapTargetSize.padded,
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.inner)),
+        ),
         side: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.focused)) {
-            return const BorderSide(color: C.lavender, width: 1.5);
+            return BorderSide(color: tokens.brandLavender, width: 1.5);
           }
           return null;
         }),
@@ -197,13 +433,18 @@ ThemeData buildTheme([Brightness b = Brightness.dark]) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
+        foregroundColor: WidgetStatePropertyAll(tokens.textPrimary),
+        side: WidgetStatePropertyAll(BorderSide(color: tokens.border)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.inner)),
+        ),
         tapTargetSize: MaterialTapTargetSize.padded,
         overlayColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.focused)) {
-            return C.violet.withValues(alpha: 0.14);
+            return tokens.brandLavender.withValues(alpha: 0.12);
           }
           if (states.contains(WidgetState.hovered)) {
-            return C.lavender.withValues(alpha: 0.06);
+            return tokens.brandLavender.withValues(alpha: 0.06);
           }
           return null;
         }),
@@ -211,13 +452,14 @@ ThemeData buildTheme([Brightness b = Brightness.dark]) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: ButtonStyle(
+        foregroundColor: WidgetStatePropertyAll(tokens.brandLavender),
         tapTargetSize: MaterialTapTargetSize.padded,
         overlayColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.focused)) {
-            return C.violet.withValues(alpha: 0.14);
+            return tokens.brandLavender.withValues(alpha: 0.12);
           }
           if (states.contains(WidgetState.hovered)) {
-            return C.lavender.withValues(alpha: 0.06);
+            return tokens.brandLavender.withValues(alpha: 0.06);
           }
           return null;
         }),
@@ -227,132 +469,403 @@ ThemeData buildTheme([Brightness b = Brightness.dark]) {
       thumbColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.hovered) ||
             states.contains(WidgetState.dragged)) {
-          return C.lavender.withValues(alpha: 0.45);
+          return tokens.brandLavender.withValues(alpha: 0.45);
         }
-        return C.lavender.withValues(alpha: 0.24);
+        return tokens.brandLavender.withValues(alpha: 0.22);
       }),
       radius: const Radius.circular(999),
       thickness: const WidgetStatePropertyAll(6),
     ),
+    appBarTheme: AppBarTheme(
+      backgroundColor: Colors.transparent,
+      foregroundColor: fg,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      iconTheme: IconThemeData(color: fg),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: C.midnight.withValues(alpha: 0.78),
+      fillColor: tokens.surface,
+      labelStyle: TextStyle(color: tokens.textSecondary),
+      hintStyle: TextStyle(color: tokens.textSecondary.withValues(alpha: 0.80)),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: C.lavender.withValues(alpha: 0.16)),
+        borderRadius: BorderRadius.circular(R.inner),
+        borderSide: BorderSide(color: tokens.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: C.lavender.withValues(alpha: 0.16)),
+        borderRadius: BorderRadius.circular(R.inner),
+        borderSide: BorderSide(color: tokens.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: C.violet, width: 1.3),
+        borderRadius: BorderRadius.circular(R.inner),
+        borderSide: BorderSide(color: tokens.brandLavender, width: 1.5),
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: C.deepCard,
+      backgroundColor: tokens.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 12,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
-        side: BorderSide(color: C.lavender.withValues(alpha: 0.22)),
+        borderRadius: BorderRadius.circular(R.modal),
+        side: BorderSide(color: tokens.border, width: 1.0),
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: scheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      backgroundColor: tokens.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(R.modal)),
+        side: BorderSide(color: tokens.border),
       ),
     ),
-    snackBarTheme: const SnackBarThemeData(
-      backgroundColor: C.nebula,
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: tokens.elevatedSurface,
       contentTextStyle: TextStyle(
-        color: fg,
+        color: tokens.textPrimary,
         fontWeight: FontWeight.w500,
       ),
     ),
   );
 }
 
-/// Global Eternal Dusk atmospheric wallpaper, scrim, and subtle overlay.
+/// Global Obsidian Graphite canvas frozen inside a single static
+/// [RepaintBoundary] for smooth 60/120fps scrolling with zero per-frame
+/// [BackdropFilter] passes.
 Widget appBackdrop(BuildContext context, Widget? child) {
-  return Stack(
-    fit: StackFit.expand,
-    children: [
-      Image.asset(
-        'assets/images/eternal_dusk_bg.jpg',
-        fit: BoxFit.cover,
-        alignment: Alignment.center,
-        errorBuilder: (_, __, ___) => const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [C.voidBg, C.midnight, C.nebula],
+  return DecoratedBox(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF100E1B), Color(0xFF141223), Color(0xFF171429)],
+      ),
+    ),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        const Positioned.fill(
+          child: ExcludeSemantics(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: _ObsidianBackdropCanvas(),
+              ),
             ),
           ),
         ),
-      ),
-      DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              C.voidBg.withValues(alpha: 0.38),
-              C.midnight.withValues(alpha: 0.58),
-              C.voidBg.withValues(alpha: 0.82),
-            ],
-            stops: const [0.0, 0.48, 1.0],
-          ),
-        ),
-      ),
-      IgnorePointer(
-        child: Opacity(
-          opacity: 0.18,
-          child: Image.asset(
-            'assets/images/eternal_dusk_overlay.png',
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-          ),
-        ),
-      ),
-      if (child != null) child,
-    ],
+        if (child != null) child,
+      ],
+    ),
   );
 }
 
-/// Layered dark card decoration with subtle lavender hairline border and grounded shadow.
-BoxDecoration cardBox(BuildContext c,
-    {double radius = R.card, bool highlight = false}) {
-  return BoxDecoration(
-    gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: highlight
-          ? [
-              C.nebula.withValues(alpha: 0.92),
-              C.surface.withValues(alpha: 0.94),
-              C.deepCard.withValues(alpha: 0.96),
-            ]
-          : [
-              C.nebula.withValues(alpha: 0.62),
-              C.surface.withValues(alpha: 0.88),
-              C.deepCard.withValues(alpha: 0.94),
-            ],
-      stops: const [0.0, 0.55, 1.0],
+/// Quiet deep-twilight backdrop with logo-inspired lavender & sky-blue light.
+class _ObsidianBackdropCanvas extends StatelessWidget {
+  const _ObsidianBackdropCanvas();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(-0.85, -0.90),
+              radius: 1.12,
+              colors: [
+                const Color(0xFF9474F4).withValues(alpha: 0.16),
+                Colors.transparent,
+              ],
+            ),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(0.95, 0.85),
+              radius: 1.08,
+              colors: [
+                const Color(0xFF80C2FF).withValues(alpha: 0.09),
+                Colors.transparent,
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Selective frosted AppBar adapting cleanly between Gentle Living (Light)
+/// and Gentle Night (Dark) with a crisp 1px hairline divider.
+PreferredSizeWidget glassAppBar(
+  BuildContext context, {
+  required Widget title,
+  List<Widget>? actions,
+  Widget? leading,
+  PreferredSizeWidget? bottom,
+  bool centerTitle = false,
+}) {
+  final tokens = context.lunera;
+  final fg = tokens.textPrimary;
+
+  return AppBar(
+    title: title,
+    leading: leading,
+    actions: actions,
+    centerTitle: centerTitle,
+    backgroundColor: Colors.transparent,
+    foregroundColor: fg,
+    surfaceTintColor: Colors.transparent,
+    elevation: 0,
+    scrolledUnderElevation: 0,
+    iconTheme: IconThemeData(color: fg),
+    actionsIconTheme: IconThemeData(color: fg),
+    flexibleSpace: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            tokens.glassChrome,
+            tokens.background.withValues(alpha: tokens.isDark ? 0.92 : 0.88),
+          ],
+        ),
+      ),
     ),
+    bottom: bottom ??
+        PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 1,
+            color: tokens.border.withValues(alpha: tokens.isDark ? 0.65 : 0.85),
+          ),
+        ),
+  );
+}
+
+/// Subtle diagonal specular rim stroke adapting cleanly to Light and Dark modes.
+class GlassRimBorderPainter extends CustomPainter {
+  const GlassRimBorderPainter({
+    required this.radius,
+    this.featured = false,
+    this.strokeWidth = 1.0,
+    this.accentColor,
+    this.brightness,
+  });
+
+  final double radius;
+  final bool featured;
+  final double strokeWidth;
+  final Color? accentColor;
+  final Brightness? brightness;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(
+      rect.deflate(strokeWidth / 2),
+      Radius.circular(math.max(0, radius - strokeWidth / 2)),
+    );
+
+    final isDark = (brightness ?? (C.isDark ? Brightness.dark : Brightness.light)) ==
+        Brightness.dark;
+    final accent = accentColor ?? (isDark ? LuneraColors.dark.brandLavender : C.brandLavender);
+
+    final topColor = isDark
+        ? Colors.white.withValues(alpha: featured ? 0.28 : 0.16)
+        : Colors.white.withValues(alpha: featured ? 0.96 : 0.84);
+    final midColor = isDark
+        ? accent.withValues(alpha: featured ? 0.26 : 0.12)
+        : accent.withValues(alpha: featured ? 0.36 : 0.22);
+    final bottomColor = isDark
+        ? Colors.white.withValues(alpha: featured ? 0.14 : 0.08)
+        : LuneraColors.light.border.withValues(alpha: featured ? 0.92 : 0.78);
+
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        stops: const [0.0, 0.45, 1.0],
+        colors: [topColor, midColor, bottomColor],
+      ).createShader(rect);
+
+    canvas.drawRRect(rrect, paint);
+
+    // Subtle secondary inner refraction rim for featured/chrome glass surfaces
+    // (pure vector stroke, zero blur overhead on GPU).
+    if (featured) {
+      final innerRect = rect.deflate(strokeWidth + 0.8);
+      final innerRRect = RRect.fromRectAndRadius(
+        innerRect,
+        Radius.circular(math.max(0, radius - strokeWidth - 0.8)),
+      );
+      final innerPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.75
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          stops: const [0.0, 0.35, 1.0],
+          colors: [
+            Colors.white.withValues(alpha: isDark ? 0.14 : 0.70),
+            Colors.white.withValues(alpha: 0.0),
+            accent.withValues(alpha: isDark ? 0.10 : 0.12),
+          ],
+        ).createShader(innerRect);
+      canvas.drawRRect(innerRRect, innerPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant GlassRimBorderPainter oldDelegate) =>
+      oldDelegate.radius != radius ||
+      oldDelegate.featured != featured ||
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.accentColor != accentColor ||
+      oldDelegate.brightness != brightness;
+}
+
+/// Scroll-safe tactile press wrapper for interactive glass and solid surfaces.
+/// Honors [MediaQuery.disableAnimationsOf] and cancels cleanly on drag gestures.
+class TactilePressSurface extends StatefulWidget {
+  const TactilePressSurface({
+    super.key,
+    required this.child,
+    this.pressedScale = 0.975,
+  });
+
+  final Widget child;
+  final double pressedScale;
+
+  @override
+  State<TactilePressSurface> createState() => _TactilePressSurfaceState();
+}
+
+class _TactilePressSurfaceState extends State<TactilePressSurface> {
+  bool _pressed = false;
+  Offset? _downPosition;
+
+  void _setPressed(bool value) {
+    if (_pressed != value) {
+      setState(() => _pressed = value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) return widget.child;
+
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (e) {
+        _downPosition = e.position;
+        _setPressed(true);
+      },
+      onPointerMove: (e) {
+        final start = _downPosition;
+        if (start != null && (e.position - start).distance > 12) {
+          _downPosition = null;
+          _setPressed(false);
+        }
+      },
+      onPointerUp: (_) {
+        _downPosition = null;
+        _setPressed(false);
+      },
+      onPointerCancel: (_) {
+        _downPosition = null;
+        _setPressed(false);
+      },
+      child: AnimatedScale(
+        scale: _pressed ? widget.pressedScale : 1.0,
+        duration: Duration(milliseconds: _pressed ? 80 : 180),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Lightweight one-shot GPU-composited entrance reveal (opacity + subtle slide).
+/// Zero timers, zero persistent controllers; honors [MediaQuery.disableAnimationsOf].
+class CalmReveal extends StatelessWidget {
+  const CalmReveal({
+    super.key,
+    required this.child,
+    this.delayMs = 0,
+    this.offsetY = 8,
+  });
+
+  final Widget child;
+  final int delayMs;
+  final double offsetY;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final isTestEnv =
+        WidgetsBinding.instance.runtimeType.toString().contains('Test');
+    if (reduceMotion || isTestEnv) return child;
+
+    const coreMs = 240;
+    final totalMs = coreMs + delayMs;
+    final startFrac = totalMs == 0 ? 0.0 : (delayMs / totalMs).clamp(0.0, 0.65);
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: totalMs),
+      curve: Interval(startFrac, 1.0, curve: Curves.easeOutCubic),
+      child: child,
+      builder: (context, value, builtChild) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, (1.0 - value) * offsetY),
+          child: builtChild,
+        ),
+      ),
+    );
+  }
+}
+
+/// Gentle Living / Gentle Night card decoration for container-based callers.
+BoxDecoration cardBox(
+  BuildContext c, {
+  double radius = R.card,
+  bool highlight = false,
+  bool solid = false,
+}) {
+  final tokens = c.lunera;
+  final isDark = tokens.isDark;
+  return BoxDecoration(
+    color: solid ? tokens.surface : null,
+    gradient: solid
+        ? null
+        : LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: highlight
+                ? [tokens.glassFeaturedTop, tokens.glassFeaturedBottom]
+                : [tokens.glassTop, tokens.glassBottom],
+          ),
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(
       color: highlight
-          ? C.violet.withValues(alpha: 0.55)
-          : C.lavender.withValues(alpha: 0.16),
+          ? tokens.brandLavender.withValues(alpha: isDark ? 0.45 : 0.65)
+          : tokens.border.withValues(alpha: isDark ? 0.65 : 0.90),
       width: highlight ? 1.2 : 1.0,
     ),
     boxShadow: [
       BoxShadow(
-        color: (highlight ? C.aurora : C.voidBg)
-            .withValues(alpha: highlight ? 0.18 : 0.36),
-        blurRadius: highlight ? 20 : 16,
+        color: isDark
+            ? Colors.black.withValues(alpha: highlight ? 0.28 : 0.20)
+            : const Color(0xFF4A4468).withValues(alpha: highlight ? 0.08 : 0.05),
+        blurRadius: highlight ? 20 : 14,
         offset: const Offset(0, 6),
       ),
     ],
@@ -361,9 +874,11 @@ BoxDecoration cardBox(BuildContext c,
 
 Widget pillButton(String label, VoidCallback onTap,
     {IconData? icon, Color? color}) {
+  final bg = color ?? C.cloudWhite;
+  final fg = color == null ? C.obsidianInk : Colors.white;
   final style = FilledButton.styleFrom(
-    backgroundColor: color ?? C.aurora,
-    foregroundColor: Colors.white,
+    backgroundColor: bg,
+    foregroundColor: fg,
     shape: const StadiumBorder(),
     padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
     textStyle: const TextStyle(fontWeight: FontWeight.w700),
@@ -378,7 +893,7 @@ Widget pillButton(String label, VoidCallback onTap,
         );
 }
 
-/// Pill-shaped tab selector with Eternal Dusk Aurora → Magenta gradient highlight.
+/// Pill-shaped tab selector styled for Obsidian Smoked Glass (crisp off-white active pill).
 class PillTabs<T> extends StatelessWidget {
   const PillTabs(
       {super.key,
@@ -390,14 +905,14 @@ class PillTabs<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
   @override
   Widget build(BuildContext context) {
-    final fg = Theme.of(context).colorScheme.onSurface;
+    final tokens = context.lunera;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: fg.withValues(alpha: 0.07),
+        color: tokens.sectionBackground.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: C.lavender.withValues(alpha: 0.12)),
+        border: Border.all(color: tokens.border),
       ),
       child: Row(children: [
         for (final it in items)
@@ -410,24 +925,20 @@ class PillTabs<T> extends StatelessWidget {
                 color: Colors.transparent,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(999),
-                  hoverColor: C.lavender.withValues(alpha: 0.06),
-                  focusColor: C.violet.withValues(alpha: 0.16),
+                  hoverColor: tokens.brandLavender.withValues(alpha: 0.07),
+                  focusColor: tokens.brandLavender.withValues(alpha: 0.14),
                   onTap: () => onChanged(it.$1),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 44),
                     child: AnimatedContainer(
                       duration: reduceMotion
                           ? Duration.zero
-                          : const Duration(milliseconds: 200),
+                          : const Duration(milliseconds: 180),
                       curve: Curves.easeOutCubic,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        gradient: it.$1 == value
-                            ? const LinearGradient(
-                                colors: [C.aurora, C.magenta],
-                              )
-                            : null,
+                        color: it.$1 == value ? C.cloudWhite : null,
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Padding(
@@ -438,11 +949,11 @@ class PillTabs<T> extends StatelessWidget {
                             it.$2,
                             maxLines: 1,
                             style: TextStyle(
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13,
                               color: it.$1 == value
-                                  ? Colors.white
-                                  : fg.withValues(alpha: 0.78),
+                                  ? C.obsidianInk
+                                  : tokens.textSecondary,
                             ),
                           ),
                         ),
@@ -458,7 +969,7 @@ class PillTabs<T> extends StatelessWidget {
   }
 }
 
-/// Eternal Dusk orbital crescent moon emblem.
+/// Lunera Gentle Living organic brand mark (keeps `MoonLogo` symbol for callers).
 class MoonLogo extends StatelessWidget {
   const MoonLogo({super.key, this.size = 72});
   final double size;
@@ -466,10 +977,13 @@ class MoonLogo extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         width: size,
         height: size,
-        child: Image.asset(
-          'assets/images/eternal_dusk_emblem.png',
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => CustomPaint(painter: _MoonPainter()),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(size * 0.24),
+          child: Image.asset(
+            'assets/images/lunera_mark.png',
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => CustomPaint(painter: _OrganicMarkPainter()),
+          ),
         ),
       );
 }
@@ -477,92 +991,88 @@ class MoonLogo extends StatelessWidget {
 class MoonLogoSmall extends StatelessWidget {
   const MoonLogoSmall({super.key});
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: C.deepCard,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: C.lavender.withValues(alpha: 0.28)),
-        ),
-        child: const MoonLogo(size: 28),
-      );
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: tokens.border),
+      ),
+      child: const MoonLogo(size: 28),
+    );
+  }
 }
 
-/// Primary horizontal Eternal Dusk wordmark lockup.
+/// Primary horizontal Lunera Obsidian Smoked Glass wordmark lockup.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key, this.height = 44});
   final double height;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: height,
-        child: Image.asset(
-          'assets/images/lunera_text.png',
-          fit: BoxFit.contain,
-          semanticLabel: appName,
-          errorBuilder: (_, __, ___) => Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              MoonLogo(size: height * 0.9),
-              const SizedBox(width: 10),
-              Text(appName, style: wordmark(height * 0.65, color: C.mist)),
-            ],
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    return SizedBox(
+      height: height,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MoonLogo(size: height * 0.86),
+          SizedBox(width: height * 0.24),
+          Image.asset(
+            'assets/images/lunera_wordmark.png',
+            height: height * 0.56,
+            fit: BoxFit.contain,
+            color: tokens.textPrimary,
+            colorBlendMode: BlendMode.srcIn,
+            semanticLabel: appName,
+            errorBuilder: (_, __, ___) => Text(
+              appName,
+              style: wordmark(height * 0.62, color: tokens.textPrimary),
+            ),
           ),
-        ),
-      );
+        ],
+      ),
+    );
+  }
 }
 
-class _MoonPainter extends CustomPainter {
+class _OrganicMarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width / 48);
-    final paint = Paint()..color = C.lavender;
-    final ring = Paint()
-      ..color = C.coral.withValues(alpha: 0.85)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3
-      ..strokeCap = StrokeCap.round;
-    final orbit = Rect.fromCenter(center: Offset.zero, width: 44, height: 12);
-    canvas.save();
-    canvas.translate(24, 27);
-    canvas.rotate(-0.3);
-    canvas.drawArc(orbit, math.pi, math.pi, false, ring);
-    canvas.restore();
-
-    final moon = Path.combine(
-      PathOperation.difference,
-      Path()
-        ..addOval(Rect.fromCircle(center: const Offset(24, 24), radius: 16)),
-      Path()
-        ..addOval(Rect.fromCircle(center: const Offset(32, 19), radius: 13)),
-    );
-    canvas.drawPath(moon, paint);
-    final star = Path()
-      ..moveTo(38, 6)
-      ..lineTo(39.6, 10.4)
-      ..lineTo(44, 12)
-      ..lineTo(39.6, 13.6)
-      ..lineTo(38, 18)
-      ..lineTo(36.4, 13.6)
-      ..lineTo(32, 12)
-      ..lineTo(36.4, 10.4)
+    final w = size.width;
+    final h = size.height;
+    final topPetal = Path()
+      ..moveTo(w * 0.42, h * 0.48)
+      ..quadraticBezierTo(w * 0.40, h * 0.22, w * 0.64, h * 0.22)
+      ..quadraticBezierTo(w * 0.68, h * 0.44, w * 0.42, h * 0.48)
       ..close();
-    canvas.drawPath(star, paint);
+    final baseWave = Path()
+      ..moveTo(w * 0.20, h * 0.78)
+      ..quadraticBezierTo(w * 0.28, h * 0.48, w * 0.80, h * 0.50)
+      ..quadraticBezierTo(w * 0.74, h * 0.74, w * 0.44, h * 0.70)
+      ..quadraticBezierTo(w * 0.28, h * 0.70, w * 0.20, h * 0.78)
+      ..close();
 
-    canvas.save();
-    canvas.translate(24, 27);
-    canvas.rotate(-0.3);
-    canvas.drawArc(orbit, 0, math.pi, false, ring);
-    canvas.restore();
-    canvas.restore();
+    canvas.drawPath(
+      topPetal,
+      Paint()..color = C.brandLavender,
+    );
+    canvas.drawPath(
+      baseWave,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [C.brandLavender, C.powderBlue],
+        ).createShader(Offset.zero & size),
+    );
   }
 
   @override
-  bool shouldRepaint(_MoonPainter o) => false;
+  bool shouldRepaint(_OrganicMarkPainter o) => false;
 }
 
-/// 8-point compass star fallback icon.
+/// Minimal geometric mark fallback icon (retained symbol for callers).
 class CompassStarPainter extends CustomPainter {
   const CompassStarPainter({required this.color, this.glow = false});
   final Color color;
@@ -572,45 +1082,21 @@ class CompassStarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final cx = size.width / 2;
     final cy = size.height / 2;
-    final r = size.width / 2;
+    final r = size.width * 0.42;
 
     if (glow) {
       final glowPaint = Paint()
-        ..color = color.withValues(alpha: 0.45)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
-      canvas.drawCircle(Offset(cx, cy), r * 0.75, glowPaint);
+        ..color = color.withValues(alpha: 0.22)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+      canvas.drawCircle(Offset(cx, cy), r * 0.9, glowPaint);
     }
-
-    final path = Path();
-    const points = 8;
-    for (int i = 0; i < points * 2; i++) {
-      final angle = (i * math.pi / points) - math.pi / 2;
-      double radius;
-      if (i % 2 == 0) {
-        final isMajor = (i % 4 == 0);
-        radius = isMajor ? r : r * 0.58;
-      } else {
-        radius = r * 0.22;
-      }
-      final x = cx + radius * math.cos(angle);
-      final y = cy + radius * math.sin(angle);
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-    path.close();
 
     final paint = Paint()
       ..color = color
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(path, paint);
-
-    final centerDot = Paint()
-      ..color = Colors.white.withValues(alpha: 0.95)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(cx, cy), r * 0.12, centerDot);
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1.5, size.width * 0.08);
+    canvas.drawCircle(Offset(cx, cy), r * 0.72, paint);
+    canvas.drawCircle(Offset(cx, cy), r * 0.26, Paint()..color = color);
   }
 
   @override
@@ -618,7 +1104,7 @@ class CompassStarPainter extends CustomPainter {
       oldDelegate.color != color || oldDelegate.glow != glow;
 }
 
-/// Atmospheric Eternal Dusk scene for authentication and PIN lock screens.
+/// Calm Obsidian Graphite backdrop for auth and lock screens.
 class AuthScene extends StatelessWidget {
   const AuthScene({super.key, required this.child, this.darken = false});
 
@@ -630,130 +1116,36 @@ class AuthScene extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image.asset(
-          'assets/images/eternal_dusk_bg.jpg',
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
-          errorBuilder: (_, __, ___) => const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [C.voidBg, C.midnight, C.nebula],
-              ),
-            ),
-          ),
-        ),
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
               colors: [
-                C.voidBg.withValues(alpha: darken ? 0.66 : 0.35),
-                C.midnight.withValues(alpha: darken ? 0.76 : 0.48),
-                C.voidBg.withValues(alpha: darken ? 0.90 : 0.72),
+                darken ? const Color(0xFF090A0E) : const Color(0xFF0C0D12),
+                const Color(0xFF10121A),
+                const Color(0xFF151824),
               ],
-              stops: const [0.0, 0.48, 1.0],
             ),
           ),
         ),
-        IgnorePointer(
-          child: Opacity(
-            opacity: darken ? 0.14 : 0.22,
-            child: Image.asset(
-              'assets/images/eternal_dusk_overlay.png',
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-            ),
-          ),
-        ),
+        const IgnorePointer(child: _ObsidianBackdropCanvas()),
         child,
       ],
     );
   }
 }
 
-/// Eternal Dusk gradient & mountain ridge backdrop helper.
+/// Soft Gentle Night / Gentle Living gradient helper (retained symbol).
 class NightScene extends StatelessWidget {
   const NightScene({super.key, required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [C.voidBg, C.midnight, C.nebula, C.magenta],
-              stops: [0, 0.48, 0.82, 1],
-            ),
-          ),
-        ),
-        CustomPaint(painter: _NightPainter()),
-        child,
-      ]);
+  Widget build(BuildContext context) => AuthScene(child: child);
 }
 
-class _NightPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size s) {
-    final rnd = math.Random(7);
-    for (var i = 0; i < 40; i++) {
-      final p = Paint()
-        ..color = Colors.white.withValues(alpha: 0.35 + rnd.nextDouble() * 0.6);
-      canvas.drawCircle(
-        Offset(rnd.nextDouble() * s.width, rnd.nextDouble() * s.height * 0.6),
-        0.6 + rnd.nextDouble() * 1.2,
-        p,
-      );
-    }
-    final hh = (s.height * 0.16).clamp(100.0, 170.0);
-    Path ridge(List<List<double>> pts) {
-      final path = Path()..moveTo(0, s.height);
-      for (final q in pts) {
-        path.lineTo(q[0] / 1440 * s.width, s.height - hh + q[1] / 140 * hh);
-      }
-      return path
-        ..lineTo(s.width, s.height)
-        ..close();
-    }
-
-    canvas.drawPath(
-      ridge([
-        [0, 82],
-        [140, 36],
-        [260, 74],
-        [430, 16],
-        [620, 82],
-        [790, 38],
-        [990, 90],
-        [1140, 50],
-        [1320, 88],
-        [1440, 62]
-      ]),
-      Paint()..color = C.nebula,
-    );
-    canvas.drawPath(
-      ridge([
-        [0, 108],
-        [180, 78],
-        [330, 104],
-        [550, 66],
-        [750, 100],
-        [990, 70],
-        [1240, 102],
-        [1440, 92]
-      ]),
-      Paint()..color = C.voidBg,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_NightPainter o) => false;
-}
-
-/// Adaptive modal container: bottom sheet on compact windows (< 600dp), centered dialog on tablets/desktop.
+/// Adaptive modal container: bottom sheet on compact windows (< 600dp),
+/// centered dialog on tablets/desktop.
 Future<T?> showSheet<T>(BuildContext c, Widget w) {
   final isWide = MediaQuery.sizeOf(c).width >= 600;
   if (!isWide) {
@@ -774,53 +1166,63 @@ Future<T?> showSheet<T>(BuildContext c, Widget w) {
   return showDialog<T>(
     context: c,
     builder: (b) {
+      final tokens = b.lunera;
       final maxH = MediaQuery.sizeOf(b).height * 0.88;
+      final borderRadius = BorderRadius.circular(R.modal);
       return Dialog(
         backgroundColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: 560, maxHeight: maxH),
-          child: Container(
+          child: DecoratedBox(
             decoration: BoxDecoration(
-              color: C.deepCard,
-              borderRadius: BorderRadius.circular(R.modal),
-              border: Border.all(
-                color: C.lavender.withValues(alpha: 0.22),
-                width: 1.0,
-              ),
+              borderRadius: borderRadius,
+              color: tokens.surface,
+              border: Border.all(color: tokens.border, width: 1.0),
               boxShadow: [
                 BoxShadow(
-                  color: C.voidBg.withValues(alpha: 0.56),
+                  color: tokens.isDark
+                      ? Colors.black.withValues(alpha: 0.42)
+                      : const Color(0xFF4A4468).withValues(alpha: 0.14),
                   blurRadius: 28,
                   offset: const Offset(0, 10),
                 ),
               ],
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 8, 0),
-                    child: IconButton(
-                      onPressed: () => Navigator.of(b).pop(),
-                      icon: const Icon(LucideIcons.x, size: 20),
-                      tooltip: b.tr('Close'),
-                      constraints:
-                          const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: ClipRRect(
+              borderRadius: borderRadius,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 0),
+                      child: IconButton(
+                        onPressed: () => Navigator.of(b).pop(),
+                        icon: const Icon(LucideIcons.x, size: 20),
+                        tooltip: b.tr('Close'),
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                        24, 0, 24, MediaQuery.of(b).viewInsets.bottom + 24),
-                    child: w,
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                        24,
+                        0,
+                        24,
+                        MediaQuery.of(b).viewInsets.bottom + 24,
+                      ),
+                      child: w,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -829,7 +1231,8 @@ Future<T?> showSheet<T>(BuildContext c, Widget w) {
   );
 }
 
-/// Layered dark container card with hairline border and grounded shadow.
+/// Selective Glassmorphism / Solid surface card for Gentle Living & Gentle Night.
+/// Set [solid] to `true` for forms, medication details, and long-form reading.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -837,65 +1240,252 @@ class AppCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.onTap,
     this.highlight = false,
+    this.solid = false,
+    this.radius = R.card,
+    this.accentColor,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final bool highlight;
+  final bool solid;
+  final double radius;
+  final Color? accentColor;
 
   @override
   Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(R.card),
-      side: BorderSide(
-        color: highlight
-            ? C.violet.withValues(alpha: 0.55)
-            : C.lavender.withValues(alpha: 0.16),
-        width: highlight ? 1.2 : 1.0,
-      ),
-    );
+    final tokens = context.lunera;
+    final isDark = tokens.isDark;
+    final borderRadius = BorderRadius.circular(radius);
+    final rimAccent = accentColor ?? tokens.brandLavender;
 
-    return Container(
-      decoration: ShapeDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: highlight
-              ? [
-                  C.nebula.withValues(alpha: 0.92),
-                  C.surface.withValues(alpha: 0.94),
-                  C.deepCard.withValues(alpha: 0.96),
-                ]
-              : [
-                  C.nebula.withValues(alpha: 0.62),
-                  C.surface.withValues(alpha: 0.88),
-                  C.deepCard.withValues(alpha: 0.94),
-                ],
-          stops: const [0.0, 0.55, 1.0],
-        ),
-        shape: shape,
-        shadows: [
+    final card = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: [
           BoxShadow(
-            color: (highlight ? C.aurora : C.voidBg)
-                .withValues(alpha: highlight ? 0.18 : 0.36),
-            blurRadius: highlight ? 20 : 16,
-            offset: const Offset(0, 6),
+            color: isDark
+                ? Colors.black.withValues(alpha: highlight ? 0.28 : 0.18)
+                : const Color(0xFF4A4468).withValues(alpha: highlight ? 0.08 : 0.05),
+            blurRadius: highlight ? 18 : 12,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        clipBehavior: Clip.antiAlias,
-        shape: shape,
-        child: InkWell(
-          onTap: onTap,
-          hoverColor: onTap != null ? C.lavender.withValues(alpha: 0.06) : null,
-          focusColor: onTap != null ? C.violet.withValues(alpha: 0.14) : null,
-          child: Padding(padding: padding, child: child),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: CustomPaint(
+          foregroundPainter: solid
+              ? null
+              : GlassRimBorderPainter(
+                  radius: radius,
+                  featured: highlight,
+                  strokeWidth: highlight ? 1.2 : 1.0,
+                  accentColor: rimAccent,
+                  brightness: tokens.brightness,
+                ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: borderRadius,
+              color: solid ? tokens.surface : null,
+              border: solid
+                  ? Border.all(
+                      color: highlight
+                          ? rimAccent.withValues(alpha: 0.55)
+                          : tokens.border,
+                    )
+                  : null,
+              gradient: solid
+                  ? null
+                  : LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: highlight
+                          ? [tokens.glassFeaturedTop, tokens.glassFeaturedBottom]
+                          : [tokens.glassTop, tokens.glassBottom],
+                    ),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: Stack(
+                children: [
+                  if (!solid)
+                    Positioned(
+                      top: 0,
+                      left: 20,
+                      right: 20,
+                      height: 1,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                tokens.glassHighlight.withValues(alpha: 0.0),
+                                tokens.glassHighlight,
+                                tokens.glassHighlight.withValues(alpha: 0.0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (onTap != null)
+                    InkWell(
+                      onTap: onTap,
+                      borderRadius: borderRadius,
+                      hoverColor: tokens.primary.withValues(alpha: 0.05),
+                      focusColor: tokens.primary.withValues(alpha: 0.12),
+                      child: Padding(padding: padding, child: child),
+                    )
+                  else
+                    Padding(padding: padding, child: child),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
+
+    if (onTap == null) return card;
+    return TactilePressSurface(child: card);
+  }
+}
+
+/// Spotlight selective-glass card for primary focal points such as [DoseCard],
+/// hormone summary charts, and calm companion highlights.
+class GlassHeroCard extends StatelessWidget {
+  const GlassHeroCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(20),
+    this.onTap,
+    this.radius = R.modal,
+    this.accentColor,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+  final double radius;
+  final Color? accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    final isDark = tokens.isDark;
+    final borderRadius = BorderRadius.circular(radius);
+    final accent = accentColor ?? tokens.brandLavender;
+
+    final card = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.34)
+                : const Color(0xFF4A4468).withValues(alpha: 0.10),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.16)
+                : const Color(0xFF4A4468).withValues(alpha: 0.05),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: CustomPaint(
+          foregroundPainter: GlassRimBorderPainter(
+            radius: radius,
+            featured: true,
+            strokeWidth: 1.2,
+            accentColor: accent,
+            brightness: tokens.brightness,
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: borderRadius,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? [
+                        tokens.elevatedSurface.withValues(alpha: 0.88),
+                        tokens.surface.withValues(alpha: 0.94),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.92),
+                        tokens.sectionBackground.withValues(alpha: 0.86),
+                      ],
+              ),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: ExcludeSemantics(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              center: const Alignment(0.88, -0.78),
+                              radius: 1.15,
+                              colors: [
+                                accent.withValues(alpha: isDark ? 0.14 : 0.16),
+                                accent.withValues(alpha: 0.0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 0,
+                    left: 24,
+                    right: 24,
+                    height: 1.1,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              tokens.glassHighlight.withValues(alpha: 0.0),
+                              tokens.glassHighlight,
+                              tokens.glassHighlight.withValues(alpha: 0.0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (onTap != null)
+                    InkWell(
+                      onTap: onTap,
+                      borderRadius: borderRadius,
+                      hoverColor: tokens.primary.withValues(alpha: 0.05),
+                      focusColor: tokens.primary.withValues(alpha: 0.12),
+                      child: Padding(padding: padding, child: child),
+                    )
+                  else
+                    Padding(padding: padding, child: child),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (onTap == null) return card;
+    return TactilePressSurface(child: card);
   }
 }
 
@@ -914,6 +1504,7 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.lunera;
     return Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 8),
       child: Row(
@@ -923,12 +1514,9 @@ class SectionHeader extends StatelessWidget {
             child: Text(
               title,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.78),
-                    letterSpacing: 0.2,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textSecondary,
+                    letterSpacing: 0.15,
                   ),
             ),
           ),
@@ -940,10 +1528,10 @@ class SectionHeader extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 child: Text(
                   actionLabel!,
-                  style: const TextStyle(
-                    fontSize: 12,
+                  style: TextStyle(
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: C.violet,
+                    color: tokens.primary,
                   ),
                 ),
               ),
@@ -965,9 +1553,9 @@ Widget iconBadge(
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.16),
+      color: color.withValues(alpha: 0.14),
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: color.withValues(alpha: 0.28), width: 1.0),
+      border: Border.all(color: color.withValues(alpha: 0.24), width: 1.0),
     ),
     child: Icon(icon, color: color, size: iconSize),
   );
@@ -992,165 +1580,11 @@ Future<bool> confirm(BuildContext c, String text,
     )) ??
     false;
 
-/// Eternal Dusk horizon lake scene fallback painter.
+/// Calm organic backdrop helper (retained `LakeScene` symbol for compatibility).
 class LakeScene extends StatelessWidget {
   const LakeScene({super.key, required this.child, this.moon = true});
   final Widget child;
   final bool moon;
   @override
-  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                C.voidBg,
-                C.midnight,
-                C.nebula,
-                C.magenta,
-                C.coral,
-                C.nebula,
-                C.voidBg,
-              ],
-              stops: [0, 0.35, 0.55, 0.68, 0.72, 0.8, 1],
-            ),
-          ),
-        ),
-        CustomPaint(painter: _LakePainter(moon)),
-        child,
-      ]);
-}
-
-class _LakePainter extends CustomPainter {
-  _LakePainter(this.moon);
-  final bool moon;
-
-  static const List<List<List<double>>> _far = [
-    [
-      [0, .60],
-      [.12, .63],
-      [.22, .665],
-      [.34, .70],
-      [.46, .72]
-    ],
-    [
-      [.56, .72],
-      [.68, .68],
-      [.80, .64],
-      [.90, .62],
-      [1, .60]
-    ],
-  ];
-  static const List<List<List<double>>> _near = [
-    [
-      [0, .665],
-      [.10, .69],
-      [.20, .71],
-      [.30, .72]
-    ],
-    [
-      [.66, .72],
-      [.78, .70],
-      [.90, .68],
-      [1, .66]
-    ],
-  ];
-
-  @override
-  void paint(Canvas canvas, Size s) {
-    final w = s.width, h = s.height, horizon = h * 0.72;
-    final rnd = math.Random(11);
-    for (var i = 0; i < 45; i++) {
-      canvas.drawCircle(
-        Offset(rnd.nextDouble() * w, rnd.nextDouble() * h * 0.5),
-        0.5 + rnd.nextDouble() * 1.1,
-        Paint()
-          ..color =
-              Colors.white.withValues(alpha: 0.3 + rnd.nextDouble() * 0.6),
-      );
-    }
-
-    if (moon) {
-      final c = Offset(w * 0.46, h * 0.17), r = w * 0.075;
-      final crescent = Path.combine(
-        PathOperation.difference,
-        Path()..addOval(Rect.fromCircle(center: c, radius: r)),
-        Path()
-          ..addOval(Rect.fromCircle(
-              center: c.translate(r * 0.55, -r * 0.2), radius: r * 0.88)),
-      );
-      canvas.drawPath(
-        crescent,
-        Paint()
-          ..color = C.lavender.withValues(alpha: 0.55)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
-      );
-      canvas.drawPath(crescent, Paint()..color = C.mist);
-    }
-
-    Path ridge(List<List<double>> pts) {
-      final p = Path()..moveTo(pts.first[0] * w, horizon);
-      for (final q in pts) {
-        p.lineTo(q[0] * w, q[1] * h);
-      }
-      return p
-        ..lineTo(pts.last[0] * w, horizon)
-        ..close();
-    }
-
-    void draw(List<List<List<double>>> layers, Color color) {
-      for (final l in layers) {
-        canvas.drawPath(ridge(l), Paint()..color = color);
-      }
-    }
-
-    draw(_far, C.nebula);
-    draw(_near, C.midnight);
-
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(w * 0.5, horizon + h * 0.05),
-        width: w * 0.5,
-        height: h * 0.1,
-      ),
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            C.rose.withValues(alpha: 0.40),
-            C.rose.withValues(alpha: 0.0),
-          ],
-        ).createShader(
-          Rect.fromCenter(
-            center: Offset(w * 0.5, horizon + h * 0.05),
-            width: w * 0.5,
-            height: h * 0.1,
-          ),
-        ),
-    );
-    canvas.save();
-    canvas.translate(0, horizon * 2);
-    canvas.scale(1, -1);
-    for (final l in _far) {
-      canvas.drawPath(
-          ridge(l), Paint()..color = C.nebula.withValues(alpha: 0.35));
-    }
-    for (final l in _near) {
-      canvas.drawPath(
-          ridge(l), Paint()..color = C.midnight.withValues(alpha: 0.5));
-    }
-    canvas.restore();
-    final ripple = Paint()
-      ..color = Colors.white.withValues(alpha: 0.07)
-      ..strokeWidth = 1;
-    for (var i = 0; i < 26; i++) {
-      final y = horizon + 6 + rnd.nextDouble() * (h - horizon - 12);
-      final x = rnd.nextDouble() * w * 0.8,
-          len = w * (0.08 + rnd.nextDouble() * 0.22);
-      canvas.drawLine(Offset(x, y), Offset(x + len, y), ripple);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_LakePainter o) => o.moon != moon;
+  Widget build(BuildContext context) => AuthScene(child: child);
 }

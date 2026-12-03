@@ -35,7 +35,7 @@ class CompanionAvatar extends StatelessWidget {
     super.key,
     required this.mood,
     this.size = 74,
-    this.glowColor = C.aurora,
+    this.glowColor = C.brandLavender,
     this.showGlow = true,
     this.enablePulse = false,
   });

@@ -244,7 +244,7 @@ class AdaptivePageHeader extends StatelessWidget {
         title,
         style: display(
           compact ? 32 : 36,
-          color: Colors.white,
+          color: C.mist,
           weight: FontWeight.w600,
         ),
         maxLines: 2,

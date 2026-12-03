@@ -414,7 +414,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     color: Pastel.lilac.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(LucideIcons.accessibility,
+                  child: Icon(LucideIcons.accessibility,
                       size: 20, color: Pastel.lilac),
                 ),
                 title: Text(tr('Injection Site Rotation & Health'),
@@ -423,7 +423,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 subtitle: Text(
                     tr('Inspect zone health, rest countdowns, and rotation history.'),
                     style: TextStyle(fontSize: 12, color: muted)),
-                trailing: const Icon(LucideIcons.chevronRight,
+                trailing: Icon(LucideIcons.chevronRight,
                     size: 18, color: C.iconDefault),
                 onTap: () {
                   HapticFeedback.selectionClick();
@@ -620,7 +620,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           'Protect your therapy logs with a 6-digit PIN and biometrics.'),
                   style: TextStyle(fontSize: 12, color: muted),
                 ),
-                trailing: const Icon(LucideIcons.chevronRight,
+                trailing: Icon(LucideIcons.chevronRight,
                     size: 18, color: C.iconDefault),
                 onTap: () {
                   HapticFeedback.selectionClick();
@@ -655,7 +655,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         color: Pastel.lilac.withValues(alpha: 0.16),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         LucideIcons.cloudOff,
                         color: Pastel.lilac,
                         size: 24,
@@ -831,7 +831,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   tr('Save or share a copy of all your therapy data.'),
                   style: TextStyle(fontSize: 12, color: muted),
                 ),
-                trailing: const Icon(LucideIcons.chevronRight,
+                trailing: Icon(LucideIcons.chevronRight,
                     size: 18, color: C.iconDefault),
                 onTap: () {
                   HapticFeedback.lightImpact();
@@ -852,7 +852,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   tr('Share a text summary of therapies, adherence and lab results'),
                   style: TextStyle(fontSize: 12, color: muted),
                 ),
-                trailing: const Icon(LucideIcons.chevronRight,
+                trailing: Icon(LucideIcons.chevronRight,
                     size: 18, color: C.iconDefault),
                 onTap: () {
                   HapticFeedback.lightImpact();
@@ -873,7 +873,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   tr('Export your injection and dose log history only.'),
                   style: TextStyle(fontSize: 12, color: muted),
                 ),
-                trailing: const Icon(LucideIcons.chevronRight,
+                trailing: Icon(LucideIcons.chevronRight,
                     size: 18, color: C.iconDefault),
                 onTap: () {
                   HapticFeedback.lightImpact();
@@ -898,7 +898,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   tr('Merge injection and dose logs from a CSV or JSON history file.'),
                   style: TextStyle(fontSize: 12, color: muted),
                 ),
-                trailing: const Icon(LucideIcons.chevronRight,
+                trailing: Icon(LucideIcons.chevronRight,
                     size: 18, color: C.iconDefault),
                 onTap: () {
                   HapticFeedback.lightImpact();
@@ -919,7 +919,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   tr('Merges or restores a backup file into this device.'),
                   style: TextStyle(fontSize: 12, color: muted),
                 ),
-                trailing: const Icon(LucideIcons.chevronRight,
+                trailing: Icon(LucideIcons.chevronRight,
                     size: 18, color: C.iconDefault),
                 onTap: () {
                   HapticFeedback.lightImpact();
@@ -940,7 +940,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   tr('View and restore past cloud snapshots'),
                   style: TextStyle(fontSize: 12, color: muted),
                 ),
-                trailing: const Icon(LucideIcons.chevronRight,
+                trailing: Icon(LucideIcons.chevronRight,
                     size: 18, color: C.iconDefault),
                 onTap: () {
                   HapticFeedback.selectionClick();
@@ -961,6 +961,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       children: [
         SectionHeader(title: tr('Preferences')),
         AppCard(
+          solid: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -990,7 +991,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 title: Text(tr('Browse & Pin Widgets')),
                 subtitle: Text(tr(
                     'Preview all 5 Lunera widgets and pin them to your home screen.')),
-                trailing: const Icon(LucideIcons.chevronRight,
+                trailing: Icon(LucideIcons.chevronRight,
                     size: 18, color: C.iconDefault),
                 onTap: () {
                   HapticFeedback.selectionClick();
@@ -1028,7 +1029,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 title: Text(tr('Movement Coach')),
                 subtitle: Text(tr(
                     'Configure HRT workout focus, baseline pace & gentle reminders.')),
-                trailing: const Icon(LucideIcons.chevronRight,
+                trailing: Icon(LucideIcons.chevronRight,
                     size: 18, color: C.iconDefault),
                 onTap: () {
                   HapticFeedback.selectionClick();
@@ -1132,7 +1133,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   tr('Personal health & therapy tracking application'),
                   style: TextStyle(fontSize: 12, color: muted),
                 ),
-                trailing: const Icon(LucideIcons.chevronRight,
+                trailing: Icon(LucideIcons.chevronRight,
                     size: 18, color: C.iconDefault),
                 onTap: () {
                   HapticFeedback.selectionClick();
@@ -1161,8 +1162,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         ),
                         child: Text(
                           tr('NEW'),
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: C.mist,
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
                           ),
@@ -1181,7 +1182,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     fontWeight: updateInfo != null ? FontWeight.w700 : null,
                   ),
                 ),
-                trailing: const Icon(LucideIcons.chevronRight,
+                trailing: Icon(LucideIcons.chevronRight,
                     size: 18, color: C.iconDefault),
                 onTap: () {
                   HapticFeedback.selectionClick();
@@ -1216,7 +1217,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                   style: TextStyle(fontSize: 12, color: muted),
                 ),
-                trailing: const Icon(LucideIcons.chevronRight,
+                trailing: Icon(LucideIcons.chevronRight,
                     size: 18, color: C.iconDefault),
                 onTap: () {
                   HapticFeedback.selectionClick();
@@ -1346,7 +1347,15 @@ class _WidgetsGallerySheet extends StatelessWidget {
 
   static const _channel = MethodChannel('com.example.ritme/app_utils');
 
-  static const _items = [
+  static List<
+      ({
+        String className,
+        String title,
+        String desc,
+        String size,
+        IconData icon,
+        Color color,
+      })> get _items => [
     (
       className: 'CompanionWidget',
       title: 'Lunera: Companion',
@@ -1435,7 +1444,7 @@ class _WidgetsGallerySheet extends StatelessWidget {
               color: C.deepCard.withValues(alpha: 0.65),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.1),
+                color: C.mist.withValues(alpha: 0.1),
               ),
             ),
             child: Row(

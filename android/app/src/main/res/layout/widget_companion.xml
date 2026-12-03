@@ -38,7 +38,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="Lunera"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/widget_text_primary"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
 
@@ -53,7 +53,7 @@
                 android:paddingRight="8dp"
                 android:paddingBottom="2dp"
                 android:text="♥ 0"
-                android:textColor="#F3A8F4"
+                android:textColor="@color/widget_accent_rose"
                 android:textSize="10sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -73,7 +73,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="5"
-                android:textColor="#ECE8FF"
+                android:textColor="@color/widget_text_primary"
                 android:textSize="11sp" />
 
             <ImageView
@@ -102,7 +102,7 @@
                 android:gravity="center"
                 android:maxLines="1"
                 android:text="Pat"
-                android:textColor="#F3A8F4"
+                android:textColor="@color/widget_accent_rose"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
 
@@ -116,7 +116,7 @@
                 android:gravity="center"
                 android:maxLines="1"
                 android:text="Chat"
-                android:textColor="#C7B8FF"
+                android:textColor="@color/widget_accent_primary"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
         </LinearLayout>

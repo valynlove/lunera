@@ -78,8 +78,8 @@ class _JournalViewState extends ConsumerState<JournalView> {
                 ),
               ),
               gap(12),
-              Container(
-                decoration: cardBox(context, radius: R.card),
+              AppCard(
+                padding: EdgeInsets.zero,
                 child: ListTile(
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(R.card)),
@@ -89,7 +89,7 @@ class _JournalViewState extends ConsumerState<JournalView> {
                   title: Text(tr('Body & changes'),
                       style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(tr('Timeline by body area')),
-                  trailing: const Icon(LucideIcons.chevronRight,
+                  trailing: Icon(LucideIcons.chevronRight,
                       size: 18, color: C.iconDefault),
                 ),
               ),
@@ -147,28 +147,31 @@ class JournalTile extends StatelessWidget {
       if (e.hasText) e.text!,
       for (final b in e.body.entries) '${tr(b.key)}: ${b.value}',
     ];
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      decoration: cardBox(context, radius: 22),
-      child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        onTap: () => showSheet(context, JournalSheet(initial: e)),
-        leading: CircleAvatar(
-          backgroundColor: C.peony.withValues(alpha: .14),
-          child: Icon(
-            m?.$2 ??
-                (e.hasSymptoms
-                    ? LucideIcons.heartPulse
-                    : (e.hasBody
-                        ? LucideIcons.accessibility
-                        : LucideIcons.notebookPen)),
-            color: C.peony,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        radius: 22,
+        child: ListTile(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          onTap: () => showSheet(context, JournalSheet(initial: e)),
+          leading: CircleAvatar(
+            backgroundColor: C.peony.withValues(alpha: .14),
+            child: Icon(
+              m?.$2 ??
+                  (e.hasSymptoms
+                      ? LucideIcons.heartPulse
+                      : (e.hasBody
+                          ? LucideIcons.accessibility
+                          : LucideIcons.notebookPen)),
+              color: C.peony,
+            ),
           ),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(lines.join('\n'),
+              maxLines: 6, overflow: TextOverflow.ellipsis),
+          isThreeLine: lines.length > 1,
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(lines.join('\n'),
-            maxLines: 6, overflow: TextOverflow.ellipsis),
-        isThreeLine: lines.length > 1,
       ),
     );
   }
@@ -343,22 +346,19 @@ class MoodQuickCard extends ConsumerWidget {
     final today = entries.where((e) => e.hasMood && sameDay(e.at, now)).toList()
       ..sort((a, b) => b.at.compareTo(a.at));
 
-    Widget card(Widget child) => Container(
-          margin: const EdgeInsets.only(bottom: 16),
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-          decoration: cardBox(context, radius: R.card),
-          child: child,
+    Widget card(Widget child, {VoidCallback? onTap}) => Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: AppCard(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+            onTap: onTap,
+            child: child,
+          ),
         );
 
     if (today.isNotEmpty) {
       final e = today.first, m = moods[e.mood]!;
-      return card(InkWell(
-        borderRadius: BorderRadius.circular(R.card),
-        onTap: () {
-          HapticFeedback.selectionClick();
-          showSheet(context, JournalSheet(initial: e));
-        },
-        child: Row(children: [
+      return card(
+        Row(children: [
           Icon(m.$2, color: C.peony, size: 30),
           const SizedBox(width: 14),
           Expanded(
@@ -368,14 +368,18 @@ class MoodQuickCard extends ConsumerWidget {
           Icon(LucideIcons.pencil,
               size: 18, color: Pastel.mist.withValues(alpha: .85)),
         ]),
-      ));
+        onTap: () {
+          HapticFeedback.selectionClick();
+          showSheet(context, JournalSheet(initial: e));
+        },
+      );
     }
     return card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(tr('How are you feeling today?'),
           style: Theme.of(context)
               .textTheme
               .titleSmall
-              ?.copyWith(fontWeight: FontWeight.w700, color: Colors.white)),
+              ?.copyWith(fontWeight: FontWeight.w700, color: C.mist)),
       gap(6),
       Row(children: [
         for (final m in moods.entries)

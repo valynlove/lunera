@@ -122,12 +122,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Twilight Sanctuary'), findsOneWidget);
-      expect(find.text('Starlight Ripples & Breath'), findsOneWidget);
+      expect(find.text('Calm Space'), findsOneWidget);
+      expect(find.text('Gentle Breath'), findsOneWidget);
       expect(find.text('Safety & Dosing Sense'), findsOneWidget);
-      expect(find.text('Moonlight Lantern'), findsOneWidget);
+      expect(find.text('Warm Lantern'), findsOneWidget);
 
-      await tester.tap(find.text('Starlight Ripples & Breath'));
+      await tester.tap(find.text('Gentle Breath'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
@@ -213,10 +213,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Suaka Senja'), findsOneWidget);
-      expect(find.text('Riak Bintang & Napas Tenang'), findsOneWidget);
+      expect(find.text('Ruang Tenang'), findsOneWidget);
+      expect(find.text('Napas Tenang'), findsOneWidget);
       expect(find.text('Kepekaan Keamanan & Dosis'), findsOneWidget);
-      expect(find.text('Lentera Cahaya Bulan'), findsOneWidget);
+      expect(find.text('Lentera Tenang'), findsOneWidget);
     });
   });
 }

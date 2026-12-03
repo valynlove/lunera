@@ -1,47 +1,53 @@
-# Lunera Design System
+# Lunera Design System - Obsidian Smoked Glass (`v3.0.0`)
 
-Read: Offline-first personal health and hormone therapy companion, with a calm dark-first **Eternal Dusk** interface across phones, foldables, tablets, and desktop/web windows.
-Platforms: Android, iOS, Windows, macOS, Linux, Web (`Compact < 600dp`, `Medium 600–839dp`, `Expanded >= 840dp`; EN & ID locales).
-Dials: variance 4 · motion 3 · density 5
+**Product:** Lunera
+**Positioning:** Personal Progress Companion
+**Tagline:** *A softer way to grow.*
+**Mode:** Unified single **Obsidian Graphite Smoked Glass (Dark)** design system across Flutter (phone, tablet, desktop), Android Home Screen Widgets, and Web (`docs/` + `/changelog/`).
 
-## Window Size Classes (Window-First)
-Adapt to the current window width rather than named device types:
-- **Compact (`< 600dp`)**: Single-pane flow, floating bottom navigation bar (`Levels`, `Calendar`, `Home`, `Supplies`, `More`), bottom sheets for focused subtasks, 16–20dp horizontal margins.
-- **Medium (`600–839dp`)**: Collapsed Navigation Rail (`88dp`) on the leading edge, 24dp margins, 2-column grids for peer cards, centered modal dialogs (`maxWidth: 560`).
-- **Expanded (`>= 840dp`)**: Persistent Sidebar (`244dp`) with brand lockup, quick action, and keyboard shortcuts (`Alt+1..5`), 32dp margins, multi-pane split views (`AdaptiveSplitView` at `>= 880dp` content width) and 2–3 column grids, centered modal dialogs, and reading width cap (`760dp`).
+---
 
-## Signature Elements
-- **Precision Dose Cycle Dial (`DoseCard`)**: Radial tick ring showing cycle progress or 24-hour marks with tabular countdown figures and direct one-tap dose logging.
-- **Pharmacokinetic Hormone Curve (`LevelPanel`)**: Estimated serum trend paired with bloodwork points, target band, and trough reminders.
-Surrounding chrome stays quiet so these two objects carry visual focus.
+## 1. Visual Direction & Craft Principles
 
-## Color Roles & Contrast (Celestial Reverie Dark)
-- `background`: `C.voidBg` (`#0D0624`) / `C.midnight` (`#170B3D`, Midnight Purple)
-- `surface`: `C.deepCard` (`#1F104F`)
-- `surface-raised`: `C.nebula` (`#351078`, Royal Violet)
-- `text-primary`: `C.mist` (`#FAF4FF`) — ~15.6:1 on `#1F104F`, ~16.9:1 on `#170B3D`
-- `text-secondary`: `C.mist` at 82% alpha — ~10.4:1 on `#1F104F`
-- `icon-default`: `C.iconDefault` (`#B8A4D6`) — ~8.1:1 on `#170B3D`, ~7.5:1 on `#1F104F`
-- `accent`: `C.aurora` (`#7737D9`, Cosmic Purple — `#FFFFFF` on `#7737D9` ~6.3:1), `accent-highlight`: `C.violet` (`#C16AFF`, Lavender — ~5.4:1 on `#1F104F`)
-- `border-hairline`: `C.lavender` (`#E2B8FF`) at 16–22% alpha
-- `status`: success/taken `Pastel.mint` (`#7DE2C7`), warning/due `C.coral` (`#FFE2C8`, Starlight Cream), hormone series (`C.rose` `#F3A8F4` Celestial Pink E2, `C.coral` `#FFE2C8` P4, `C.violet` `#C16AFF` T) — always paired with text, icon, or shape.
+- **Character:** Quiet, tactile, smoked-dark, deeply reassuring (like a nocturnal personal instrument with zero hospital glare, zero celestial/starfield ornament, and zero streak guilt).
+- **Selective Smoked Glassmorphism:** Translucent frosted surfaces with directional `1px` specular rim highlights (`GlassRimBorderPainter`, `GlassHeroCard`, floating dock/rail/sidebar, and the web Hero Studio window) are reserved strictly for focal spotlight cards and floating navigation chrome. Dense data, forms, settings, and long-form guides stay on solid high-readability obsidian surfaces (`#161822`).
+- **Off-White Primary CTA & Active Pills:** Primary actions and active navigation pills use crisp off-white (`#F2F1F7`) with obsidian dark ink (`#0E1017`, **16.3:1** contrast), keeping the signature Soft Lavender (`#B8A9E5`) restrained for focus rings, subtle highlights, and key data moments.
+- **Minimalist Controls:** Avoid competing secondary buttons and rainbow icon tiles. `DoseCard` groups secondary actions into a single overflow menu (`...`) with one primary CTA, and `MorePage` uses a clean 2x2 feature bento plus quiet monochrome hairline lists.
+- **Lightweight GPU-Composited Motion (Flutter):** Zero per-card `BackdropFilter` in scrollable lists (`appBackdrop` frozen inside a static `RepaintBoundary`). Tab switches (`_SmoothTabStack`), one-shot entrances (`CalmReveal`), cycle progress arcs (`_CycleArcPainter`), sliding active dock pills (`AnimatedAlign`), and press feedback (`TactilePressSurface`) run strictly on compositor properties (`180-280ms`, `Curves.easeOutCubic`) and drop to `0ms` when `MediaQuery.disableAnimationsOf` is active.
+- **Web Accessibility (`docs/`):** Uses `in oklab` feature-detected gradients, layered depth shadows, desktop-only pointer light refraction, `@supports not (backdrop-filter)`, `@media (prefers-reduced-transparency: reduce)`, case-by-case `@media (prefers-reduced-motion: reduce)`, and `@media (forced-colors: active)`.
 
-## Type Roles
-- **Display**: `Instrument Serif` (tight tracking `-0.01 * size`, height `1.12`) for page titles and dial hero numbers.
-- **UI & Body**: `Plus Jakarta Sans` (height `1.35–1.5`) for cards, lists, labels, and reading prose.
-- **Tabular Figures**: `FontFeature.tabularFigures()` via `tabular(...)` on all countdowns, doses, lab values, stock quantities, dates, and stats.
+---
 
-## Spacing, Radii & Elevation
-- **Spacing (`S`)**: 4pt base (`4, 8, 12, 16, 20, 24, 32`).
-- **Radii (`R`)**: Concentric nesting — `card: 22`, `innerChip/badge: 10–12`, `modal/dialog: 26`, `pill: 999`.
-- **Elevation**: Tonal layering (`midnight` -> `deepCard` -> `nebula`) with `1px` hairline borders and restrained ambient shadows.
+## 2. Color Tokens (WCAG AA Verified on Obsidian)
 
-## Motion & Accessibility Floor
-- Transitions: 180–220ms `Curves.easeOutCubic`; strictly `Duration.zero` when `MediaQuery.disableAnimationsOf(context)` is active.
-- Touch targets: `>= 48x48dp` interactive hit areas with `>= 8dp` separation where adjacent.
-- Reflow & Scaling: Zero horizontal overflow at `320dp` width and `1.6x` system text scaling (`Column` + `Row`/`Wrap` instead of fixed-aspect grids).
-- Keyboard & Pointer: Visible focus outlines (`C.violet`), subtle hover states (`C.lavender` 6%), and `Semantics` labels/roles/states on custom controls.
+| Role | Token | Hex | Contrast Reference |
+| --- | --- | --- | --- |
+| Deepest backdrop | `voidBg` / `sectionBackground` | `#0C0D12` | Base void canvas |
+| Main canvas | `background` / `midnight` | `#10121A` | Primary app canvas |
+| Solid card surface | `surface` / `deepCard` | `#161822` | Forms, lists, dense reading |
+| Elevated surface | `elevatedSurface` / `nebula` | `#1E212E` | Modals, spotlight base |
+| Hairline border | `border` / `coolGray` | `#262938` | Quiet ~8% structural divider |
+| Primary text & CTA fill | `textPrimary` / `cloudWhite` | `#F2F1F7` | **15.1:1** on `#161822` |
+| Ink on off-white CTA | `obsidianInk` | `#0E1017` | **16.3:1** on `#F2F1F7` |
+| Secondary / muted text | `textSecondary` / `softSlate` | `#9B9EB0` | **6.6:1** on `#161822` |
+| Signature accent | `brandLavender` / `lavender` | `#B8A9E5` | **8.2:1** on `#161822` |
+| Secondary accent | `secondary` / `powderBlue` | `#93B3D0` | **8.1:1** on `#161822` |
+| Estradiol series | `rose` | `#E594B8` | **8.3:1** on `#161822` |
+| Semantic success | `success` / `Pastel.mint` | `#7AC9A6` | **9.5:1** on `#161822` |
+| Semantic warning | `warning` / `coral` | `#E6B87A` | **10.1:1** on `#161822` |
+| Semantic error | `error` / `peony` | `#E88B8B` | **7.8:1** on `#161822` |
 
-## Voice & House Rules
-- Voice: Calm, supportive, non-judgmental.
-- House rule: Keep Eternal Dusk dark-first atmospheric wallpaper + translucent navigation chrome as Lunera's signature sanctuary mood while maintaining WCAG AA legibility across all surfaces.
+---
+
+## 3. Typography & Geometry
+
+- **Single Font Family:** **Manrope** (`GoogleFonts.manropeTextTheme`), paired with **JetBrains Mono** on web metadata, and `tabular()` numerals for countdowns, doses, and hormone readouts.
+- **Spacing (`S`):** `4, 8, 12, 16, 20, 24, 32` px.
+- **Radii (`R`):** `chip: 10`, `inner: 16`, `card: 22`, `modal: 28`, `pill: 999`.
+- **Icons:** Lucide outline iconography (`lucide_icons_flutter`) at uniform `16-20` px strokes.
+
+---
+
+## 4. Privacy & Compatibility Guarantees
+
+- Local storage, encrypted `.enc.json` backups (`validate()`), Cloud Firestore sync, exact dose notifications, and biometric/decoy PIN locks remain 100% unchanged and backward-compatible.

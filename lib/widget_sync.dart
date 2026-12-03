@@ -441,10 +441,10 @@ class _ChartPainter extends CustomPainter {
   final String fromLabel, toLabel;
   final Color line, dot;
 
-  static const _text = Color(0xFFC7B8FF);
+  Color get _text => C.iconDefault;
 
   void _label(Canvas c, String s, Offset at, {bool right = false}) {
-    final tp = TextPainter(text: TextSpan(text: s, style: const TextStyle(fontSize: 10, color: _text)), textDirection: TextDirection.ltr)..layout();
+    final tp = TextPainter(text: TextSpan(text: s, style: TextStyle(fontSize: 10, color: _text)), textDirection: TextDirection.ltr)..layout();
     tp.paint(c, right ? Offset(at.dx - tp.width, at.dy) : at);
   }
 
@@ -518,7 +518,7 @@ class _ChartPainter extends CustomPainter {
         o,
         4.5,
         Paint()
-          ..color = Colors.white
+          ..color = C.surface
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.4,
       );

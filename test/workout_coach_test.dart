@@ -524,5 +524,93 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Glute Bridge'), findsOneWidget);
     });
+
+    testWidgets(
+        'WorkoutSessionPage persists draft across screen-off/unmount and restores exact exercise & completed sets',
+        (tester) async {
+      final sp = await SharedPreferences.getInstance();
+      final routine = WorkoutRoutine(
+        id: 'test_resume',
+        title: 'Resume Test',
+        category: 'feminizing',
+        isCustom: false,
+        updatedAt: DateTime(2026, 1, 1),
+        items: const [
+          WorkoutExerciseItem(
+            exerciseId: 'glute_bridge',
+            sets: 2,
+            reps: 10,
+            restSeconds: 30,
+          ),
+          WorkoutExerciseItem(
+            exerciseId: 'dead_bug',
+            sets: 2,
+            reps: 8,
+            restSeconds: 30,
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(sp)],
+          child: MaterialApp(
+            theme: buildTheme(Brightness.dark),
+            home: WorkoutSessionPage(routine: routine),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Complete Set 1 of Glute Bridge, then unmount without explicit close (simulates screen lock)
+      await tester.tap(find.text('Complete set'));
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+
+      // Draft must survive unmount and preserve completed set #1
+      final draft = await WorkoutSessionDraft.loadActive();
+      expect(draft, isNotNull);
+      expect(draft!.index, equals(0));
+      expect(draft.completedSets[0], equals([true, false]));
+
+      // Resuming with initialDraft restores progress cleanly
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(sp)],
+          child: MaterialApp(
+            theme: buildTheme(Brightness.dark),
+            home: WorkoutSessionPage(
+              routine: draft.routine,
+              isLightMode: draft.isLightMode,
+              initialDraft: draft,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Glute Bridge'), findsOneWidget);
+
+      // Stale drafts older than 4 hours auto-expire
+      await WorkoutSessionDraft.save(
+        WorkoutSessionDraft(
+          routine: routine,
+          isLightMode: false,
+          startedAt: DateTime.now().subtract(const Duration(hours: 6)),
+          savedAt: DateTime.now().subtract(const Duration(hours: 5)),
+          index: 1,
+          completedSets: const [
+            [true, true],
+            [false, false],
+          ],
+          completedSetsSide2: const [[], []],
+          startWithRight: const [true, true],
+          activeSide: const [0, 0],
+          easierVariant: const [false, false],
+          showEffortCheck: false,
+        ),
+      );
+      expect(await WorkoutSessionDraft.loadActive(), isNull);
+    });
   });
 }
