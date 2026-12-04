@@ -2359,7 +2359,7 @@ const Map<String, String> idStrings = {
   // Moonlight Chat & Home declutter
   "Today's rhythm": 'Ritme hari ini',
   'Your space': 'Ruangmu',
-  'Moonlight Chat': 'Obrolan Cahaya Bulan',
+  'Moonlight Chat': 'Ruang Obrolan',
   'Vent or talk anytime': 'Curhat atau ngobrol kapan saja',
   'Mood Check-in': 'Cek Suasana Hati',
   'Logged today • Tap to edit': 'Tercatat hari ini • Ketuk untuk ubah',

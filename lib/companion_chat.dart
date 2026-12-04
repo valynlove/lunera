@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:firebase_ai/firebase_ai.dart';
-import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -428,7 +427,7 @@ class FirebaseCompanionAiBackend implements CompanionAiBackend {
     required String userMessage,
     required double temperature,
   }) async* {
-    final ai = FirebaseAI.googleAI(auth: FirebaseAuth.instance);
+    final ai = FirebaseAI.googleAI();
     final model = ai.generativeModel(
       model: modelName,
       systemInstruction: Content.system(systemInstruction),
@@ -573,6 +572,9 @@ Current Mode: Casual Chat & Discussion (Ngobrol Santai).
         msg.contains('not found') ||
         msg.contains('404') ||
         msg.contains('unsupported') ||
+        msg.contains('not supported') ||
+        msg.contains('does not exist') ||
+        msg.contains('invalid argument') ||
         msg.contains('overloaded') ||
         msg.contains('503') ||
         msg.contains('unavailable');
