@@ -31,6 +31,7 @@ import 'journal.dart';
 import 'profile_page.dart';
 import 'responsive.dart';
 import 'sanctuary/coach_avatar.dart';
+import 'sanctuary/companion_chat_page.dart';
 import 'sanctuary/workout_page.dart';
 import 'security_page.dart';
 import 'sheets.dart';
@@ -122,22 +123,6 @@ class HomePage extends ConsumerWidget {
         ),
         const SizedBox(width: 8),
         const CareAlertsBell(),
-        if (showCompactAdd) ...[
-          const SizedBox(width: 4),
-          IconButton(
-            tooltip: tr('Add therapy'),
-            style: IconButton.styleFrom(
-              backgroundColor: tokens.surface,
-              side: BorderSide(color: tokens.border),
-              foregroundColor: tokens.textPrimary,
-            ),
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              showSheet(context, TherapySheet(supplies: supplies));
-            },
-            icon: const Icon(LucideIcons.plus, size: 19),
-          ),
-        ],
         const SizedBox(width: 8),
         Semantics(
           button: true,
@@ -336,17 +321,83 @@ class HomePage extends ConsumerWidget {
         therapies: ths,
       );
 
-      final week = WeekCard(ths: ths, logs: logs);
+      final rhythmHeader = Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                tr("Today's rhythm").toUpperCase(),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.7,
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ),
+            if (showCompactAdd)
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    showSheet(context, TherapySheet(supplies: supplies));
+                  },
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: tokens.brandLavender.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: tokens.brandLavender.withValues(alpha: 0.30),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(LucideIcons.plus,
+                            size: 13, color: tokens.brandLavender),
+                        const SizedBox(width: 4),
+                        Text(
+                          tr('Add'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: tokens.brandLavender,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
 
-      final secondaryTools = <Widget>[
-        const MoodQuickCard(),
-        if (hasWorkoutCard)
-          _HomeMovementCoachCard(
-            therapies: ths,
-            doseLogs: logs,
-            prefs: prefs,
+      final yourSpaceSection = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              tr('Your space').toUpperCase(),
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.7,
+                color: tokens.textSecondary,
+              ),
+            ),
           ),
-      ];
+          const _HomeQuickSpaceGrid(),
+        ],
+      );
+
+      final week = WeekCard(ths: ths, logs: logs);
 
       return LayoutBuilder(
         builder: (context, constraints) {
@@ -359,6 +410,7 @@ class HomePage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ...banners,
+                  rhythmHeader,
                   ...doseCards,
                   week,
                 ],
@@ -368,7 +420,7 @@ class HomePage extends ConsumerWidget {
                 children: [
                   companion,
                   const SizedBox(height: 14),
-                  const MoodQuickCard(),
+                  yourSpaceSection,
                   if (hasWorkoutCard) ...[
                     const SizedBox(height: 12),
                     _HomeMovementCoachCard(
@@ -391,6 +443,7 @@ class HomePage extends ConsumerWidget {
                 ...banners,
                 companion,
                 const SizedBox(height: 14),
+                rhythmHeader,
                 AdaptiveGrid(
                   compactColumns: 1,
                   mediumColumns: doseCards.length >= 2 ? 2 : 1,
@@ -400,13 +453,16 @@ class HomePage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 14),
                 week,
-                AdaptiveGrid(
-                  compactColumns: 1,
-                  mediumColumns: secondaryTools.length >= 2 ? 2 : 1,
-                  expandedColumns: secondaryTools.length >= 2 ? 2 : 1,
-                  minColumnWidth: 260,
-                  children: secondaryTools,
-                ),
+                const SizedBox(height: 14),
+                yourSpaceSection,
+                if (hasWorkoutCard) ...[
+                  const SizedBox(height: 12),
+                  _HomeMovementCoachCard(
+                    therapies: ths,
+                    doseLogs: logs,
+                    prefs: prefs,
+                  ),
+                ],
                 const SizedBox(height: 10),
                 calendarBridge,
               ],
@@ -421,7 +477,10 @@ class HomePage extends ConsumerWidget {
                 delayMs: 0,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: doseCards,
+                  children: [
+                    rhythmHeader,
+                    ...doseCards,
+                  ],
                 ),
               ),
               CalmReveal(
@@ -434,13 +493,13 @@ class HomePage extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               CalmReveal(
                 delayMs: 85,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const MoodQuickCard(),
+                    yourSpaceSection,
                     if (hasWorkoutCard) ...[
                       const SizedBox(height: 12),
                       _HomeMovementCoachCard(
@@ -522,6 +581,149 @@ class HomePage extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _HomeQuickSpaceGrid extends ConsumerWidget {
+  const _HomeQuickSpaceGrid();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.lunera;
+    final entries = ref.watch(journalProvider).value ?? <JournalEntry>[];
+    final now = DateTime.now();
+    final today = entries.where((e) => e.hasMood && sameDay(e.at, now)).toList()
+      ..sort((a, b) => b.at.compareTo(a.at));
+    final todayEntry = today.isNotEmpty ? today.first : null;
+    final todayMood = todayEntry != null ? moods[todayEntry.mood] : null;
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: AppCard(
+              padding: const EdgeInsets.all(14),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const CompanionChatPage(),
+                  ),
+                );
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: tokens.brandLavender.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: tokens.brandLavender.withValues(alpha: 0.36),
+                      ),
+                    ),
+                    child: Icon(
+                      LucideIcons.messageCircleHeart,
+                      size: 18,
+                      color: tokens.brandLavender,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    tr('Moonlight Chat'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    tr('Vent or talk anytime'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.35,
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: AppCard(
+              padding: const EdgeInsets.all(14),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                showSheet(
+                  context,
+                  todayEntry != null
+                      ? JournalSheet(initial: todayEntry)
+                      : const JournalSheet(),
+                );
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: (todayMood != null ? C.peony : tokens.powderBlue)
+                          .withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: (todayMood != null ? C.peony : tokens.powderBlue)
+                            .withValues(alpha: 0.32),
+                      ),
+                    ),
+                    child: Icon(
+                      todayMood?.$2 ?? LucideIcons.sunMedium,
+                      size: 18,
+                      color: todayMood != null ? C.peony : tokens.powderBlue,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    todayMood != null
+                        ? tr(todayMood.$1)
+                        : tr('Mood Check-in'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    todayMood != null
+                        ? tr('Logged today • Tap to edit')
+                        : tr('Log how today feels'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.35,
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

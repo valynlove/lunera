@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../companion_chat.dart';
 import '../../l10n.dart';
 import '../../repo.dart';
 import '../../sanctuary_data.dart';
@@ -12,6 +13,7 @@ import '../../voice_pitch.dart';
 import '../../workout_coach.dart';
 import '../companion_avatar.dart';
 import '../responsive.dart';
+import 'companion_chat_page.dart';
 import 'moonlight_lantern_page.dart';
 import 'safety_quiz_page.dart';
 import 'starlight_breath_page.dart';
@@ -32,6 +34,7 @@ class _SanctuaryPageState extends State<SanctuaryPage> {
   LanternState _state = const LanternState();
   bool _voiceUnlocked = false;
   int _workoutSessionsThisMonth = 0;
+  int _chatSessionsCount = 0;
   Repo? _repo;
   StreamSubscription<List<VoiceTestResult>>? _voiceSub;
 
@@ -79,6 +82,8 @@ class _SanctuaryPageState extends State<SanctuaryPage> {
       final loaded = await SanctuaryStore.load();
       final voiceUnlocked = await VoiceStore.isUnlocked();
       final workoutState = await WorkoutController.loadDirect(_repo?.uid);
+      final chatSessions =
+          await CompanionChatStore.loadSessions(uid: _repo?.uid);
       final now = DateTime.now();
       final monthCount = workoutState.logs
           .where((l) => l.at.year == now.year && l.at.month == now.month)
@@ -88,6 +93,7 @@ class _SanctuaryPageState extends State<SanctuaryPage> {
         _state = loaded;
         _voiceUnlocked = voiceUnlocked;
         _workoutSessionsThisMonth = monthCount;
+        _chatSessionsCount = chatSessions.length;
       });
     } catch (_) {
       // Non-critical visual summary; keep default state on storage errors.
@@ -110,6 +116,17 @@ class _SanctuaryPageState extends State<SanctuaryPage> {
         : tr('5 quick questions');
 
     final sanctuaryCards = <Widget>[
+      _SanctuaryCard(
+        icon: LucideIcons.messageCircleHeart,
+        accent: C.brandLavender,
+        title: tr('Moonlight Chat'),
+        subtitle: tr(
+            'Vent freely or chat through ideas with your companion at any hour'),
+        badgeText: _chatSessionsCount > 0
+            ? tr('{0} {0?chat|chats} saved', [_chatSessionsCount])
+            : tr('Listen & Discuss'),
+        onTap: () => _open(const CompanionChatPage()),
+      ),
       _SanctuaryCard(
         icon: LucideIcons.wind,
         accent: C.lavender,

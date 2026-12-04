@@ -2355,4 +2355,65 @@ const Map<String, String> idStrings = {
   'Failed to send test notification: {0}':
       'Gagal mengirim notifikasi uji coba: {0}',
   '+{0} more · Full release notes ↗': '+{0} lainnya · Catatan lengkap ↗',
+
+  // Moonlight Chat & Home declutter
+  "Today's rhythm": 'Ritme hari ini',
+  'Your space': 'Ruangmu',
+  'Moonlight Chat': 'Obrolan Cahaya Bulan',
+  'Vent or talk anytime': 'Curhat atau ngobrol kapan saja',
+  'Mood Check-in': 'Cek Suasana Hati',
+  'Logged today • Tap to edit': 'Tercatat hari ini • Ketuk untuk ubah',
+  'Log how today feels': 'Catat perasaanmu hari ini',
+  'Vent freely or chat through ideas with your companion at any hour':
+      'Curhat bebas atau ngobrol santai dengan temanmu kapan saja',
+  '{0} {0?chat|chats} saved': '{0} obrolan tersimpan',
+  'Listen & Discuss': 'Curhat & Diskusi',
+  'Listen & Vent': 'Curhat & Dengar',
+  'Casual Chat': 'Ngobrol Santai',
+  'Companion is thinking...': 'Temanmu sedang berpikir...',
+  'Listening softly': 'Mendengarkan dengan tenang',
+  'Ready to chat': 'Siap mengobrol',
+  'Listening...': 'Mendengarkan...',
+  'Conversations': 'Riwayat Obrolan',
+  'New chat': 'Obrolan baru',
+  'Quiet conversation': 'Obrolan tenang',
+  'No saved conversations yet. Start talking whenever you feel ready.':
+      'Belum ada riwayat obrolan. Mulai bercerita kapan pun kamu siap.',
+  'Delete conversation': 'Hapus obrolan',
+  'Delete conversation?': 'Hapus obrolan?',
+  'This removes the conversation from your device and cloud sync.':
+      'Ini akan menghapus obrolan dari perangkatmu dan sinkronisasi cloud.',
+  'Saved locally for offline reading and synced to your private account.':
+      'Disimpan lokal agar bisa dibaca offline dan disinkronkan ke akun pribadimu.',
+  'Saved locally on this device.': 'Disimpan lokal di perangkat ini.',
+  'Replies use Gemini AI (Free Tier). Avoid sharing sensitive medical details—your dose and lab logs are never auto-shared.':
+      'Balasan menggunakan Gemini AI (Free Tier). Hindari membagikan detail medis sensitif—catatan dosis & lab tidak pernah dibagikan otomatis.',
+  'A quiet space to let it out': 'Ruang tenang untuk bercerita',
+  'What would you like to talk about?': 'Lagi pengen bahas apa hari ini?',
+  'You do not have to explain everything neatly. Write in Indonesian or English—I am here to listen at your pace.':
+      'Kamu tidak perlu menjelaskan semuanya dengan rapi. Tulis dalam bahasa Indonesia atau Inggris—aku di sini mendengarkan pelan-pelan.',
+  'Bounce ideas, reflect on your day, or chat casually in Indonesian or English—no pressure, no judgment.':
+      'Tukar ide, refleksi harian, atau ngobrol santai dalam bahasa Indonesia atau Inggris—tanpa tekanan, tanpa menghakimi.',
+  'Write whatever is on your mind...': 'Tulis apa saja yang ada di pikiranmu...',
+  'Ask or talk about anything...': 'Tanya atau bahas apa saja...',
+  'I feel heavy today and just want to vent':
+      'Hari ini rasanya berat, pengen curhat aja',
+  'Help me untangle what is on my mind':
+      'Bantu aku urai pikiran yang lagi ruwet',
+  'I just need someone gentle to listen':
+      'Aku cuma butuh seseorang untuk mendengarkan',
+  'Let us chat about something light': 'Yuk ngobrol tentang hal yang ringan',
+  'Help me brainstorm a calm weekend idea':
+      'Bantu cari ide akhir pekan yang santai',
+  'I want to talk through a small decision':
+      'Aku mau bahas keputusan kecil nih',
+  'Retry': 'Coba lagi',
+  'You seem to be offline. Past chats stay readable, and you can retry once back online.':
+      'Kamu sedang offline. Riwayat obrolan tetap bisa dibaca, dan kamu bisa coba lagi saat online.',
+  'The companion is catching its breath (free-tier limit reached). Please try again in a moment.':
+      'Temanmu sedang istirahat sebentar (batas kuota gratis tercapai). Silakan coba lagi beberapa saat lagi.',
+  'Firebase AI Logic is not enabled on this project yet. Enable Gemini Developer API in Firebase Console and try again.':
+      'Firebase AI Logic belum aktif di proyek ini. Aktifkan Gemini Developer API di Firebase Console lalu coba lagi.',
+  'Could not reach your companion right now. Please try again.':
+      'Tidak dapat menghubungi temanmu saat ini. Silakan coba lagi.',
 };
