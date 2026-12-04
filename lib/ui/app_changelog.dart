@@ -42,10 +42,32 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
+      version: '3.0.4',
+      dateEn: 'December 4, 2026',
+      dateId: '4 Desember 2026',
+      isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Moonlight Chat (Firebase AI Logic): Added an empathetic AI companion chat with Listen & Vent and Casual Chat modes, streaming responses, automatic ID/EN language matching, Remote Config model switching with automatic fallback to gemini-3.5-flash-lite, offline-first local storage, and Cloud Firestore sync + JSON backup support.',
+          textId:
+              'Obrolan Cahaya Bulan (Firebase AI Logic): Menambahkan chatbot pendamping empatik dengan mode Curhat & Dengar serta Ngobrol Santai, respons streaming, penyesuaian bahasa otomatis ID/EN, pengaturan model Remote Config dengan fallback otomatis ke gemini-3.5-flash-lite, penyimpanan lokal offline-first, serta sinkronisasi Cloud Firestore & dukungan cadangan JSON.',
+        ),
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Calmer Home Header & 2-Column Your Space Shortcuts: Streamlined the Home top bar by moving "+ Add" next to Today\'s rhythm, grouped Moonlight Chat and Mood Check-in into a compact 2-column grid while keeping the Workout FAB, and added quick chat access from Calm Space and the Ambient Companion card.',
+          textId:
+              'Header Beranda Lebih Lega & Pintasan 2 Kolom Ruangmu: Menyederhanakan bar atas Beranda dengan memindahkan tombol "+ Tambah" sejajar Ritme hari ini, menyatukan Obrolan Cahaya Bulan dan Cek Suasana Hati ke grid 2 kolom ringkas sambil mempertahankan FAB Workout, serta menambahkan pintasan chat dari Ruang Tenang dan kartu Companion.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
       version: '3.0.3',
       dateEn: 'December 3, 2026',
       dateId: '3 Desember 2026',
-      isCurrent: true,
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.changed,

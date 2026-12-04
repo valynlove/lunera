@@ -4,6 +4,14 @@ All notable changes to the **Lunera** personal health & therapy tracking applica
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.4] - 2026-12-04
+
+### Added
+- **Moonlight Chat via Firebase AI Logic (`lib/companion_chat.dart`, `lib/ui/sanctuary/companion_chat_page.dart`, `lib/repo.dart`, `test/companion_chat_test.dart`):** Added an empathetic, bilingual (automatic ID/EN) companion chatbot powered by `firebase_ai` (Gemini Developer API Free Tier) with two selectable modes (*Listen & Vent* and *Casual Chat*), streaming responses, Firebase Remote Config model management (`gemini-3.8-flash` primary with automatic fallback to `gemini-3.5-flash-lite` on quota/rate-limit errors), one-time privacy notice (never auto-sharing medical/dose logs), offline-first local history, Cloud Firestore sync (`users/{uid}/companionChats`), and validated JSON backup/restore compatibility.
+
+### Changed
+- **Decluttered Home Header & 2-Column *Your Space* Grid (`lib/ui/home.dart`, `lib/ui/sanctuary/sanctuary_page.dart`, `lib/ui/ambient_companion.dart`, `lib/l10n_id.dart`):** Simplified the Home top bar by moving `+ Add` out of the header to sit beside *Today's rhythm*, grouped *Moonlight Chat* and *Mood Check-in* into a breathable 2-column *Your space* shortcut grid while retaining the Workout FAB, and added quick *Moonlight Chat* entry points in *Calm Space* (Sanctuary) and the *Ambient Companion* card.
+
 ## [3.0.3] - 2026-12-03
 
 ### Changed

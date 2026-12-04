@@ -13,6 +13,7 @@ import '../widget_sync.dart';
 import 'companion_avatar.dart';
 import 'daily_checkin_sheet.dart';
 import 'guides_page.dart';
+import 'sanctuary/companion_chat_page.dart';
 import 'sanctuary/starlight_breath_page.dart';
 
 /// Provider holding whether the ambient companion card is dismissed for the current session.
@@ -897,6 +898,20 @@ class _AmbientCompanionCardState extends ConsumerState<AmbientCompanionCard> {
                     spacing: 6,
                     runSpacing: 6,
                     children: [
+                      _CompanionTopicChip(
+                        icon: LucideIcons.messageCircleHeart,
+                        label: tr('Moonlight Chat'),
+                        selected: true,
+                        accent: C.brandLavender,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const CompanionChatPage(),
+                            ),
+                          );
+                        },
+                      ),
                       _CompanionTopicChip(
                         icon: LucideIcons.wind,
                         label: tr('Calm me'),

@@ -10,7 +10,7 @@ Offline-first, privacy-focused hormone therapy and personal wellness companion b
 Track dosing schedules, explore pharmacokinetic curves, rotate injection sites, and keep every record behind biometric lock.
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v3.0.3-7A5CE0?style=flat-square&labelColor=1B182E" alt="Version v3.0.3" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v3.0.4-7A5CE0?style=flat-square&labelColor=1B182E" alt="Version v3.0.4" /></a>
   <a href="https://flutter.dev"><img src="https://img.shields.io/badge/flutter-3.22+-BEA5FA?style=flat-square&labelColor=1B182E&logo=flutter&logoColor=BEA5FA" alt="Flutter 3.22+" /></a>
   <a href="https://dart.dev"><img src="https://img.shields.io/badge/dart-3.3+-85C5FA?style=flat-square&labelColor=1B182E&logo=dart&logoColor=85C5FA" alt="Dart 3.3+" /></a>
   <img src="https://img.shields.io/badge/storage-offline--first-7AC9A6?style=flat-square&labelColor=1B182E" alt="Offline-First" />

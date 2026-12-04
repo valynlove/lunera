@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'companion_chat.dart';
 import 'consultation_prep.dart';
 import 'milestones.dart';
 import 'models.dart';
@@ -330,6 +331,31 @@ class Repo {
         out.sort((a, b) => b.at.compareTo(a.at));
         return out;
       });
+  Stream<List<ChatSessionRecord>> companionChats() =>
+      _c('companionChats').snapshots().map((s) {
+        final out = <ChatSessionRecord>[];
+        for (final d in s.docs) {
+          try {
+            out.add(ChatSessionRecord.fromMap({...d.data(), 'id': d.id}));
+          } catch (_) {}
+        }
+        out.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+        return out;
+      });
+
+  Future<void> saveCompanionChat(ChatSessionRecord session) {
+    final clean = session.sanitized();
+    final id = clean.id.trim();
+    final ref = id.isEmpty
+        ? _c('companionChats').doc()
+        : _c('companionChats').doc(id);
+    final payload = clean.toMap()..remove('id');
+    return _safeWrite(() => ref.set(payload), targetDocs: [ref]);
+  }
+
+  Future<void> deleteCompanionChat(String id) =>
+      _safeWrite(() => _c('companionChats').doc(id).delete());
+
   Stream<Map<String, List<double>>> targets() =>
       _c('targets').snapshots().map((s) {
         final out = <String, List<double>>{};
@@ -781,6 +807,23 @@ class Repo {
         }
       }
     } catch (_) {}
+    try {
+      final localChats = await CompanionChatStore.loadSessions(uid: uid);
+      final remoteChats = <ChatSessionRecord>[];
+      try {
+        final snap = await _c('companionChats').get().timeout(_wait);
+        for (final d in snap.docs) {
+          remoteChats.add(ChatSessionRecord.fromMap({...d.data(), 'id': d.id}));
+        }
+      } catch (_) {}
+      final merged = CompanionChatStore.mergeSessionLists(
+        localChats,
+        remoteChats,
+      ).sessions;
+      if (merged.isNotEmpty) {
+        data['companionChats'] = [for (final s in merged) s.toMap()];
+      }
+    } catch (_) {}
     return const JsonEncoder.withIndent('  ', _enc).convert({
       // Kompatibilitas cadangan: mendukung tanda pengenal Lunera dan 'ritme' untuk backup lama.
       'metadata': {
@@ -895,6 +938,16 @@ class Repo {
         return r['routineTitle'] is String &&
             _isValidDate(r['at']) &&
             (dur == null || dur >= 0);
+      case 'companionChats':
+        final msgs = r['messages'];
+        return r['title'] is String &&
+            _isValidDate(r['updatedAt']) &&
+            msgs is List &&
+            msgs.every((m) =>
+                m is Map &&
+                m['text'] is String &&
+                (m['role'] == 'user' || m['role'] == 'model') &&
+                _isValidDate(m['at']));
       default:
         return true;
     }
@@ -931,6 +984,7 @@ class Repo {
       'workoutProfile',
       'workoutRoutines',
       'workoutLogs',
+      'companionChats',
     ]) {
       final rows = raw['data'][k];
       if (rows == null) continue;
@@ -1040,6 +1094,33 @@ class Repo {
         uid: uid,
       );
     }
+    final rawCompanionChats = dataMap['companionChats'] as List?;
+    if (rawCompanionChats != null) {
+      final items = <ChatSessionRecord>[
+        for (final r in rawCompanionChats)
+          if (r is Map)
+            ChatSessionRecord.fromMap(r.cast<String, dynamic>()).sanitized(),
+      ];
+      if (replace) {
+        final incomingIds = {for (final s in items) s.id};
+        try {
+          final snap = await _c('companionChats').get().timeout(_wait);
+          for (final d in snap.docs) {
+            if (!incomingIds.contains(d.id)) {
+              await deleteCompanionChat(d.id);
+            }
+          }
+        } catch (_) {}
+      }
+      for (final s in items) {
+        await saveCompanionChat(s);
+      }
+      await CompanionChatStore.importSessions(
+        rawCompanionChats,
+        replace: replace,
+        uid: uid,
+      );
+    }
   }
 
   // ---- Cadangan awan (disimpan di akun yang sama) ----
@@ -1109,6 +1190,9 @@ final measurementsProvider = StreamProvider<List<BodyMeasurement>>((r) =>
     r.watch(repoProvider)?.measurements() ?? Stream.value(<BodyMeasurement>[]));
 final voiceResultsProvider = StreamProvider<List<VoiceTestResult>>((r) =>
     r.watch(repoProvider)?.voiceResults() ?? Stream.value(<VoiceTestResult>[]));
+final companionChatsProvider = StreamProvider<List<ChatSessionRecord>>((r) =>
+    r.watch(repoProvider)?.companionChats() ??
+    Stream.value(<ChatSessionRecord>[]));
 final tabProvider = StateProvider<int>(
     (_) => 2); // tab aktif di Shell (default: 2 = Beranda/Home)
 final prefsProvider = StreamProvider<Prefs>(
