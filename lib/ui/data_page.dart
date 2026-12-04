@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../l10n.dart';
 import '../lock.dart';
 import 'backup_dialogs.dart';
+import 'loaders.dart';
 
 class DataPage extends ConsumerStatefulWidget {
   const DataPage({super.key});
@@ -115,6 +116,13 @@ class _DataPageState extends ConsumerState<DataPage> {
             IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(LucideIcons.arrowLeft)),
             Expanded(child: Text(tr('Data'), style: display(32))),
           ]),
+          if (busy) ...[
+            gap(10),
+            LuneraProgressBar(
+              label: tr('Processing backup...'),
+              color: C.lavender,
+            ),
+          ],
           gap(12),
           _Panel(
             icon: LucideIcons.wifiOff,
@@ -137,16 +145,26 @@ class _DataPageState extends ConsumerState<DataPage> {
               child: Row(
                 children: [
                   if (syncState.status == SyncStatus.syncing) ...[
-                    SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: C.lagoon),
-                    ),
-                    const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        tr('Syncing in background...'),
-                        style: TextStyle(fontSize: 12, color: C.lagoon, fontWeight: FontWeight.w600),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              LuneraProgressRing(size: 14, strokeWidth: 2, color: C.lagoon),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  tr('Syncing in background...'),
+                                  style: TextStyle(fontSize: 12, color: C.lagoon, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          LuneraProgressBar(height: 4, color: C.lagoon),
+                        ],
                       ),
                     ),
                   ] else if (syncState.status == SyncStatus.queuedOffline) ...[

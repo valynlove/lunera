@@ -1,10 +1,21 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:image/image.dart' as img;
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:lunera/companion_chat.dart';
+import 'package:lunera/companion_chat_controller.dart';
 import 'package:lunera/l10n.dart';
+import 'package:lunera/models.dart';
 import 'package:lunera/repo.dart';
 import 'package:lunera/theme.dart';
+import 'package:lunera/ui/loaders.dart';
 import 'package:lunera/ui/sanctuary/companion_chat_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -13,12 +24,15 @@ class _FakeAiBackend implements CompanionAiBackend {
     this.failModels = const {},
     this.errorText = '429 RESOURCE_EXHAUSTED: quota exceeded',
     this.chunks = const ['Halo, ', 'aku di sini mendengarkan.'],
+    this.gate,
   });
 
   final Set<String> failModels;
   final String errorText;
   final List<String> chunks;
+  final Completer<void>? gate;
   final List<String> calledModels = [];
+  final List<ChatImageAttachment?> receivedImages = [];
 
   @override
   Stream<String> streamReply({
@@ -27,8 +41,13 @@ class _FakeAiBackend implements CompanionAiBackend {
     required List<ChatMessage> history,
     required String userMessage,
     required double temperature,
+    ChatImageAttachment? image,
   }) async* {
     calledModels.add(modelName);
+    receivedImages.add(image);
+    if (gate != null) {
+      await gate!.future;
+    }
     if (failModels.contains(modelName)) {
       throw Exception(errorText);
     }
@@ -36,6 +55,16 @@ class _FakeAiBackend implements CompanionAiBackend {
       yield c;
     }
   }
+}
+
+Uint8List _createSamplePngBytes({int width = 64, int height = 48}) {
+  final sample = img.Image(width: width, height: height);
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      sample.setPixelRgba(x, y, 190, 165, 250, 255);
+    }
+  }
+  return Uint8List.fromList(img.encodePng(sample));
 }
 
 void main() {
@@ -47,6 +76,8 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    CompanionChatMediaStore.clearMemoryCache();
+    CompanionChatController.instance.resetForTest();
     await L10n.set('en');
   });
 
@@ -208,6 +239,81 @@ void main() {
     });
   });
 
+  group('ProxyCompanionAiBackend & SSE parser', () {
+    test('extractTextFromGeminiSseJson skips thought parts and keeps text', () {
+      const payload = '''
+{"candidates":[{"content":{"role":"model","parts":[{"thought":true,"text":"internal reasoning"},{"text":"Halo "},{"text":"kamu!"}]}}]}
+''';
+      expect(extractTextFromGeminiSseJson(payload), 'Halo kamu!');
+    });
+
+    test('streams SSE chunks via HTTPS proxy with Firebase Bearer token',
+        () async {
+      Uri? capturedUri;
+      String? capturedAuth;
+      Map<String, dynamic>? capturedBody;
+
+      final mockClient = MockClient.streaming((request, bodyStream) async {
+        capturedUri = request.url;
+        capturedAuth = request.headers['Authorization'];
+        final bodyStr = await bodyStream.bytesToString();
+        capturedBody = jsonDecode(bodyStr) as Map<String, dynamic>;
+        const sse =
+            'data: {"candidates":[{"content":{"parts":[{"thought":true,"text":"thinking..."}]}}]}\n\n'
+            'data: {"candidates":[{"content":{"parts":[{"text":"Hai, "}]}}]}\n\n'
+            'data: {"candidates":[{"content":{"parts":[{"text":"aku di sini."}]}}]}\n\n';
+        return http.StreamedResponse(
+          Stream.value(utf8.encode(sse)),
+          200,
+          headers: {'content-type': 'text/event-stream'},
+        );
+      });
+
+      final backend = ProxyCompanionAiBackend(
+        proxyBaseUrl: 'https://lunera-chat-proxy.example.workers.dev/',
+        httpClient: mockClient,
+        idTokenProvider: () async => 'fake-firebase-id-token',
+      );
+
+      final out = await backend
+          .streamReply(
+            modelName: 'gemini-3.8-flash',
+            systemInstruction: 'Be kind.',
+            history: const [],
+            userMessage: 'Halo',
+            temperature: 0.75,
+          )
+          .toList();
+
+      expect(
+        capturedUri.toString(),
+        'https://lunera-chat-proxy.example.workers.dev/v1/chat/stream',
+      );
+      expect(capturedAuth, 'Bearer fake-firebase-id-token');
+      expect(capturedBody?['model'], 'gemini-3.8-flash');
+      expect(out.join(), 'Hai, aku di sini.');
+    });
+
+    test('rejects insecure HTTP proxy URLs', () async {
+      final backend = ProxyCompanionAiBackend(
+        proxyBaseUrl: 'http://insecure.example.com',
+        idTokenProvider: () async => 'token',
+      );
+      await expectLater(
+        backend
+            .streamReply(
+              modelName: 'gemini-3.5-flash-lite',
+              systemInstruction: 'Be kind.',
+              history: const [],
+              userMessage: 'Hi',
+              temperature: 0.75,
+            )
+            .toList(),
+        throwsStateError,
+      );
+    });
+  });
+
   group('Repo.validate companionChats compatibility', () {
     test('accepts valid companionChats and rejects corrupted rows', () {
       final repo = Repo('test_uid');
@@ -290,9 +396,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('What would you like to talk about?'), findsOneWidget);
 
-      // Send a message and verify streamed response appears and persists locally.
+      // Send a message via Send button (Enter-to-send defaults to OFF) and verify streamed response persists locally.
       await tester.enterText(find.byType(TextField), 'Pengen ngobrol santai');
-      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.tap(find.byIcon(LucideIcons.sendHorizontal));
       await tester.pumpAndSettle();
 
       expect(find.text('Pengen ngobrol santai'), findsOneWidget);
@@ -302,6 +408,509 @@ void main() {
       expect(saved.length, 1);
       expect(saved.first.messages.length, 2);
       expect(saved.first.mode, ChatMode.discuss);
+    });
+  });
+
+  group('Photo chat compression, cross-device media store & multimodal proxy',
+      () {
+    test('compressCompanionPhoto produces compact JPEG and strips EXIF',
+        () async {
+      final png = _createSamplePngBytes(width: 96, height: 64);
+      final compressed = await compressCompanionPhoto(png, fileName: 'me.png');
+      expect(compressed, isNotNull);
+      expect(compressed!.mimeType, 'image/jpeg');
+      expect(compressed.bytes.length, greaterThan(100));
+      expect(compressed.base64Data.length,
+          lessThanOrEqualTo(kMaxChatPhotoBase64Chars));
+      // JPEG SOI magic bytes (0xFF, 0xD8)
+      expect(compressed.bytes[0], 0xFF);
+      expect(compressed.bytes[1], 0xD8);
+    });
+
+    test('CompanionChatMediaStore caches locally, loads remotely, and cleans up',
+        () async {
+      final jpg = (await compressCompanionPhoto(_createSamplePngBytes()))!;
+      const imgId = 'img_test_1';
+
+      // Save locally and reload offline
+      await CompanionChatMediaStore.saveLocal(imgId, jpg.base64Data,
+          uid: 'u1');
+      CompanionChatMediaStore.clearMemoryCache();
+      final localLoaded =
+          await CompanionChatMediaStore.loadBytes(imgId, uid: 'u1');
+      expect(localLoaded, isNotNull);
+      expect(localLoaded!.length, jpg.bytes.length);
+
+      // Remote fallback when opening on another device
+      const remoteId = 'img_remote_2';
+      var remoteCalls = 0;
+      final remoteLoaded = await CompanionChatMediaStore.loadBytes(
+        remoteId,
+        uid: 'u1',
+        remoteLoader: (id) async {
+          remoteCalls++;
+          return jpg.base64Data;
+        },
+      );
+      expect(remoteLoaded, isNotNull);
+      expect(remoteCalls, 1);
+
+      // Subsequent read hits memory/local without remote fetch
+      final cachedAgain = await CompanionChatMediaStore.loadBytes(
+        remoteId,
+        uid: 'u1',
+        remoteLoader: (_) async {
+          remoteCalls++;
+          return jpg.base64Data;
+        },
+      );
+      expect(cachedAgain, isNotNull);
+      expect(remoteCalls, 1);
+
+      // Delete removes from memory & SharedPreferences
+      await CompanionChatMediaStore.deleteLocal([imgId, remoteId], uid: 'u1');
+      expect(
+        await CompanionChatMediaStore.loadBytes(imgId, uid: 'u1'),
+        isNull,
+      );
+    });
+
+    test('ProxyCompanionAiBackend includes inlineData for photo messages',
+        () async {
+      Map<String, dynamic>? capturedBody;
+      final mockClient = MockClient.streaming((request, bodyStream) async {
+        final bodyStr = await bodyStream.bytesToString();
+        capturedBody = jsonDecode(bodyStr) as Map<String, dynamic>;
+        const sse =
+            'data: {"candidates":[{"content":{"parts":[{"text":"Wah hangat banget suasananya!"}]}}]}\n\n';
+        return http.StreamedResponse(
+          Stream.value(utf8.encode(sse)),
+          200,
+          headers: {'content-type': 'text/event-stream'},
+        );
+      });
+
+      final backend = ProxyCompanionAiBackend(
+        proxyBaseUrl: 'https://lunera-chat-proxy.example.workers.dev',
+        httpClient: mockClient,
+        idTokenProvider: () async => 'fake-token',
+      );
+      final photo = (await compressCompanionPhoto(_createSamplePngBytes()))!;
+
+      final out = await backend
+          .streamReply(
+            modelName: 'gemini-3.8-flash',
+            systemInstruction: CompanionChatService.systemPromptFor(
+                ChatMode.listen),
+            history: const [],
+            userMessage: '',
+            temperature: 0.75,
+            image: photo,
+          )
+          .toList();
+
+      expect(out.join(), 'Wah hangat banget suasananya!');
+      final contents = capturedBody?['contents'] as List;
+      final parts = (contents.last as Map)['parts'] as List;
+      expect(parts.length, 2);
+      expect(parts.first['inlineData']['mimeType'], 'image/jpeg');
+      expect(parts.first['inlineData']['data'], photo.base64Data);
+      expect((parts.last['text'] as String).isNotEmpty, isTrue);
+    });
+
+    test('ChatMessage imageId round-trips and validates in Repo.validate', () {
+      final now = DateTime.utc(2026, 12, 4, 12, 0);
+      final msg = ChatMessage(
+        id: 'u_photo',
+        role: 'user',
+        text: '',
+        at: now,
+        imageId: 'img_123',
+      );
+      final restored = ChatMessage.fromMap(msg.toMap());
+      expect(restored.hasImage, isTrue);
+      expect(restored.imageId, 'img_123');
+      expect(ChatSessionRecord.deriveTitleFromMessages([restored]),
+          'Shared photo');
+
+      final repo = Repo('test_uid');
+      final backupWithPhoto = {
+        'metadata': {'app': 'lunera', 'version': 1},
+        'data': {
+          'companionChats': [
+            {
+              'id': 'chat_photo',
+              'title': 'Shared photo',
+              'mode': 'listen',
+              'createdAt': now.toIso8601String(),
+              'updatedAt': now.toIso8601String(),
+              'messages': [restored.toMap()],
+            },
+          ],
+        },
+      };
+      expect(repo.validate(backupWithPhoto), 1);
+
+      final badImageIdBackup = {
+        'metadata': {'app': 'lunera', 'version': 1},
+        'data': {
+          'companionChats': [
+            {
+              'id': 'chat_bad_img',
+              'title': 'Bad',
+              'updatedAt': now.toIso8601String(),
+              'messages': [
+                {
+                  'id': 'u1',
+                  'role': 'user',
+                  'text': 'Hi',
+                  'at': now.toIso8601String(),
+                  'imageId': 12345,
+                },
+              ],
+            },
+          ],
+        },
+      };
+      expect(() => repo.validate(badImageIdBackup), throwsFormatException);
+    });
+  });
+
+  group('CompanionChatController away-notification lifecycle', () {
+    test('does not notify when user stays inside visible chat in foreground',
+        () async {
+      final notified = <String>[];
+      final ctrl = CompanionChatController(
+        observeLifecycle: false,
+        notifyReply: ({required String sessionId, required Prefs prefs}) async {
+          notified.add(sessionId);
+        },
+      );
+      ctrl.attachChatPage();
+      ctrl.setAppInForegroundForTest(true);
+
+      final service = CompanionChatService(
+        backend: _FakeAiBackend(chunks: const ['Aku dengar.']),
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final now = DateTime.now();
+      final session = ChatSessionRecord(
+        id: 'chat_visible',
+        title: '',
+        mode: ChatMode.listen,
+        createdAt: now,
+        updatedAt: now,
+        messages: const [],
+      );
+
+      final done = await ctrl.sendMessage(
+        service: service,
+        session: session,
+        text: 'Halo',
+      );
+      expect(done, isNotNull);
+      expect(notified, isEmpty);
+      expect(ctrl.unreadReplyNotice, isNull);
+    });
+
+    test('notifies & emits in-app notice when user leaves chat mid-stream',
+        () async {
+      final notified = <String>[];
+      final gate = Completer<void>();
+      final ctrl = CompanionChatController(
+        observeLifecycle: false,
+        notifyReply: ({required String sessionId, required Prefs prefs}) async {
+          notified.add(sessionId);
+        },
+      );
+      ctrl.attachChatPage();
+      ctrl.setAppInForegroundForTest(true);
+
+      final service = CompanionChatService(
+        backend: _FakeAiBackend(chunks: const ['Selesai membalas!'], gate: gate),
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final now = DateTime.now();
+      final session = ChatSessionRecord(
+        id: 'chat_left',
+        title: '',
+        mode: ChatMode.listen,
+        createdAt: now,
+        updatedAt: now,
+        messages: const [],
+      );
+
+      final future = ctrl.sendMessage(
+        service: service,
+        session: session,
+        text: 'Curhat dulu',
+      );
+      // User leaves Ruang Obrolan before AI finishes
+      ctrl.detachChatPage();
+      gate.complete();
+
+      final completed = await future;
+      expect(completed?.messages.last.text, 'Selesai membalas!');
+      expect(notified, ['chat_left']);
+      expect(ctrl.unreadReplyNotice?.sessionId, 'chat_left');
+    });
+
+    test('notifies without in-app snackbar when app is minimized in background',
+        () async {
+      final notified = <String>[];
+      final gate = Completer<void>();
+      final ctrl = CompanionChatController(
+        observeLifecycle: false,
+        notifyReply: ({required String sessionId, required Prefs prefs}) async {
+          notified.add(sessionId);
+        },
+      );
+      ctrl.attachChatPage();
+      ctrl.setAppInForegroundForTest(true);
+
+      final service = CompanionChatService(
+        backend: _FakeAiBackend(chunks: const ['Balasan background!'], gate: gate),
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final now = DateTime.now();
+      final session = ChatSessionRecord(
+        id: 'chat_bg',
+        title: '',
+        mode: ChatMode.discuss,
+        createdAt: now,
+        updatedAt: now,
+        messages: const [],
+      );
+
+      final future = ctrl.sendMessage(
+        service: service,
+        session: session,
+        text: 'Tunggu ya',
+      );
+      // User minimizes app while still on chat page
+      ctrl.setAppInForegroundForTest(false);
+      gate.complete();
+
+      final completed = await future;
+      expect(completed?.messages.last.text, 'Balasan background!');
+      expect(notified, ['chat_bg']);
+      expect(ctrl.unreadReplyNotice, isNull);
+    });
+  });
+
+  group('Loader widgets & Photo chat UI smoke tests', () {
+    testWidgets('renders AI Shimmer, Skeleton, Progress Bar, Ring, Shape Morph',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  AiShimmerIndicator(label: 'Listening...'),
+                  SizedBox(height: 8),
+                  LuneraSkeletonBox(width: 120, height: 20),
+                  SizedBox(height: 8),
+                  LuneraProgressBar(value: 0.65, label: 'Uploading'),
+                  SizedBox(height: 8),
+                  LuneraProgressRing(value: 0.72, size: 48, showPercent: true),
+                  SizedBox(height: 8),
+                  LuneraShapeMorph(label: 'Preparing your space...'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Listening...'), findsOneWidget);
+      expect(find.text('Uploading'), findsOneWidget);
+      expect(find.text('65%'), findsOneWidget);
+      expect(find.text('72%'), findsOneWidget);
+      expect(find.text('Preparing your space...'), findsOneWidget);
+    });
+
+    testWidgets('attaches and sends a photo inside CompanionChatPage',
+        (tester) async {
+      final png = _createSamplePngBytes(width: 48, height: 48);
+      final fake = _FakeAiBackend(
+        chunks: const ['Kelihatannya hangat dan nyaman banget!'],
+      );
+      final service = CompanionChatService(
+        backend: fake,
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final ctrl = CompanionChatController(observeLifecycle: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(
+            service: service,
+            controller: ctrl,
+            photoPicker: (_) async => png,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open photo source bottom sheet (Android test default) and choose gallery.
+      await tester.tap(find.byIcon(LucideIcons.imagePlus));
+      await tester.pumpAndSettle();
+      expect(find.text('Attach a photo'), findsOneWidget);
+      expect(find.text('Take a photo'), findsOneWidget);
+      expect(find.text('Choose from gallery'), findsOneWidget);
+
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Choose from gallery'));
+        await tester.pump();
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.text('Photo ready to share'), findsOneWidget);
+
+      // Send photo with caption via Send button.
+      await tester.enterText(find.byType(TextField), 'Selfie habis jalan sore');
+      await tester.tap(find.byIcon(LucideIcons.sendHorizontal));
+      await tester.pumpAndSettle();
+
+      expect(fake.receivedImages.length, 1);
+      expect(fake.receivedImages.first, isNotNull);
+      expect(find.text('Selfie habis jalan sore'), findsOneWidget);
+      expect(
+          find.text('Kelihatannya hangat dan nyaman banget!'), findsOneWidget);
+      expect(find.byType(Image), findsWidgets);
+    });
+
+    test('parseJournalSummaryResponse and buildOfflineJournalSummary work cleanly',
+        () {
+      final parsed = parseJournalSummaryResponse(
+        'MOOD: calm\nSUMMARY:\nAku merasa lebih lega setelah cerita hari ini.',
+      );
+      expect(parsed.mood, 'calm');
+      expect(parsed.text, 'Aku merasa lebih lega setelah cerita hari ini.');
+      expect(parsed.usedFallback, isFalse);
+
+      final invalidMood = parseJournalSummaryResponse(
+        'MOOD: unknown_mood\nSUMMARY:\nJust a quiet reflection.',
+      );
+      expect(invalidMood.mood, isNull);
+      expect(invalidMood.text, 'Just a quiet reflection.');
+
+      final now = DateTime.utc(2026, 12, 4, 21, 0);
+      final offline = buildOfflineJournalSummary(
+        ChatSessionRecord(
+          id: 's1',
+          title: 'Capek',
+          mode: ChatMode.listen,
+          createdAt: now,
+          updatedAt: now,
+          messages: [
+            ChatMessage(id: 'u1', role: 'user', text: 'Hari ini melelahkan', at: now),
+            ChatMessage(id: 'm1', role: 'model', text: 'Istirahat ya', at: now),
+            ChatMessage(id: 'u2', role: 'user', text: 'Sekarang agak lega', at: now),
+          ],
+        ),
+      );
+      expect(offline.usedFallback, isTrue);
+      expect(offline.text, contains('Hari ini melelahkan'));
+      expect(offline.text, contains('Sekarang agak lega'));
+    });
+
+    testWidgets(
+        'Enter-to-send defaults OFF, sends on submit when toggled ON, and summarizes chat to Journal before deleting',
+        (tester) async {
+      final savedJournals = <JournalEntry>[];
+      final fake = _FakeAiBackend(
+        chunks: const [
+          'MOOD: calm\nSUMMARY:\nHari ini aku merasa lebih tenang setelah bercerita.'
+        ],
+      );
+      final service = CompanionChatService(
+        backend: fake,
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final ctrl = CompanionChatController(observeLifecycle: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(
+            service: service,
+            controller: ctrl,
+            onSaveJournal: (e) async => savedJournals.add(e),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Default OFF: receiveAction(send) does not submit.
+      await tester.enterText(find.byType(TextField), 'Draft belum selesai');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      expect(fake.calledModels, isEmpty);
+
+      // Open Conversations sheet and toggle "Press Enter to send" ON.
+      await tester.tap(find.byIcon(LucideIcons.history));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Press Enter to send'));
+      await tester.pumpAndSettle();
+      expect(await CompanionChatStore.isEnterToSendEnabled(), isTrue);
+
+      // Close sheet and submit via keyboard action.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Curhat singkat hari ini');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      expect(fake.calledModels.length, 1);
+
+      // Open Conversations sheet, tap delete, choose Summarize to Journal & Delete.
+      await tester.tap(find.byIcon(LucideIcons.history));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(LucideIcons.trash2));
+      await tester.pumpAndSettle();
+      expect(find.text('Summarize to Journal & Delete'), findsOneWidget);
+
+      await tester.tap(find.text('Summarize to Journal & Delete'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Journal Summary Preview'), findsOneWidget);
+      expect(
+        find.text('Hari ini aku merasa lebih tenang setelah bercerita.'),
+        findsOneWidget,
+      );
+
+      // Save to Journal & Delete -> journal saved and conversation removed!
+      await tester.tap(find.text('Save to Journal & Delete'));
+      await tester.pumpAndSettle();
+
+      expect(savedJournals.length, 1);
+      expect(savedJournals.single.mood, 'calm');
+      expect(
+        savedJournals.single.text,
+        'Hari ini aku merasa lebih tenang setelah bercerita.',
+      );
+      expect(await CompanionChatStore.loadSessions(), isEmpty);
     });
   });
 }

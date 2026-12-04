@@ -16,14 +16,16 @@ import 'companion_avatar.dart';
 
 /// 60-second gentle daily check-in flow combining mood, hydration, and 3 calm breaths.
 class DailyCheckInSheet extends ConsumerStatefulWidget {
-  const DailyCheckInSheet({super.key});
+  const DailyCheckInSheet({super.key, this.initialStep = 0});
+
+  final int initialStep;
 
   @override
   ConsumerState<DailyCheckInSheet> createState() => _DailyCheckInSheetState();
 }
 
 class _DailyCheckInSheetState extends ConsumerState<DailyCheckInSheet> {
-  int _step = 0; // 0: mood & symptoms, 1: hydration & dose check, 2: 3 breaths
+  late int _step; // 0: mood & symptoms, 1: hydration & dose check, 2: 3 breaths
   String? _mood;
   final Set<String> _symptoms = <String>{};
   int _waterCups = 0;
@@ -33,6 +35,7 @@ class _DailyCheckInSheetState extends ConsumerState<DailyCheckInSheet> {
   @override
   void initState() {
     super.initState();
+    _step = widget.initialStep.clamp(0, 2);
     _loadWater();
   }
 

@@ -14,6 +14,7 @@ import 'package:lunera/ui/calendar.dart';
 import 'package:lunera/ui/home.dart';
 import 'package:lunera/ui/levels.dart';
 import 'package:lunera/ui/more.dart';
+import 'package:lunera/ui/profile_page.dart';
 import 'package:lunera/ui/settings_page.dart';
 import 'package:lunera/ui/shell.dart';
 import 'package:lunera/ui/supplies.dart';
@@ -146,6 +147,7 @@ void main() {
         ('CalendarPage', const CalendarPage()),
         ('SuppliesPage', const SuppliesPage()),
         ('MorePage', const MorePage()),
+        ('ProfilePage', const ProfilePage(enableHero: false)),
         ('SettingsPage', const SettingsPage()),
       ];
 
