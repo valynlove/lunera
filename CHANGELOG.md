@@ -4,6 +4,11 @@ All notable changes to the **Lunera** personal health & therapy tracking applica
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.6] - 2026-12-04
+
+### Fixed
+- **Android Release Build (`android/settings.gradle.kts`):** Upgraded the Kotlin Gradle plugin to 2.4.0 to match the Kotlin metadata version used by the Firebase Auth Android dependency and unblock release APK compilation.
+
 ## [3.0.5] - 2026-12-04
 
 ### Fixed
