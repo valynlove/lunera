@@ -4,6 +4,11 @@ All notable changes to the **Lunera** personal health & therapy tracking applica
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.7] - 2026-12-04
+
+### Fixed
+- **In-App Version Metadata (`lib/update_checker.dart`, `lib/ui/app_changelog.dart`):** Synchronized the in-app version and update checker with the published release, preventing v3.0.6 from being shown as an available update when it is already installed.
+
 ## [3.0.6] - 2026-12-04
 
 ### Fixed
