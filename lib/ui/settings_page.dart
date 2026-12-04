@@ -25,6 +25,7 @@ import 'about_sheet.dart';
 import 'auth.dart';
 import 'backup_dialogs.dart';
 import 'data_page.dart';
+import 'loaders.dart';
 import 'responsive.dart';
 import 'sanctuary/workout_page.dart';
 import 'security_page.dart';
@@ -43,6 +44,9 @@ class SettingsPage extends ConsumerStatefulWidget {
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _busyCloud = false;
   bool _hydrationNotify = false;
+  List<String> _hydrationTimes = List<String>.from(defaultHydrationTimes);
+  bool _dailyCheckInNotify = false;
+  String _dailyCheckInTime = defaultDailyCheckInTime;
 
   @override
   void initState() {
@@ -53,11 +57,31 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Future<void> _loadHydrationNotify() async {
     try {
       final enabled = await AppNotifier.instance.isHydrationReminderEnabled();
+      final times = await AppNotifier.instance.getHydrationReminderTimes();
+      final checkInOn =
+          await AppNotifier.instance.isDailyCheckInReminderEnabled();
+      final checkInTime =
+          await AppNotifier.instance.getDailyCheckInReminderTime();
       if (mounted) {
-        setState(() => _hydrationNotify = enabled);
+        setState(() {
+          _hydrationNotify = enabled;
+          _hydrationTimes = times;
+          _dailyCheckInNotify = checkInOn;
+          _dailyCheckInTime = checkInTime;
+        });
       }
     } catch (_) {}
   }
+
+  TimeOfDay _parseTimeOfDay(String hhmm) {
+    final parts = hhmm.split(':');
+    final h = parts.length == 2 ? (int.tryParse(parts[0]) ?? 20).clamp(0, 23) : 20;
+    final m = parts.length == 2 ? (int.tryParse(parts[1]) ?? 30).clamp(0, 59) : 30;
+    return TimeOfDay(hour: h, minute: m);
+  }
+
+  String _formatTimeOfDay(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   void _save(Prefs p) => ref.read(repoProvider)?.setPrefs(p);
 
@@ -712,11 +736,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         await _saveCloudBackup();
                       },
                 icon: _busyCloud
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                    ? const LuneraProgressRing(size: 16, strokeWidth: 2)
                     : const Icon(LucideIcons.cloudUpload, size: 18),
                 label: Text(tr('Save Cloud Backup Now')),
               ),
@@ -962,7 +982,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     title: Text(tr('Hydration reminders'),
                         style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(
-                      tr('Gentle daily water reminders at 10:00, 14:00, 18:00 & 21:00.'),
+                      tr('Gentle daily water reminders at {0}.', [
+                        _hydrationTimes.join(', '),
+                      ]),
                       style: TextStyle(fontSize: 12, color: muted),
                     ),
                     value: _hydrationNotify,
@@ -986,6 +1008,141 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           .setHydrationReminderEnabled(v, p);
                     },
                   ),
+                  if (_hydrationNotify) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final slot in _hydrationTimes)
+                            InputChip(
+                              label: Text(slot, style: tabular(const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+                              onPressed: () async {
+                                final picked = await showTimePicker(
+                                  context: sheetCtx,
+                                  initialTime: _parseTimeOfDay(slot),
+                                );
+                                if (picked == null) return;
+                                final updated = normalizeHydrationTimes([
+                                  for (final item in _hydrationTimes)
+                                    item == slot ? _formatTimeOfDay(picked) : item,
+                                ]);
+                                setState(() => _hydrationTimes = updated);
+                                setSheetState(() {});
+                                await AppNotifier.instance
+                                    .setHydrationReminderTimes(updated, p);
+                              },
+                              onDeleted: _hydrationTimes.length > 1
+                                  ? () async {
+                                      HapticFeedback.selectionClick();
+                                      final updated = normalizeHydrationTimes([
+                                        for (final item in _hydrationTimes)
+                                          if (item != slot) item,
+                                      ]);
+                                      setState(() => _hydrationTimes = updated);
+                                      setSheetState(() {});
+                                      await AppNotifier.instance
+                                          .setHydrationReminderTimes(updated, p);
+                                    }
+                                  : null,
+                            ),
+                          if (_hydrationTimes.length < 8)
+                            ActionChip(
+                              avatar: const Icon(LucideIcons.plus, size: 14),
+                              label: Text(tr('Add time')),
+                              onPressed: () async {
+                                final picked = await showTimePicker(
+                                  context: sheetCtx,
+                                  initialTime: const TimeOfDay(hour: 12, minute: 0),
+                                );
+                                if (picked == null) return;
+                                final updated = normalizeHydrationTimes([
+                                  ..._hydrationTimes,
+                                  _formatTimeOfDay(picked),
+                                ]);
+                                setState(() => _hydrationTimes = updated);
+                                setSheetState(() {});
+                                await AppNotifier.instance
+                                    .setHydrationReminderTimes(updated, p);
+                              },
+                            ),
+                          if (_hydrationTimes.join(',') !=
+                              defaultHydrationTimes.join(','))
+                            ActionChip(
+                              label: Text(tr('Reset')),
+                              onPressed: () async {
+                                HapticFeedback.selectionClick();
+                                final reset =
+                                    List<String>.from(defaultHydrationTimes);
+                                setState(() => _hydrationTimes = reset);
+                                setSheetState(() {});
+                                await AppNotifier.instance
+                                    .setHydrationReminderTimes(reset, p);
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const Divider(height: 20),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(tr('Daily check-in reminder'),
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(
+                      tr('Gentle evening check-in at {0} for mood & reflection.',
+                          [_dailyCheckInTime]),
+                      style: TextStyle(fontSize: 12, color: muted),
+                    ),
+                    value: _dailyCheckInNotify,
+                    onChanged: (v) async {
+                      HapticFeedback.selectionClick();
+                      if (v &&
+                          !await AppNotifier.instance.requestPermission()) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(tr(
+                                  'Notification permission was denied. Enable it in system settings.')),
+                            ),
+                          );
+                        }
+                        return;
+                      }
+                      setState(() => _dailyCheckInNotify = v);
+                      setSheetState(() {});
+                      await AppNotifier.instance
+                          .setDailyCheckInReminderEnabled(v, p);
+                    },
+                  ),
+                  if (_dailyCheckInNotify)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: ActionChip(
+                          avatar: const Icon(LucideIcons.clock, size: 14),
+                          label: Text(
+                            tr('Reminder time: {0}', [_dailyCheckInTime]),
+                            style: tabular(const TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.w600)),
+                          ),
+                          onPressed: () async {
+                            final picked = await showTimePicker(
+                              context: sheetCtx,
+                              initialTime: _parseTimeOfDay(_dailyCheckInTime),
+                            );
+                            if (picked == null) return;
+                            final next = _formatTimeOfDay(picked);
+                            setState(() => _dailyCheckInTime = next);
+                            setSheetState(() {});
+                            await AppNotifier.instance
+                                .setDailyCheckInReminderTime(next, p);
+                          },
+                        ),
+                      ),
+                    ),
                 ],
               ],
             );

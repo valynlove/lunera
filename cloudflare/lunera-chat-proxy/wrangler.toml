@@ -1,0 +1,11 @@
+name = "lunera-chat-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+FIREBASE_PROJECT_ID = "mylittleproject1-54cc5"
+ALLOWED_MODELS = "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-4-hydrogen,gemini-2.5-flash,gemini-2.5-flash-lite"
+
+# Never put GEMINI_API_KEY here. Set it as an encrypted secret via:
+#   npx wrangler secret put GEMINI_API_KEY
+# or in Cloudflare Dashboard -> Workers & Pages -> lunera-chat-proxy -> Settings -> Variables and Secrets.

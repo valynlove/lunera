@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lunera/l10n.dart';
 import 'package:lunera/models.dart';
 import 'package:lunera/notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('Lunera Notifications & Preferences Tests', () {
@@ -254,6 +256,164 @@ void main() {
       final dose = buildDoseNotificationDetails(withActions: false);
       expect(dose.android?.channelId, equals('doses'));
       expect(dose.android?.importance, equals(Importance.max));
+    });
+
+    test(
+        'companionReplyNotificationText respects discreet modes & routes chat payload',
+        () async {
+      AppNotifier.pendingCompanionChat.value = null;
+
+      for (final lang in ['en', 'id']) {
+        L10n.notifier.value = lang;
+        final (offTitle, offBody) =
+            companionReplyNotificationText(const Prefs(discreetNotify: 'off'));
+        expect(offTitle.isNotEmpty, isTrue);
+        expect(offBody.isNotEmpty, isTrue);
+
+        final (wellTitle, wellBody) = companionReplyNotificationText(
+            const Prefs(discreetNotify: 'wellness'));
+        expect('$wellTitle $wellBody', isNot(contains('Chat')));
+        expect('$wellTitle $wellBody', isNot(contains('Obrolan')));
+
+        final (minTitle, minBody) = companionReplyNotificationText(
+            const Prefs(discreetNotify: 'minimal'));
+        expect(minTitle, equals('Lunera ✦'));
+        expect(minBody, isNotEmpty);
+      }
+
+      final payload = companionChatPayload('chat_abc_123');
+      expect(parseCompanionChatPayload(payload), equals('chat_abc_123'));
+      expect(parseCompanionChatPayload('not json'), isNull);
+      expect(parseCompanionChatPayload('{"k":"snz","sid":"x"}'), isNull);
+
+      await AppNotifier.handleNotificationResponse(
+        NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+          payload: payload,
+        ),
+      );
+      expect(AppNotifier.pendingCompanionChat.value, equals('chat_abc_123'));
+      AppNotifier.pendingCompanionChat.value = null;
+
+      final chatAndroid = AppNotifier.instance.companionChatDetails.android!;
+      expect(chatAndroid.channelId, equals('companion_chat'));
+      expect(chatAndroid.importance, equals(Importance.high));
+      expect(
+        chatAndroid.sound,
+        equals(const RawResourceAndroidNotificationSound('lunera_chime')),
+      );
+    });
+
+    test(
+        'custom hydration times, daily check-in text, and quick notification actions work end-to-end',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      AppNotifier.pendingCheckInStep.value = null;
+      AppNotifier.pendingWorkoutNotifyAction.value = null;
+
+      // Custom hydration time normalization (dedup, sort, invalid filter, fallback)
+      expect(
+        normalizeHydrationTimes(['21:00', '8:30', '08:30', 'bad', '14:15']),
+        equals(['08:30', '14:15', '21:00']),
+      );
+      expect(normalizeHydrationTimes(const []), equals(defaultHydrationTimes));
+      expect(normalizeClockTime('9:5'), equals('09:05'));
+      expect(normalizeClockTime('invalid'), equals(defaultDailyCheckInTime));
+
+      // Daily check-in discreet privacy copy
+      for (final lang in ['en', 'id']) {
+        L10n.notifier.value = lang;
+        final (offT, offB) =
+            dailyCheckInNotificationText(const Prefs(discreetNotify: 'off'));
+        expect(offT.isNotEmpty && offB.isNotEmpty, isTrue);
+        final (wellT, wellB) = dailyCheckInNotificationText(
+            const Prefs(discreetNotify: 'wellness'));
+        expect(wellT.isNotEmpty && wellB.isNotEmpty, isTrue);
+        final (minT, minB) = dailyCheckInNotificationText(
+            const Prefs(discreetNotify: 'minimal'));
+        expect(minT, equals('Lunera ✦'));
+        expect(minB.isNotEmpty, isTrue);
+      }
+
+      // High-importance channels & quick actions on Hydration, Workout, and Daily Check-In
+      final hydroA = AppNotifier.instance.hydrationDetails.android!;
+      expect(hydroA.importance, equals(Importance.high));
+      expect(
+        hydroA.actions?.map((a) => a.id).toList(),
+        contains(logWaterCupActionId),
+      );
+
+      final workA = AppNotifier.instance.workoutDetails.android!;
+      expect(workA.importance, equals(Importance.high));
+      expect(
+        workA.actions?.map((a) => a.id).toList(),
+        containsAll([workoutStartActionId, workoutRestActionId]),
+      );
+
+      final checkInA = AppNotifier.instance.dailyCheckInDetails.android!;
+      expect(checkInA.importance, equals(Importance.high));
+
+      // Quick +1 Cup action increments today's SharedPreferences counter
+      final prevWaterTick = AppNotifier.quickWaterLogged.value;
+      await AppNotifier.handleNotificationResponse(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotificationAction,
+          actionId: logWaterCupActionId,
+          payload: 'hydration_reminder',
+        ),
+      );
+      expect(AppNotifier.quickWaterLogged.value, equals(prevWaterTick + 1));
+      final sp = await SharedPreferences.getInstance();
+      expect(sp.getInt('cmp_hydration_cups'), equals(1));
+
+      // Hydration & Daily Check-In body taps route to step 1 and step 0
+      await AppNotifier.handleNotificationResponse(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+          payload: 'hydration_reminder',
+        ),
+      );
+      expect(AppNotifier.pendingCheckInStep.value, equals(1));
+      await AppNotifier.handleNotificationResponse(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+          payload: 'daily_checkin_reminder',
+        ),
+      );
+      expect(AppNotifier.pendingCheckInStep.value, equals(0));
+      AppNotifier.pendingCheckInStep.value = null;
+
+      // Workout Start & Rest today quick actions route and persist rest day
+      await AppNotifier.handleNotificationResponse(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotificationAction,
+          actionId: workoutStartActionId,
+          payload: 'workout_reminder',
+        ),
+      );
+      expect(AppNotifier.pendingWorkoutNotifyAction.value, equals('start'));
+
+      await AppNotifier.handleNotificationResponse(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotificationAction,
+          actionId: workoutRestActionId,
+          payload: 'workout_reminder',
+        ),
+      );
+      expect(AppNotifier.pendingWorkoutNotifyAction.value, equals('rest'));
+      final rawWorkout = sp.getString('lunera_workout_v1');
+      expect(rawWorkout, isNotNull);
+      final decoded = (jsonDecode(rawWorkout!) as Map).cast<String, dynamic>();
+      final profile = WorkoutProfile.from(
+          'default', (decoded['profile'] as Map).cast<String, dynamic>());
+      expect(profile.skippedDateIso, isNotNull);
+      AppNotifier.pendingWorkoutNotifyAction.value = null;
     });
   });
 }

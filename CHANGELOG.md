@@ -4,6 +4,26 @@ All notable changes to the **Lunera** personal health & therapy tracking applica
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.9] - 2026-12-04
+
+### Added
+- **Cross-Device Photo Sharing in Moonlight Chat (`lib/companion_chat.dart`, `lib/ui/sanctuary/companion_chat_page.dart`, `lib/repo.dart`, `cloudflare/lunera-chat-proxy/worker.js`):** Added camera and gallery photo attachments (wrapped in `Lock.instance.suppressLockDuring`) with off-thread JPEG compression, orientation baking, automatic EXIF/GPS stripping, supportive non-judgmental vision guardrails, tap-to-zoom viewer, private cross-device sync in `users/{uid}/companionChatMedia/{imageId}` (auto-deleted when a chat session is deleted), and an increased 2 MB validated payload ceiling on the Cloudflare Worker proxy.
+- **Summarize Chat to Journal & Enter-to-Send Toggle (`lib/companion_chat.dart`, `lib/ui/sanctuary/companion_chat_page.dart`):** Added a *Summarize to Journal & Delete* option when deleting conversations—generating an editable reflection & mood preview (with offline local fallback) that saves to Journal before deleting the chat—plus a persisted *Press Enter to send* toggle (default OFF to avoid accidental sends; `Shift+Enter` for newline on hardware keyboards).
+- **App-Level Chat Streaming & Discreet Reply Notifications (`lib/companion_chat_controller.dart`, `lib/notifications.dart`, `lib/ui/shell.dart`):** Moved active chat streaming out of page state into an app-level `CompanionChatController` so replies finish and save even if the user leaves Moonlight Chat or minimizes the app, surfacing a tap-to-open in-app banner and a dedicated `companion_chat` local notification channel that respects lockscreen privacy modes (`off`, `wellness`, `minimal`).
+- **Custom Hydration Times, Daily Check-In Reminder & Interactive Notification Actions (`lib/notifications.dart`, `lib/ui/settings_page.dart`, `lib/ui/shell.dart`, `lib/ui/daily_checkin_sheet.dart`):** Added customizable daily hydration reminder times (up to 8 custom `HH:mm` slots), an optional discreet evening Daily Check-In reminder, tap-to-open navigation for Hydration, Workout, and Daily Check-In alerts, and quick notification actions (`+1 Cup` for Hydration; `Start` & `Rest today` for Movement Coach).
+
+### Changed
+- **Balanced Tablet & Portrait Layouts for More Hub & Profile (`lib/ui/more.dart`, `lib/ui/profile_page.dart`):** Eliminated bottom/side dead space on wide tablets by pairing the Profile card with live *Privacy & Backup* and *Quick Access* cards in the left column and expanding the right-hand studio bento to a 3×2 grid (*Calm Space*, *Moonlight Chat*, *Movement Coach*, *Journey Timeline*, *Lunera Moments*, *Smart Consultation Prep*) above *Care & HRT Guides*; upgraded *Profile* to a `GlassHeroCard` identity + journey stats card paired with an *Identity & Account* form and *Account Privacy & Backup* shortcuts in a responsive two-column layout on landscape tablets and stacked cleanly on phones/portrait.
+- **Refined Obsidian Smoked Glass Loading UI (`lib/ui/loaders.dart`, `lib/ui/sanctuary/companion_chat_page.dart`, `lib/ui/journey_timeline_page.dart`, `lib/ui/data_page.dart`, `lib/ui/profile_page.dart`, `lib/ui/settings_page.dart`):** Replaced generic Material spinners with `AiShimmerIndicator` (*AI Shimmer*) for Moonlight Chat waiting bubbles, `LuneraChatSkeleton` / `LuneraTimelineSkeleton` (*Skeleton*) to prevent layout jumps, `LuneraProgressBar` (*Progress Bar*) for photo prep and background cloud sync, `LuneraProgressRing` (*Progress Ring*) for compact actions, and `LuneraShapeMorph` (*Shape Morph*) for photo editor preparation.
+
+### Fixed
+- **Non-Dose Notification Reliability (`lib/notifications.dart`):** Fixed Hydration and Movement Coach reminders silently expiring after 7/14 days by rolling them forward automatically in `notifySyncProvider` (including language and discreet-mode refreshes), upgraded `hydration`, `workout_coach`, and `daily_checkin` channels to `Importance.high`, and scoped dose re-sync active-notification cleanup exclusively to the `doses` channel so non-dose alerts stay visible.
+
+## [3.0.8] - 2026-12-04
+
+### Added
+- **Cloudflare Worker Chat Proxy (`cloudflare/lunera-chat-proxy/worker.js`, `lib/companion_chat.dart`, `test/companion_chat_test.dart`):** Added a zero-dependency Cloudflare Worker proxy that verifies Firebase Auth RS256 ID tokens against Google JWKS, enforces an allowed Gemini model list, keeps `GEMINI_API_KEY` encrypted server-side, and streams SSE replies directly to `ProxyCompanionAiBackend` (configured dynamically via Firebase Remote Config `companion_ai_proxy_url` with automatic thought-part filtering and fallback to `gemini-3.5-flash-lite`) so sideloaded GitHub Release APKs, Web, and Desktop work permanently without Play Integrity / App Check restrictions.
+
 ## [3.0.7] - 2026-12-04
 
 ### Fixed

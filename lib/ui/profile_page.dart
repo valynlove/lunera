@@ -10,11 +10,16 @@ import 'package:image_picker/image_picker.dart';
 
 import '../l10n.dart';
 import '../lock.dart';
+import '../models.dart';
 import '../profile.dart';
 import '../repo.dart';
+import '../schedule.dart';
 import '../theme.dart';
 import 'care_card_sheet.dart';
+import 'data_page.dart';
+import 'loaders.dart';
 import 'responsive.dart';
+import 'security_page.dart';
 
 /// Halaman manajemen profil: Foto profil, nama panggilan (nickname), serta info akun.
 class ProfilePage extends ConsumerStatefulWidget {
@@ -220,11 +225,403 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.lunera;
     final user = ref.watch(userProvider).value;
     final username = user?.displayName;
+    final displayName = ref.watch(displayNameProvider);
     final hasPhoto = ref.watch(profileProvider.select((s) => s.photo != null));
+    final therapies = ref.watch(therapiesProvider).valueOrNull ?? <Therapy>[];
+    final prefs = ref.watch(prefsProvider).valueOrNull ?? const Prefs();
+    final logs = ref.watch(logsProvider).valueOrNull ?? <DoseLog>[];
     final theme = Theme.of(context);
     final fg = theme.colorScheme.onSurface;
+
+    final takenLogs = logs.where((l) => !l.skipped).toList();
+    final starts = [
+      ...takenLogs.map((l) => l.at),
+      ...therapies.map((t) => t.start),
+    ]..sort();
+    final journeyLabel = starts.isEmpty
+        ? '-'
+        : '${daysBetween(starts.first, DateTime.now()).clamp(0, 99999)}d';
+    final since30 = DateTime.now().subtract(const Duration(days: 30));
+    final scheduledIds = {
+      for (final t in therapies)
+        if (!t.asNeeded) t.id,
+    };
+    final taken30 = takenLogs
+        .where(
+            (l) => l.at.isAfter(since30) && scheduledIds.contains(l.therapyId))
+        .length;
+    final skipped30 =
+        logs.where((l) => l.skipped && l.at.isAfter(since30)).length;
+    final missed30 = buildSlots(therapies, logs, prefs, back: 30, ahead: 0)
+        .where((s) => s.status == 'overdue')
+        .length;
+    final total30 = taken30 + skipped30 + missed30;
+    final adherenceLabel =
+        total30 == 0 ? '-' : '${(taken30 * 100 / total30).round()}%';
+
+    Widget statCell(String value, String label) {
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tabular(TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: tokens.textPrimary,
+                )),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w500,
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final identityColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GlassHeroCard(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+          radius: R.modal,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Center(
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: tokens.brandLavender.withValues(alpha: 0.28),
+                            blurRadius: 28,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: UserAvatar(
+                        size: 108,
+                        heroTag:
+                            widget.enableHero ? 'profile_photo_hero' : null,
+                        onTap: () {
+                          if (hasPhoto) {
+                            _viewPhoto();
+                          } else {
+                            _showPhotoBottomSheet(context);
+                          }
+                        },
+                      ),
+                    ),
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: Material(
+                        color: C.peony,
+                        shape: const CircleBorder(),
+                        elevation: 3,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _showPhotoBottomSheet(context),
+                          child: Padding(
+                            padding: const EdgeInsets.all(9),
+                            child: Icon(
+                              LucideIcons.camera,
+                              size: 19,
+                              color: C.mist,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                displayName ?? appName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: display(20, color: tokens.textPrimary),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                username != null
+                    ? '@$username'
+                    : (user?.email ?? tr('Local Account')),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: tokens.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: (user != null ? tokens.success : tokens.textSecondary)
+                      .withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(R.pill),
+                  border: Border.all(
+                    color:
+                        (user != null ? tokens.success : tokens.textSecondary)
+                            .withValues(alpha: 0.34),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: user != null
+                            ? tokens.success
+                            : tokens.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      user != null ? tr('Cloud Synced') : tr('Local Account'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: user != null
+                            ? tokens.success
+                            : tokens.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => _showPhotoBottomSheet(context),
+                    icon: const Icon(LucideIcons.image, size: 17),
+                    label: Text(tr('Change photo')),
+                  ),
+                  if (hasPhoto)
+                    TextButton.icon(
+                      onPressed: _viewPhoto,
+                      icon: const Icon(LucideIcons.eye, size: 17),
+                      label: Text(tr('View Photo')),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Divider(color: tokens.border, height: 1),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  statCell(journeyLabel, tr('Journey')),
+                  Container(width: 1, height: 22, color: tokens.border),
+                  statCell('${therapies.length}', tr('Therapies')),
+                  Container(width: 1, height: 22, color: tokens.border),
+                  statCell('${takenLogs.length}', tr('Doses')),
+                  Container(width: 1, height: 22, color: tokens.border),
+                  statCell(adherenceLabel, tr('Adherence')),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        OutlinedButton.icon(
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            showSheet(context, const CareCardSheet());
+          },
+          icon: Icon(LucideIcons.heartPulse, size: 18, color: C.rose),
+          label: Text(tr('Quick Clinic Care Card')),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.white,
+            side: BorderSide(color: C.lavender.withValues(alpha: 0.28)),
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+          ),
+        ),
+      ],
+    );
+
+    final detailsColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppCard(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                tr('Identity & Account').toUpperCase(),
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.9,
+                  color: tokens.textSecondary,
+                ),
+              ),
+              gap(14),
+              TextField(
+                controller: _nicknameController,
+                textCapitalization: TextCapitalization.words,
+                maxLength: 30,
+                decoration: InputDecoration(
+                  labelText: tr('Nickname'),
+                  hintText: tr('e.g. Lunaria'),
+                  helperText: tr(
+                      'Shown in greetings on the Home screen and profile card.'),
+                  prefixIcon: const Icon(LucideIcons.badge),
+                ),
+              ),
+              gap(16),
+              if (username != null && username.isNotEmpty)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(LucideIcons.atSign, color: C.peony),
+                  title: Text('@$username',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(tr('Account username')),
+                ),
+              if (user?.email != null)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(LucideIcons.mail, color: C.peony),
+                  title: Text(user!.email!,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(tr('Registered email')),
+                ),
+              gap(8),
+              Text(
+                tr('Username and email are used for login authentication and cannot be changed.'),
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: fg.withValues(alpha: 0.6)),
+              ),
+              gap(18),
+              SizedBox(
+                width: double.infinity,
+                child: pillButton(
+                  _saving ? '...' : tr('Save Profile'),
+                  _saving ? () {} : _save,
+                  icon: LucideIcons.circleCheck,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        AppCard(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                tr('Account Privacy & Backup').toUpperCase(),
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.9,
+                  color: tokens.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ValueListenableBuilder<AppLockState>(
+                valueListenable: Lock.instance.state,
+                builder: (context, lockState, _) {
+                  final active = lockState.enabled;
+                  final accent =
+                      active ? tokens.brandLavender : tokens.textSecondary;
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(LucideIcons.shieldCheck, color: accent),
+                    title: Text(
+                      tr('PIN & Biometric Lock'),
+                      style: const TextStyle(
+                          fontSize: 13.5, fontWeight: FontWeight.w600),
+                    ),
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(R.pill),
+                        border:
+                            Border.all(color: accent.withValues(alpha: 0.34)),
+                      ),
+                      child: Text(
+                        active ? tr('Active') : tr('Manage'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => const SecurityPage()),
+                      );
+                    },
+                  );
+                },
+              ),
+              Divider(color: tokens.border.withValues(alpha: 0.65), height: 1),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(LucideIcons.cloud, color: tokens.powderBlue),
+                title: Text(
+                  tr('Backup & Data Export'),
+                  style: const TextStyle(
+                      fontSize: 13.5, fontWeight: FontWeight.w600),
+                ),
+                trailing: Icon(
+                  LucideIcons.chevronRight,
+                  size: 16,
+                  color: tokens.textSecondary,
+                ),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const DataPage()),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
 
     return Scaffold(
       appBar: glassAppBar(
@@ -232,136 +629,37 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         title: Text(tr('Profile'), style: display(22)),
         centerTitle: true,
       ),
-      body: AdaptivePageFrame(
-        reading: true,
-        child: ListView(
-          padding: context.pagePadding(top: 18, bottom: 32),
-          children: [
-            Center(
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  UserAvatar(
-                    size: 112,
-                    heroTag: widget.enableHero ? 'profile_photo_hero' : null,
-                    onTap: () {
-                      if (hasPhoto) {
-                        _viewPhoto();
-                      } else {
-                        _showPhotoBottomSheet(context);
-                      }
-                    },
-                  ),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Material(
-                      color: C.peony,
-                      shape: const CircleBorder(),
-                      elevation: 3,
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => _showPhotoBottomSheet(context),
-                        child: Padding(
-                          padding: const EdgeInsets.all(9),
-                          child: Icon(
-                            LucideIcons.camera,
-                            size: 20,
-                            color: C.mist,
-                          ),
-                        ),
-                      ),
+      body: ListView(
+        padding: context.pagePadding(top: 18, bottom: 32),
+        children: [
+          AdaptivePageFrame(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth >= kSplitMinWidth) {
+                  return AdaptiveSplitView(
+                    primaryFlex: 5,
+                    secondaryFlex: 7,
+                    primary: CalmReveal(delayMs: 0, child: identityColumn),
+                    secondary: CalmReveal(delayMs: 30, child: detailsColumn),
+                  );
+                }
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        CalmReveal(delayMs: 0, child: identityColumn),
+                        const SizedBox(height: 16),
+                        CalmReveal(delayMs: 30, child: detailsColumn),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                TextButton.icon(
-                  onPressed: () => _showPhotoBottomSheet(context),
-                  icon: const Icon(LucideIcons.image, size: 18),
-                  label: Text(tr('Change photo')),
-                ),
-                if (hasPhoto) ...[
-                  const SizedBox(width: 8),
-                  TextButton.icon(
-                    onPressed: _viewPhoto,
-                    icon: const Icon(LucideIcons.eye, size: 18),
-                    label: Text(tr('View Photo')),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 20),
-            AppCard(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: _nicknameController,
-                    textCapitalization: TextCapitalization.words,
-                    maxLength: 30,
-                    decoration: InputDecoration(
-                      labelText: tr('Nickname'),
-                      hintText: tr('e.g. Lunaria'),
-                      helperText: tr(
-                          'Shown in greetings on the Home screen and profile card.'),
-                      prefixIcon: const Icon(LucideIcons.badge),
-                    ),
-                  ),
-                  gap(16),
-                  if (username != null && username.isNotEmpty)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(LucideIcons.atSign, color: C.peony),
-                      title: Text('@$username',
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text(tr('Account username')),
-                    ),
-                  if (user?.email != null)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(LucideIcons.mail, color: C.peony),
-                      title: Text(user!.email!,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text(tr('Registered email')),
-                    ),
-                  gap(8),
-                  Text(
-                    tr('Username and email are used for login authentication and cannot be changed.'),
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: fg.withValues(alpha: 0.6)),
-                  ),
-                ],
-              ),
-            ),
-            gap(16),
-            OutlinedButton.icon(
-              onPressed: () {
-                HapticFeedback.selectionClick();
-                showSheet(context, const CareCardSheet());
+                );
               },
-              icon: Icon(LucideIcons.heartPulse, size: 18, color: C.rose),
-              label: Text(tr('Quick Clinic Care Card')),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: BorderSide(color: C.lavender.withValues(alpha: 0.28)),
-                shape: const StadiumBorder(),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
             ),
-            gap(12),
-            pillButton(
-              _saving ? '...' : tr('Save Profile'),
-              _saving ? () {} : _save,
-              icon: LucideIcons.circleCheck,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -566,7 +864,11 @@ class _ProfilePhotoCropPageState extends State<ProfilePhotoCropPage> {
         ],
       ),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: C.mist))
+          ? Center(
+              child: LuneraShapeMorph(
+                label: tr('Preparing your photo...'),
+              ),
+            )
           : LayoutBuilder(
               builder: (context, constraints) {
                 final maxDim =
@@ -675,12 +977,10 @@ class _ProfilePhotoCropPageState extends State<ProfilePhotoCropPage> {
                                     ? null
                                     : () => _cropAndSave(cropSize),
                                 icon: _isSaving
-                                    ? SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: C.mist),
+                                    ? LuneraProgressRing(
+                                        size: 16,
+                                        strokeWidth: 2,
+                                        color: C.mist,
                                       )
                                     : const Icon(LucideIcons.check, size: 18),
                                 label: Text(

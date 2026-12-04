@@ -10,6 +10,7 @@ import '../models.dart';
 import '../moments.dart';
 import '../repo.dart';
 import '../theme.dart';
+import 'loaders.dart';
 import 'responsive.dart';
 
 enum JourneyKind { all, labs, regimen, milestones, moments }
@@ -160,7 +161,7 @@ class _JourneyTimelinePageState extends ConsumerState<JourneyTimelinePage> {
                 gap(14),
                 Expanded(
                   child: _loadingMilestones && items.isEmpty
-                      ? const Center(child: CircularProgressIndicator())
+                      ? const LuneraTimelineSkeleton()
                       : filtered.isEmpty
                           ? SingleChildScrollView(
                               child: Center(

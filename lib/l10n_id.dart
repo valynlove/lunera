@@ -2416,4 +2416,95 @@ const Map<String, String> idStrings = {
       'Firebase AI Logic belum aktif di proyek ini. Aktifkan Gemini Developer API di Firebase Console lalu coba lagi.',
   'Could not reach your companion right now. Please try again.':
       'Tidak dapat menghubungi temanmu saat ini. Silakan coba lagi.',
+  'That photo was slightly too large for the chat proxy. Try another photo or update the proxy.':
+      'Ukuran foto agak terlalu besar untuk proxy obrolan. Coba foto lain atau perbarui proxy.',
+
+  // Loading UI, photo chat & discreet reply notifications
+  'Thinking...': 'Berpikir...',
+  'Looking at your photo...': 'Melihat fotomu...',
+  'Preparing your photo...': 'Menyiapkan fotomu...',
+  'Processing backup...': 'Memproses cadangan...',
+  'Attach a photo': 'Lampirkan foto',
+  'EXIF metadata (like GPS) is stripped automatically. Photos sync privately to your account and are deleted if you delete this chat.':
+      'Metadata EXIF (seperti lokasi GPS) otomatis dihapus. Foto tersinkron privat ke akunmu dan ikut terhapus jika obrolan ini dihapus.',
+  'Take a photo': 'Ambil foto',
+  'Share a selfie or moment from your camera':
+      'Bagikan selfie atau momen langsung dari kameramu',
+  'Choose from gallery': 'Pilih dari galeri',
+  'Pick a photo from your device': 'Pilih foto dari perangkatmu',
+  'Could not open photo picker.': 'Tidak dapat membuka pemilih foto.',
+  'Could not process that photo. Please try a different image.':
+      'Foto tersebut tidak dapat diproses. Coba gambar lain ya.',
+  'Preparing photo & removing EXIF...': 'Menyiapkan foto & menghapus EXIF...',
+  'Photo ready to share': 'Foto siap dibagikan',
+  '{0} KB • EXIF removed': '{0} KB • EXIF dihapus',
+  'Add a note about this photo (optional)...':
+      'Tambah catatan untuk foto ini (opsional)...',
+  'Photo unavailable offline': 'Foto belum tersedia saat offline',
+  'Replies and attached photos use Gemini AI (Free Tier). EXIF data is removed automatically, and your dose/lab logs are never auto-shared.':
+      'Balasan dan foto lampiran menggunakan Gemini AI (Free Tier). Data EXIF otomatis dihapus, dan catatan dosis/lab tidak pernah dibagikan otomatis.',
+  'This removes the conversation and its photos from your device and cloud sync.':
+      'Ini akan menghapus obrolan beserta fotonya dari perangkatmu dan sinkronisasi cloud.',
+  'Daily Reflection ✦': 'Refleksi Harian ✦',
+  'Your quiet reflection note is ready to read.':
+      'Catatan refleksi harianmu sudah siap dibaca.',
+  'Moonlight Chat ✦': 'Ruang Obrolan ✦',
+  'Your companion has replied. Tap to read.':
+      'Temanmu sudah membalas. Ketuk untuk membaca.',
+  'Moonlight Chat replies': 'Balasan Ruang Obrolan',
+  'Notifies you when your companion finishes replying while you are away':
+      'Memberi tahu saat temanmu selesai membalas ketika kamu keluar dari ruang obrolan atau aplikasi',
+
+  // Summarize chat to journal, Enter-to-send & custom reminders
+  'Saved summary to Journal and deleted conversation.':
+      'Rangkuman tersimpan ke Jurnal dan obrolan telah dihapus.',
+  'You can summarize this chat into a Journal entry first, or delete it right away. Deleting removes the conversation and its photos from your device and cloud sync.':
+      'Kamu bisa merangkum obrolan ini ke Jurnal terlebih dahulu, atau langsung menghapusnya. Menghapus akan menghilangkan obrolan beserta fotonya dari perangkat dan sinkronisasi cloud.',
+  'Delete only': 'Hapus saja',
+  'Summarize to Journal & Delete': 'Rangkum ke Jurnal & Hapus',
+  'Press Enter to send': 'Tekan Enter untuk kirim',
+  'When off, Enter adds a new line so you do not send by accident.':
+      'Saat nonaktif, Enter membuat baris baru agar tidak tidak sengaja terkirim.',
+  'Journal Summary Preview': 'Pratinjau Rangkuman Jurnal',
+  'Review or edit your reflection before saving it to Journal and deleting this conversation.':
+      'Tinjau atau ubah refleksimu sebelum disimpan ke Jurnal dan menghapus obrolan ini.',
+  'Summarizing conversation for your journal...':
+      'Merangkum obrolan untuk jurnalmu...',
+  'Created an offline summary locally—feel free to edit it before saving.':
+      'Rangkuman dibuat secara lokal (offline)—silakan edit dulu sebelum disimpan.',
+  'Journal reflection': 'Refleksi jurnal',
+  'Save to Journal & Delete': 'Simpan ke Jurnal & Hapus',
+  'Could not save journal entry: {0}': 'Gagal menyimpan catatan jurnal: {0}',
+  '+1 Cup': '+1 Gelas',
+  'Evening Check-in ✦': 'Check-in Malam ✦',
+  'Take a calm minute to check in with yourself today.':
+      'Luangkan semenit tenang untuk menyapa dirimu hari ini.',
+  'Daily Check-in ✦': 'Check-in Harian ✦',
+  'How did today feel? Log your mood, hydration, or a quick breath.':
+      'Bagaimana rasanya hari ini? Catat mood, hidrasi, atau tarik napas sejenak.',
+  'Daily check-in reminders': 'Pengingat check-in harian',
+  'Gentle evening check-in reminders for mood and reflection':
+      'Pengingat malam lembut untuk mencatat mood dan refleksi',
+  'Gentle daily water reminders at {0}.':
+      'Pengingat minum air harian pada pukul {0}.',
+  'Daily check-in reminder': 'Pengingat check-in harian',
+  'Gentle evening check-in at {0} for mood & reflection.':
+      'Pengingat malam lembut pukul {0} untuk mood & refleksi.',
+  'Reminder time: {0}': 'Jam pengingat: {0}',
+
+  // Balanced tablet & portrait MorePage + ProfilePage
+  'Privacy & Backup': 'Privasi & Cadangan',
+  'Cloud Sync': 'Sinkronisasi Cloud',
+  'PIN & Biometric Lock': 'Kunci PIN & Biometrik',
+  'Backup & Export JSON': 'Cadangan & Ekspor JSON',
+  'Quick Access': 'Akses Cepat',
+  'Syncing': 'Menyinkronkan',
+  'Synced': 'Tersinkron',
+  'Local': 'Lokal',
+  'Manage': 'Kelola',
+  'Identity & Account': 'Identitas & Akun',
+  'Account Privacy & Backup': 'Privasi & Cadangan Akun',
+  'Backup & Data Export': 'Cadangan & Ekspor Data',
+  'Vent freely, share photos & summarize to Journal':
+      'Curhat bebas, kirim foto & rangkum ke Jurnal',
 };

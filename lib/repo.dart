@@ -356,6 +356,60 @@ class Repo {
   Future<void> deleteCompanionChat(String id) =>
       _safeWrite(() => _c('companionChats').doc(id).delete());
 
+  /// Saves a compressed JPEG photo attachment for Moonlight Chat in its own
+  /// document under `users/{uid}/companionChatMedia/{imageId}` so sessions stay
+  /// lightweight while photos sync cleanly across the user's devices.
+  Future<void> saveCompanionChatMedia(
+    String imageId,
+    String base64Data, {
+    String? sessionId,
+  }) async {
+    final cleanId = imageId.trim();
+    if (!_isValidDocId(cleanId) ||
+        base64Data.isEmpty ||
+        base64Data.length > 700000) {
+      return;
+    }
+    final ref = _c('companionChatMedia').doc(cleanId);
+    final payload = <String, dynamic>{
+      'data': base64Data,
+      'mimeType': 'image/jpeg',
+      if (sessionId != null && sessionId.trim().isNotEmpty)
+        'sessionId': sessionId.trim(),
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+    };
+    await _safeWrite(() => ref.set(payload), targetDocs: [ref]);
+  }
+
+  /// Loads a synced Moonlight Chat photo attachment by [imageId] (offline-first).
+  Future<String?> loadCompanionChatMedia(String imageId) async {
+    final cleanId = imageId.trim();
+    if (!_isValidDocId(cleanId)) return null;
+    try {
+      final ref = _c('companionChatMedia').doc(cleanId);
+      DocumentSnapshot<Map<String, dynamic>> snap;
+      try {
+        snap = await ref.get().timeout(_wait);
+      } catch (_) {
+        snap = await ref.get(const GetOptions(source: Source.cache));
+      }
+      final data = snap.data()?['data'];
+      if (data is String && data.isNotEmpty) return data;
+    } catch (_) {}
+    return null;
+  }
+
+  /// Removes synced Moonlight Chat photo attachments when their session is deleted.
+  Future<void> deleteCompanionChatMedia(Iterable<String> imageIds) async {
+    for (final raw in imageIds) {
+      final cleanId = raw.trim();
+      if (!_isValidDocId(cleanId)) continue;
+      try {
+        await _safeWrite(() => _c('companionChatMedia').doc(cleanId).delete());
+      } catch (_) {}
+    }
+  }
+
   Stream<Map<String, List<double>>> targets() =>
       _c('targets').snapshots().map((s) {
         final out = <String, List<double>>{};
@@ -947,7 +1001,8 @@ class Repo {
                 m is Map &&
                 m['text'] is String &&
                 (m['role'] == 'user' || m['role'] == 'model') &&
-                _isValidDate(m['at']));
+                _isValidDate(m['at']) &&
+                (m['imageId'] == null || m['imageId'] is String));
       default:
         return true;
     }
@@ -1204,6 +1259,18 @@ Repo? maybeRepoFrom(BuildContext context) {
     return ProviderScope.containerOf(context, listen: false).read(repoProvider);
   } catch (_) {
     return null;
+  }
+}
+
+/// Reads [prefsProvider] when a [ProviderScope] ancestor exists; falls back to defaults.
+Prefs maybePrefsFrom(BuildContext context) {
+  try {
+    return ProviderScope.containerOf(context, listen: false)
+            .read(prefsProvider)
+            .value ??
+        const Prefs();
+  } catch (_) {
+    return const Prefs();
   }
 }
 

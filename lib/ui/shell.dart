@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../companion_chat_controller.dart';
 import '../l10n.dart';
 import '../lock.dart';
 import '../models.dart';
@@ -14,6 +17,7 @@ import '../schedule.dart';
 import '../theme.dart';
 import '../update_checker.dart';
 import '../widget_sync.dart';
+import '../workout_coach.dart';
 import 'ambient_companion.dart';
 import 'calendar.dart';
 import 'daily_checkin_sheet.dart';
@@ -21,6 +25,7 @@ import 'home.dart';
 import 'levels.dart';
 import 'more.dart';
 import 'responsive.dart';
+import 'sanctuary/companion_chat_page.dart';
 import 'sanctuary/workout_page.dart';
 import 'sanctuary/workout_session_page.dart';
 import 'sheets.dart';
@@ -60,6 +65,7 @@ class Shell extends ConsumerStatefulWidget {
 class _ShellState extends ConsumerState<Shell> {
   final GlobalKey _stackKey = GlobalKey();
   bool _openingQuickDose = false;
+  bool _openingCompanionChat = false;
   bool _openingWorkoutWidget = false;
   bool _resumingWorkoutDraft = false;
   bool _openingCompanionRitual = false;
@@ -70,6 +76,12 @@ class _ShellState extends ConsumerState<Shell> {
   void initState() {
     super.initState();
     AppNotifier.pendingQuickDose.addListener(_onQuickDosePending);
+    AppNotifier.pendingCompanionChat.addListener(_onCompanionChatPending);
+    AppNotifier.pendingCheckInStep.addListener(_onCheckInNotifyPending);
+    AppNotifier.pendingWorkoutNotifyAction.addListener(_onWorkoutNotifyPending);
+    AppNotifier.quickWaterLogged.addListener(_onQuickWaterLogged);
+    CompanionChatController.instance
+        .addListener(_onCompanionReplyNoticeChanged);
     WidgetSync.pendingWorkoutAction.addListener(_onWorkoutActionPending);
     WidgetSync.pendingCompanionAction.addListener(_onCompanionActionPending);
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
@@ -86,6 +98,9 @@ class _ShellState extends ConsumerState<Shell> {
         }
       }
       _tryOpenQuickDose();
+      _tryOpenCompanionChat();
+      _tryOpenCheckInNotify();
+      _tryHandleWorkoutNotify();
       _tryOpenWorkoutWidget();
       _tryOpenCompanionWidget();
       _tryResumeActiveWorkout();
@@ -102,6 +117,13 @@ class _ShellState extends ConsumerState<Shell> {
   @override
   void dispose() {
     AppNotifier.pendingQuickDose.removeListener(_onQuickDosePending);
+    AppNotifier.pendingCompanionChat.removeListener(_onCompanionChatPending);
+    AppNotifier.pendingCheckInStep.removeListener(_onCheckInNotifyPending);
+    AppNotifier.pendingWorkoutNotifyAction
+        .removeListener(_onWorkoutNotifyPending);
+    AppNotifier.quickWaterLogged.removeListener(_onQuickWaterLogged);
+    CompanionChatController.instance
+        .removeListener(_onCompanionReplyNoticeChanged);
     WidgetSync.pendingWorkoutAction.removeListener(_onWorkoutActionPending);
     WidgetSync.pendingCompanionAction.removeListener(_onCompanionActionPending);
     _widgetClickSub?.cancel();
@@ -172,8 +194,12 @@ class _ShellState extends ConsumerState<Shell> {
         _resumingWorkoutDraft ||
         _openingWorkoutWidget ||
         _openingQuickDose ||
+        _openingCompanionChat ||
         WidgetSync.pendingWorkoutAction.value != null ||
-        AppNotifier.pendingQuickDose.value != null) {
+        AppNotifier.pendingQuickDose.value != null ||
+        AppNotifier.pendingCompanionChat.value != null ||
+        AppNotifier.pendingCheckInStep.value != null ||
+        AppNotifier.pendingWorkoutNotifyAction.value != null) {
       return;
     }
     _resumingWorkoutDraft = true;
@@ -197,6 +223,137 @@ class _ShellState extends ConsumerState<Shell> {
     } finally {
       _resumingWorkoutDraft = false;
     }
+  }
+
+  void _onCompanionChatPending() {
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _tryOpenCompanionChat());
+  }
+
+  Future<void> _tryOpenCompanionChat() async {
+    if (!mounted || _openingCompanionChat) return;
+    final sid = AppNotifier.pendingCompanionChat.value;
+    if (sid == null) return;
+    AppNotifier.pendingCompanionChat.value = null;
+    await _openCompanionChatSession(sid);
+  }
+
+  void _onCompanionReplyNoticeChanged() {
+    final notice = CompanionChatController.instance.unreadReplyNotice;
+    if (!mounted || notice == null) return;
+    final sid = notice.sessionId;
+    CompanionChatController.instance.consumeUnreadReplyNotice();
+    final prefs = ref.read(prefsProvider).value ?? const Prefs();
+    final (title, body) = companionReplyNotificationText(prefs);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      if (messenger == null) return;
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+          content: Text('$title — $body'),
+          action: SnackBarAction(
+            label: tr('Open'),
+            onPressed: () => unawaited(_openCompanionChatSession(sid)),
+          ),
+        ),
+      );
+    });
+  }
+
+  Future<void> _openCompanionChatSession(String sessionId) async {
+    if (!mounted || _openingCompanionChat) return;
+    _openingCompanionChat = true;
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => CompanionChatPage(initialSessionId: sessionId),
+        ),
+      );
+    } finally {
+      _openingCompanionChat = false;
+    }
+  }
+
+  void _onCheckInNotifyPending() {
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _tryOpenCheckInNotify());
+  }
+
+  Future<void> _tryOpenCheckInNotify() async {
+    if (!mounted || _openingCompanionRitual) return;
+    final step = AppNotifier.pendingCheckInStep.value;
+    if (step == null) return;
+    AppNotifier.pendingCheckInStep.value = null;
+    _openingCompanionRitual = true;
+    try {
+      ref.read(tabProvider.notifier).state = 2;
+      await showSheet<bool>(context, DailyCheckInSheet(initialStep: step));
+    } finally {
+      _openingCompanionRitual = false;
+    }
+  }
+
+  void _onWorkoutNotifyPending() {
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _tryHandleWorkoutNotify());
+  }
+
+  Future<void> _tryHandleWorkoutNotify() async {
+    if (!mounted || _openingWorkoutWidget) return;
+    final action = AppNotifier.pendingWorkoutNotifyAction.value;
+    if (action == null) return;
+    AppNotifier.pendingWorkoutNotifyAction.value = null;
+    if (action == 'rest') {
+      await ref
+          .read(workoutProvider.notifier)
+          .markRestToday(DateTime.now());
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text(tr('Rest day honored. Take care of yourself today.')),
+          ),
+        );
+      }
+      return;
+    }
+    _openingWorkoutWidget = true;
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => WorkoutCoachPage(autoStartToday: action == 'start'),
+        ),
+      );
+    } finally {
+      _openingWorkoutWidget = false;
+    }
+  }
+
+  void _onQuickWaterLogged() {
+    unawaited(_syncQuickWaterFeedback());
+  }
+
+  Future<void> _syncQuickWaterFeedback() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+      final cups = sp.getString('cmp_hydration_date') == todayStr
+          ? (sp.getInt('cmp_hydration_cups') ?? 0)
+          : 0;
+      final pats = sp.getInt('cmp_pats_count') ?? 0;
+      await WidgetSync.syncCompanionStats(pats: pats, waterCups: cups);
+      if (mounted && cups > 0) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text('💧 ${tr('Water today: {0} / 8', [cups])}'),
+          ),
+        );
+      }
+    } catch (_) {}
   }
 
   void _onQuickDosePending() {

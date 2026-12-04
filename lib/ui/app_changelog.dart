@@ -42,10 +42,82 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
-      version: '3.0.7',
+      version: '3.0.9',
       dateEn: 'December 4, 2026',
       dateId: '4 Desember 2026',
       isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Moonlight Chat Photo Sharing (Cross-Device & EXIF-Safe): Attach selfies or everyday moments from camera or gallery (protected by biometric lock grace period), automatically compressed with EXIF/GPS metadata stripped, synced privately across devices via users/{uid}/companionChatMedia, and auto-deleted when a conversation is deleted.',
+          textId:
+              'Berbagi Foto di Ruang Obrolan (Lintas Perangkat & Bebas EXIF): Lampirkan selfie atau foto momen dari kamera/galeri (aman dengan jeda kunci biometrik), otomatis dikompresi dengan metadata EXIF/GPS dihapus, tersinkron privat lintas perangkat via users/{uid}/companionChatMedia, dan otomatis ikut terhapus saat obrolan dihapus.',
+        ),
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Away & Background AI Reply Notifications: Moved Moonlight Chat streaming to an app-level controller so replies complete and persist even if you leave the chat or minimize the app, triggering discreet lockscreen-safe local notifications and tap-to-open in-app banners.',
+          textId:
+              'Notifikasi Balasan AI Saat Keluar Ruang / Aplikasi: Memindahkan streaming Ruang Obrolan ke controller level aplikasi agar balasan tetap selesai & tersimpan meski keluar dari halaman obrolan atau meminimalkan aplikasi, disertai notifikasi lokal ramah privasi layar kunci dan banner ketuk-untuk-buka.',
+        ),
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Summarize Chat to Journal & Enter-to-Send Option: Summarize a Moonlight Chat into an editable Journal reflection & mood preview before deleting the conversation, plus a persisted Press Enter to send toggle (default off to prevent accidental sends).',
+          textId:
+              'Rangkum Obrolan ke Jurnal & Opsi Enter untuk Kirim: Rangkum Ruang Obrolan menjadi pratinjau refleksi & mood Jurnal yang bisa diedit sebelum menghapus chat, serta opsi Tekan Enter untuk kirim (default nonaktif agar tidak tidak sengaja terkirim).',
+        ),
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Custom Hydration Times, Daily Check-In Reminder & Interactive Notification Actions: Customize daily water reminder hours, opt into an evening Daily Check-In reminder, tap alerts to jump right into Hydration/Workout/Check-in, and use quick actions (+1 Cup, Start, Rest today).',
+          textId:
+              'Jam Minum Air Kustom, Pengingat Check-in Harian & Aksi Cepat Notifikasi: Atur sendiri jam pengingat minum air, aktifkan pengingat check-in malam opsional, ketuk notifikasi untuk langsung membuka Hidrasi/Pelatih Gerak/Check-in, serta aksi cepat (+1 Gelas, Mulai, Istirahat hari ini).',
+        ),
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Balanced Tablet & Portrait More Hub & Profile: Added live Privacy & Backup and Quick Access cards under Profile on wide tablets, expanded the hub bento to 3×2 (adding Moonlight Chat & Movement Coach), and upgraded Profile with a GlassHero identity card and two-column landscape layout.',
+          textId:
+              'Layout Seimbang Tablet & Portrait untuk Lainnya & Profil: Menambahkan kartu Privasi & Cadangan serta Akses Cepat di bawah Profil pada tablet lebar, memperluas bento menjadi 3×2 (menambah Ruang Obrolan & Pelatih Gerak), dan memperbarui halaman Profil dengan kartu identitas GlassHero 2 kolom di tablet landscape.',
+        ),
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Upgraded Loading UI System: Added AI Shimmer in Moonlight Chat, Skeleton loaders for chat history & Journey Timeline, Twilight Progress Bars for photo prep & cloud sync, Progress Rings for compact actions, and Shape Morph for photo preparation.',
+          textId:
+              'Pembaruan Sistem Loading UI: Menambahkan AI Shimmer di Ruang Obrolan, Skeleton untuk riwayat obrolan & Journey Timeline, Progress Bar untuk persiapan foto & sinkronisasi cloud, Progress Ring untuk tombol aksi, dan Shape Morph untuk persiapan foto.',
+        ),
+        ChangeItem(
+          type: ChangeType.fixed,
+          textEn:
+              'Non-Dose Notification Reliability: Automatically rolls forward Hydration, Workout, and Daily Check-In schedules whenever the app opens or settings change, upgrades their channels to high visibility, and prevents dose re-syncs from clearing unrelated active alerts.',
+          textId:
+              'Keandalan Notifikasi Non-Obat: Memperpanjang otomatis jadwal Minum Air, Pelatih Gerak, dan Check-in Harian setiap aplikasi dibuka atau pengaturan berubah, menaikkan prioritas channel agar tampil jelas, serta mencegah sinkronisasi dosis menghapus notifikasi aktif lain.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.8',
+      dateEn: 'December 4, 2026',
+      dateId: '4 Desember 2026',
+      isCurrent: false,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Cloudflare Worker Chat Proxy (App Check Free): Added a zero-dependency Cloudflare Worker proxy that verifies Firebase Auth JWTs and streams Gemini Developer API replies with the API key kept safely server-side, configurable remotely via Firebase Remote Config (companion_ai_proxy_url).',
+          textId:
+              'Proxy Chat Cloudflare Worker (Bebas App Check): Menambahkan Cloudflare Worker ringan tanpa dependensi yang memverifikasi token login Firebase Auth dan meneruskan streaming Gemini API dengan API key aman di server, dapat diatur dari jarak jauh lewat Firebase Remote Config (companion_ai_proxy_url).',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.7',
+      dateEn: 'December 4, 2026',
+      dateId: '4 Desember 2026',
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.fixed,

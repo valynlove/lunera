@@ -5,22 +5,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../l10n.dart';
+import '../lock.dart';
 import '../models.dart';
 import '../profile.dart';
 import '../repo.dart';
 import '../schedule.dart';
 import '../theme.dart';
 import 'consultation_prep_page.dart';
+import 'data_page.dart';
 import 'guides_page.dart';
+import 'history.dart';
+import 'journal.dart';
 import 'journey_timeline_page.dart';
 import 'moments_page.dart';
 import 'profile_page.dart';
 import 'responsive.dart';
+import 'sanctuary/companion_chat_page.dart';
 import 'sanctuary/sanctuary_page.dart';
+import 'sanctuary/workout_page.dart';
+import 'security_page.dart';
 import 'settings_page.dart';
 
-/// Minimalist Obsidian Studio Hub for Lunera: header Settings action, profile
-/// metrics, 2x2 exclusive bento shortcuts, and Care & HRT Guides.
+/// Adaptive Obsidian Studio Hub for Lunera: balanced two-column tablet layout
+/// with profile metrics, privacy/backup status, quick tools, 3x2 feature bento,
+/// and Care & HRT Guides.
 class MorePage extends ConsumerWidget {
   const MorePage({super.key});
 
@@ -41,6 +49,7 @@ class MorePage extends ConsumerWidget {
     final therapies = ref.watch(therapiesProvider).valueOrNull ?? <Therapy>[];
     final prefs = ref.watch(prefsProvider).valueOrNull ?? const Prefs();
     final logs = ref.watch(logsProvider).valueOrNull ?? <DoseLog>[];
+    final syncState = ref.watch(syncStateProvider);
 
     void openPage(Widget page) {
       HapticFeedback.selectionClick();
@@ -52,8 +61,9 @@ class MorePage extends ConsumerWidget {
       required String title,
       required String caption,
       required VoidCallback onTap,
-      bool accentIcon = false,
+      Color? accentColor,
     }) {
+      final hasAccent = accentColor != null;
       return AppCard(
         padding: const EdgeInsets.all(16),
         radius: R.card,
@@ -72,22 +82,20 @@ class MorePage extends ConsumerWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: accentIcon
-                        ? tokens.brandLavender.withValues(alpha: 0.14)
+                    color: hasAccent
+                        ? accentColor.withValues(alpha: 0.14)
                         : tokens.elevatedSurface,
                     borderRadius: BorderRadius.circular(11),
                     border: Border.all(
-                      color: accentIcon
-                          ? tokens.brandLavender.withValues(alpha: 0.32)
+                      color: hasAccent
+                          ? accentColor.withValues(alpha: 0.34)
                           : tokens.border,
                     ),
                   ),
                   child: Icon(
                     icon,
                     size: 18,
-                    color: accentIcon
-                        ? tokens.brandLavender
-                        : tokens.textPrimary,
+                    color: hasAccent ? accentColor : tokens.textPrimary,
                   ),
                 ),
                 Icon(
@@ -201,7 +209,7 @@ class MorePage extends ConsumerWidget {
     }
 
     final heroCard = Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 14),
+      padding: const EdgeInsets.only(top: 4),
       child: GlassHeroCard(
         padding: const EdgeInsets.all(18),
         radius: R.modal,
@@ -304,6 +312,232 @@ class MorePage extends ConsumerWidget {
       ),
     );
 
+    final (String syncLabel, Color syncColor) = switch (syncState.status) {
+      SyncStatus.syncing => (tr('Syncing'), tokens.powderBlue),
+      SyncStatus.queuedOffline => (tr('Offline'), tokens.warning),
+      SyncStatus.error => (tr('Retry'), tokens.error),
+      SyncStatus.synced => (tr('Synced'), tokens.success),
+      SyncStatus.idle => (
+          user != null ? tr('Cloud Synced') : tr('Local'),
+          user != null ? tokens.success : tokens.textSecondary,
+        ),
+    };
+
+    Widget statusPill(String text, Color color) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(R.pill),
+          border: Border.all(color: color.withValues(alpha: 0.34)),
+        ),
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+      );
+    }
+
+    Widget statusRow({
+      required Color dotColor,
+      required String label,
+      required Widget trailing,
+      required VoidCallback onTap,
+    }) {
+      return InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
+          child: Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: dotColor,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textPrimary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              trailing,
+            ],
+          ),
+        ),
+      );
+    }
+
+    final privacyBackupCard = AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+      radius: R.card,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            tr('Privacy & Backup').toUpperCase(),
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.9,
+              color: tokens.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          statusRow(
+            dotColor: syncColor,
+            label: tr('Cloud Sync'),
+            trailing: statusPill(syncLabel, syncColor),
+            onTap: () => openPage(const DataPage()),
+          ),
+          Divider(color: tokens.border.withValues(alpha: 0.65), height: 1),
+          ValueListenableBuilder<AppLockState>(
+            valueListenable: Lock.instance.state,
+            builder: (context, lockState, _) {
+              final lockActive = lockState.enabled;
+              final lockColor =
+                  lockActive ? tokens.brandLavender : tokens.textSecondary;
+              return statusRow(
+                dotColor: lockColor,
+                label: tr('PIN & Biometric Lock'),
+                trailing: statusPill(
+                  lockActive ? tr('Active') : tr('Off'),
+                  lockColor,
+                ),
+                onTap: () => openPage(const SecurityPage()),
+              );
+            },
+          ),
+          Divider(color: tokens.border.withValues(alpha: 0.65), height: 1),
+          statusRow(
+            dotColor: tokens.powderBlue,
+            label: tr('Backup & Export JSON'),
+            trailing: Icon(
+              LucideIcons.chevronRight,
+              size: 16,
+              color: tokens.textSecondary.withValues(alpha: 0.7),
+            ),
+            onTap: () => openPage(const DataPage()),
+          ),
+        ],
+      ),
+    );
+
+    Widget quickToolButton({
+      required IconData icon,
+      required String label,
+      required VoidCallback onTap,
+    }) {
+      return Expanded(
+        child: Material(
+          color: tokens.elevatedSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: tokens.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 11),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 17, color: tokens.brandLavender),
+                  const SizedBox(height: 5),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final quickToolsCard = AppCard(
+      padding: const EdgeInsets.all(14),
+      radius: R.card,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            tr('Quick Access').toUpperCase(),
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.9,
+              color: tokens.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              quickToolButton(
+                icon: LucideIcons.bookText,
+                label: tr('Journal'),
+                onTap: () => openPage(
+                  Scaffold(
+                    appBar: glassAppBar(
+                      context,
+                      title: Text(tr('Journal'), style: display(22)),
+                    ),
+                    body: const JournalView(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              quickToolButton(
+                icon: LucideIcons.history,
+                label: tr('History'),
+                onTap: () => openPage(
+                  Scaffold(
+                    appBar: glassAppBar(
+                      context,
+                      title: Text(tr('History'), style: display(22)),
+                    ),
+                    body: const HistoryPage(embedded: true),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              quickToolButton(
+                icon: LucideIcons.settings,
+                label: tr('Settings'),
+                onTap: () => openPage(const SettingsPage()),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
     final exclusiveShortcuts = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -315,8 +549,23 @@ class MorePage extends ConsumerWidget {
                 icon: LucideIcons.wind,
                 title: tr('Calm Space'),
                 caption: tr('Gentle breathing, safety practice & warm lantern'),
-                accentIcon: true,
+                accentColor: tokens.brandLavender,
                 onTap: () => openPage(const SanctuaryPage()),
+              ),
+              bentoTile(
+                icon: LucideIcons.messageCircleHeart,
+                title: tr('Moonlight Chat'),
+                caption: tr('Vent freely, share photos & summarize to Journal'),
+                accentColor: tokens.powderBlue,
+                onTap: () => openPage(const CompanionChatPage()),
+              ),
+              bentoTile(
+                icon: LucideIcons.heartPulse,
+                title: tr('Movement Coach'),
+                caption:
+                    tr('HRT-aware personal trainer with 2-pose guides & guilt-free pacing'),
+                accentColor: tokens.brandLavender,
+                onTap: () => openPage(const WorkoutCoachPage()),
               ),
               bentoTile(
                 icon: LucideIcons.compass,
@@ -353,27 +602,19 @@ class MorePage extends ConsumerWidget {
             }
             return Column(
               children: [
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: tiles[0]),
-                      const SizedBox(width: 10),
-                      Expanded(child: tiles[1]),
-                    ],
+                for (var r = 0; r < tiles.length; r += 2) ...[
+                  if (r > 0) const SizedBox(height: 10),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: tiles[r]),
+                        const SizedBox(width: 10),
+                        Expanded(child: tiles[r + 1]),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: tiles[2]),
-                      const SizedBox(width: 10),
-                      Expanded(child: tiles[3]),
-                    ],
-                  ),
-                ),
+                ],
               ],
             );
           },
@@ -444,6 +685,17 @@ class MorePage extends ConsumerWidget {
       ],
     );
 
+    final primaryTabletColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        heroCard,
+        const SizedBox(height: 12),
+        privacyBackupCard,
+        const SizedBox(height: 12),
+        quickToolsCard,
+      ],
+    );
+
     return ListView(
       padding: context.pagePadding(top: 12, bottom: 32),
       children: [
@@ -499,7 +751,7 @@ class MorePage extends ConsumerWidget {
                     return AdaptiveSplitView(
                       primaryFlex: 5,
                       secondaryFlex: 7,
-                      primary: CalmReveal(delayMs: 0, child: heroCard),
+                      primary: CalmReveal(delayMs: 0, child: primaryTabletColumn),
                       secondary:
                           CalmReveal(delayMs: 30, child: exclusiveShortcuts),
                     );
@@ -508,7 +760,12 @@ class MorePage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       CalmReveal(delayMs: 0, child: heroCard),
-                      CalmReveal(delayMs: 40, child: exclusiveShortcuts),
+                      const SizedBox(height: 14),
+                      CalmReveal(delayMs: 30, child: exclusiveShortcuts),
+                      const SizedBox(height: 14),
+                      CalmReveal(delayMs: 50, child: privacyBackupCard),
+                      const SizedBox(height: 12),
+                      CalmReveal(delayMs: 65, child: quickToolsCard),
                     ],
                   );
                 },
