@@ -554,7 +554,7 @@ class MorePage extends ConsumerWidget {
               ),
               bentoTile(
                 icon: LucideIcons.messageCircleHeart,
-                title: tr('Moonlight Chat'),
+                title: tr('Chatroom'),
                 caption: tr('Vent freely, share photos & summarize to Journal'),
                 accentColor: tokens.powderBlue,
                 onTap: () => openPage(const CompanionChatPage()),

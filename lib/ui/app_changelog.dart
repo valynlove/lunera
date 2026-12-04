@@ -42,10 +42,47 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
-      version: '3.0.9',
+      version: '3.0.11',
       dateEn: 'December 4, 2026',
       dateId: '4 Desember 2026',
       isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Discreet Personal Sanctuary Brand Identity & Deep Twilight Lavender Alignment: Refreshed Lunera\'s public identity across About Lunera, web manifest, README, DESIGN.md, and the GitHub Pages showcase to a discreet personal wellness and daily rhythm sanctuary unified under Deep Twilight Lavender—keeping previews and surface copy safe in any environment while preserving full clinical detail inside.',
+          textId:
+              'Identitas Baru Ruang Tenang Privat & Penyelarasan Deep Twilight Lavender: Memperbarui identitas publik Lunera pada Tentang Lunera, manifest web, README, DESIGN.md, dan landing page menjadi ruang tenang kebugaran personal dan ritme harian yang seragam dengan tema Deep Twilight Lavender—aman dilihat di segala lingkungan sambil mempertahankan detail klinis lengkap di dalam aplikasi.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.10',
+      dateEn: 'December 4, 2026',
+      dateId: '4 Desember 2026',
+      isCurrent: false,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Unified Adaptive Companion, Profile & Cross-Session Memory: Merged Listen & Vent and Casual Chat into one naturally adaptive persona that grows across Closeness Levels (1–5), plus a new Companion Profile & Memory sheet (nickname, style preference, custom notes, and user-approved cross-session memories synced to Firestore & JSON backups).',
+          textId:
+              'Persona Adaptif Menyatu, Profil & Ingatan Lintas Obrolan: Menyatukan mode Curhat dan Ngobrol Santai menjadi satu persona adaptif yang tumbuh bersama level Kedekatan (Lv. 1–5), lengkap dengan lembar Profil & Ingatan Teman (nama panggilan, gaya bicara, catatan pribadi, serta ingatan lintas obrolan atas persetujuanmu yang tersinkron ke Firestore & cadangan JSON).',
+        ),
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'v3.0 Chatroom Branding & Typing Dots Send Loader: Renamed legacy "Moonlight Chat" labels to "Chatroom" / "Ruang Obrolan" to match Lunera\'s quiet Obsidian v3.0 branding, upgraded the send button loading state to smooth staggered Typing Dots (LuneraTypingDots), and fixed Impeller tiny-arc rendering on LuneraProgressRing.',
+          textId:
+              'Penamaan Baru Ruang Obrolan & Animasi Kirim Typing Dots: Mengganti label lama "Moonlight Chat" menjadi "Chatroom" / "Ruang Obrolan" sesuai identitas baru Obsidian v3.0, memperbarui indikator loading tombol kirim menjadi animasi Typing Dots yang hidup (LuneraTypingDots), dan memperbaiki rendering lengkung kecil pada LuneraProgressRing.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.9',
+      dateEn: 'December 4, 2026',
+      dateId: '4 Desember 2026',
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.added,

@@ -57,7 +57,7 @@ void main() {
   });
   group('Lunera App Metadata & Smoke Tests', () {
     test('UpdateCheckerService version check configuration', () {
-      expect(UpdateCheckerService.currentVersion, equals('3.0.9'));
+      expect(UpdateCheckerService.currentVersion, equals('3.0.11'));
       final s = UpdateCheckerService.summarizeReleaseNotes('''
 ### Added
 - **True Glassmorphism (`lib/theme.dart`, `docs/style.css`):** Upgraded cards with blurred smoked glass.
@@ -121,7 +121,7 @@ void main() {
 
     test('AppChangelog releases metadata is populated and ordered', () {
       expect(AppChangelog.releases, isNotEmpty);
-      expect(AppChangelog.releases.first.version, equals('3.0.9'));
+      expect(AppChangelog.releases.first.version, equals('3.0.11'));
       expect(AppChangelog.releases.first.isCurrent, isTrue);
       expect(AppChangelog.releases.first.changes, isNotEmpty);
     });
@@ -748,10 +748,10 @@ void main() {
       expect(find.text(tr('About {0}', [appName])), findsOneWidget);
       expect(find.bySemanticsLabel(appName), findsOneWidget);
       expect(find.text(tr('Brand Philosophy')), findsOneWidget);
-      expect(find.text(tr('Natural Body Rhythms')), findsOneWidget);
-      expect(find.text(tr('Private Calm Space')), findsOneWidget);
-      expect(find.text(tr('Clear Clinical Guidance')), findsOneWidget);
-      expect(find.text(tr('Obsidian Smoked Glass')), findsOneWidget);
+      expect(find.text(tr('Gentle Personal Rhythms')), findsOneWidget);
+      expect(find.text(tr('Discreet & Private by Default')), findsOneWidget);
+      expect(find.text(tr('Body, Voice & Calm Sanctuary')), findsOneWidget);
+      expect(find.text(tr('Deep Twilight Lavender')), findsOneWidget);
       expect(find.text(tr('Core Principles')), findsOneWidget);
       expect(find.text(tr('Medical Disclaimer')), findsOneWidget);
       expect(find.text(tr('Version Changelog')), findsOneWidget);

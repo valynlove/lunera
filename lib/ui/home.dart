@@ -634,7 +634,7 @@ class _HomeQuickSpaceGrid extends ConsumerWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    tr('Moonlight Chat'),
+                    tr('Chatroom'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

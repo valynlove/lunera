@@ -9,7 +9,7 @@ import 'l10n.dart';
 const appName = 'Lunera';
 const tagline = 'A softer way to grow.';
 
-/// Typed Lunera Obsidian Smoked Glass design tokens exposed via [ThemeExtension].
+/// Typed Lunera Deep Twilight Lavender design tokens exposed via [ThemeExtension].
 @immutable
 class LuneraColors extends ThemeExtension<LuneraColors> {
   const LuneraColors({
@@ -179,7 +179,7 @@ extension LuneraThemeX on BuildContext {
       Theme.of(this).extension<LuneraColors>() ?? LuneraColors.dark;
 }
 
-/// Unified Obsidian Graphite Smoked Glass color tokens.
+/// Unified Deep Twilight Lavender smoked-glass color tokens.
 class C {
   static bool get isDark => true;
 
@@ -258,7 +258,7 @@ class Pastel {
 
 /// Accent preset metadata (retained for preferences backward compatibility).
 final accents = <String, (String, Color, Color)>{
-  'lunera': ('Obsidian Smoked Glass', C.brandLavender, C.powderBlue),
+  'lunera': ('Deep Twilight Lavender', C.brandLavender, C.powderBlue),
   'rose': ('Soft Rose & Lavender', C.rose, C.brandLavender),
   'lagoon': ('Powder Blue & Periwinkle', C.powderBlue, C.softPeriwinkle),
   'solstice': ('Warm Sand & Lavender', C.coral, C.brandLavender),

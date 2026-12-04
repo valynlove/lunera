@@ -12,7 +12,8 @@ import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Conversational persona modes for Moonlight Chat.
+/// Legacy conversational persona modes retained for backward compatibility
+/// with existing saved sessions and JSON backups.
 enum ChatMode {
   listen,
   discuss,
@@ -27,6 +28,370 @@ extension ChatModeMeta on ChatMode {
     }
     return ChatMode.listen;
   }
+}
+
+/// Conversational style preference for the unified adaptive companion.
+enum CompanionTone {
+  warm,
+  casual,
+  calm,
+}
+
+extension CompanionToneMeta on CompanionTone {
+  String get key => name;
+
+  static CompanionTone fromKey(String? raw) {
+    for (final t in CompanionTone.values) {
+      if (t.name == raw) return t;
+    }
+    return CompanionTone.warm;
+  }
+}
+
+/// Grounded v3.0 familiarity tier derived from the user's shared companion bond count.
+class CompanionBondInfo {
+  const CompanionBondInfo({
+    required this.level,
+    required this.titleKey,
+    required this.pats,
+    required this.progress,
+    this.nextAt,
+  });
+
+  final int level;
+  final String titleKey;
+  final int pats;
+  final double progress;
+  final int? nextAt;
+}
+
+/// Evaluates grounded closeness tier (1–5) from shared companion interactions (`cmp_pats_count`).
+CompanionBondInfo companionChatBondInfo(int rawPats) {
+  final pats = rawPats < 0 ? 0 : rawPats;
+  if (pats < 5) {
+    return CompanionBondInfo(
+      level: 1,
+      titleKey: 'New Companion',
+      pats: pats,
+      progress: pats / 5.0,
+      nextAt: 5,
+    );
+  }
+  if (pats < 20) {
+    return CompanionBondInfo(
+      level: 2,
+      titleKey: 'Familiar Friend',
+      pats: pats,
+      progress: (pats - 5) / 15.0,
+      nextAt: 20,
+    );
+  }
+  if (pats < 50) {
+    return CompanionBondInfo(
+      level: 3,
+      titleKey: 'Close Companion',
+      pats: pats,
+      progress: (pats - 20) / 30.0,
+      nextAt: 50,
+    );
+  }
+  if (pats < 100) {
+    return CompanionBondInfo(
+      level: 4,
+      titleKey: 'Trusted Confidante',
+      pats: pats,
+      progress: (pats - 50) / 50.0,
+      nextAt: 100,
+    );
+  }
+  return CompanionBondInfo(
+    level: 5,
+    titleKey: 'Deeply Attuned',
+    pats: pats,
+    progress: 1.0,
+    nextAt: null,
+  );
+}
+
+/// A single user-approved cross-session memory item remembered by the companion.
+class CompanionMemoryItem {
+  const CompanionMemoryItem({
+    required this.id,
+    required this.text,
+    required this.createdAt,
+  });
+
+  static const int maxChars = 140;
+
+  final String id;
+  final String text;
+  final DateTime createdAt;
+
+  CompanionMemoryItem sanitized() {
+    final clean = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final capped =
+        clean.length > maxChars ? '${clean.substring(0, maxChars - 1)}…' : clean;
+    return CompanionMemoryItem(
+      id: id.trim().isNotEmpty ? id.trim() : generateId(),
+      text: capped,
+      createdAt: createdAt,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'text': text,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+      };
+
+  static CompanionMemoryItem fromMap(Map<String, dynamic> m) {
+    final rawId = (m['id'] as String?)?.trim() ?? '';
+    return CompanionMemoryItem(
+      id: rawId.isNotEmpty ? rawId : generateId(),
+      text: ((m['text'] as String?) ?? '').trim(),
+      createdAt: _parseDate(m['createdAt']) ?? DateTime.now(),
+    );
+  }
+
+  static String generateId() =>
+      'mem_${DateTime.now().toUtc().microsecondsSinceEpoch}';
+}
+
+/// Personalization profile & approved cross-session memories for Chatroom.
+class CompanionProfile {
+  const CompanionProfile({
+    this.nickname = '',
+    this.tone = CompanionTone.warm,
+    this.customNote = '',
+    this.memories = const [],
+    this.updatedAt,
+  });
+
+  static const int maxNicknameChars = 40;
+  static const int maxCustomNoteChars = 300;
+  static const int maxMemories = 20;
+
+  final String nickname;
+  final CompanionTone tone;
+  final String customNote;
+  final List<CompanionMemoryItem> memories;
+  final DateTime? updatedAt;
+
+  bool get hasPersonalization =>
+      nickname.trim().isNotEmpty ||
+      customNote.trim().isNotEmpty ||
+      memories.isNotEmpty ||
+      tone != CompanionTone.warm;
+
+  CompanionProfile copyWith({
+    String? nickname,
+    CompanionTone? tone,
+    String? customNote,
+    List<CompanionMemoryItem>? memories,
+    DateTime? updatedAt,
+  }) =>
+      CompanionProfile(
+        nickname: nickname ?? this.nickname,
+        tone: tone ?? this.tone,
+        customNote: customNote ?? this.customNote,
+        memories: memories ?? this.memories,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+
+  CompanionProfile sanitized() {
+    final cleanNick = nickname.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final cappedNick = cleanNick.length > maxNicknameChars
+        ? cleanNick.substring(0, maxNicknameChars)
+        : cleanNick;
+
+    final cleanNote = customNote.trim();
+    final cappedNote = cleanNote.length > maxCustomNoteChars
+        ? cleanNote.substring(0, maxCustomNoteChars)
+        : cleanNote;
+
+    final seen = <String>{};
+    final cleanMemories = <CompanionMemoryItem>[];
+    for (final raw in memories) {
+      final item = raw.sanitized();
+      if (item.text.isEmpty) continue;
+      final normKey = item.text.toLowerCase();
+      if (seen.add(normKey)) {
+        cleanMemories.add(item);
+      }
+      if (cleanMemories.length >= maxMemories) break;
+    }
+
+    return CompanionProfile(
+      nickname: cappedNick,
+      tone: tone,
+      customNote: cappedNote,
+      memories: cleanMemories,
+      updatedAt: updatedAt ?? DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'id': 'main',
+        'nickname': nickname,
+        'tone': tone.key,
+        'customNote': customNote,
+        'memories': [for (final m in memories) m.toMap()],
+        'updatedAt': (updatedAt ?? DateTime.now()).toUtc().toIso8601String(),
+      };
+
+  static CompanionProfile fromMap(Map<String, dynamic> m) {
+    final rawMemories = m['memories'];
+    final parsed = <CompanionMemoryItem>[
+      if (rawMemories is List)
+        for (final item in rawMemories)
+          if (item is Map)
+            CompanionMemoryItem.fromMap(item.cast<String, dynamic>()),
+    ];
+    return CompanionProfile(
+      nickname: ((m['nickname'] as String?) ?? '').trim(),
+      tone: CompanionToneMeta.fromKey(m['tone'] as String?),
+      customNote: ((m['customNote'] as String?) ?? '').trim(),
+      memories: parsed,
+      updatedAt: _parseDate(m['updatedAt']),
+    ).sanitized();
+  }
+}
+
+/// Offline-first local storage & Firestore reconciliation for [CompanionProfile]
+/// and shared companion bond interactions.
+class CompanionProfileStore {
+  CompanionProfileStore._();
+
+  static const _profilePrefix = 'companion_profile_v1_';
+  static const _patsKey = 'cmp_pats_count';
+
+  static String _keyFor(String? uid) {
+    final clean = uid?.trim() ?? '';
+    return '$_profilePrefix${clean.isEmpty ? 'guest' : clean}';
+  }
+
+  static Future<CompanionProfile> loadProfile({String? uid}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_keyFor(uid));
+      if (raw == null || raw.trim().isEmpty) return const CompanionProfile();
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return const CompanionProfile();
+      return CompanionProfile.fromMap(decoded.cast<String, dynamic>());
+    } catch (_) {
+      return const CompanionProfile();
+    }
+  }
+
+  static Future<CompanionProfile> saveProfile(
+    CompanionProfile profile, {
+    String? uid,
+  }) async {
+    final clean = profile.sanitized();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_keyFor(uid), jsonEncode(clean.toMap()));
+    } catch (_) {}
+    return clean;
+  }
+
+  /// Reconciles a remote Firestore [CompanionProfile] with local offline state.
+  /// Newer [updatedAt] wins; local-only edits are uploaded via [uploadLocal].
+  static Future<CompanionProfile> reconcileWithRemote(
+    CompanionProfile? remote, {
+    String? uid,
+    Future<void> Function(CompanionProfile profile)? uploadLocal,
+  }) async {
+    final local = await loadProfile(uid: uid);
+    final merged = mergeProfiles(local, remote);
+    if (merged.profile.updatedAt != null) {
+      await saveProfile(merged.profile, uid: uid);
+    }
+    if (merged.shouldUpload && uploadLocal != null) {
+      try {
+        await uploadLocal(merged.profile);
+      } catch (_) {}
+    }
+    return merged.profile;
+  }
+
+  static ({CompanionProfile profile, bool shouldUpload}) mergeProfiles(
+    CompanionProfile local,
+    CompanionProfile? remote,
+  ) {
+    if (remote == null) {
+      return (profile: local, shouldUpload: local.hasPersonalization);
+    }
+    final localAt = local.updatedAt;
+    final remoteAt = remote.updatedAt;
+    if (localAt == null) {
+      return (profile: remote, shouldUpload: false);
+    }
+    if (remoteAt == null || localAt.isAfter(remoteAt)) {
+      return (profile: local, shouldUpload: true);
+    }
+    return (profile: remote, shouldUpload: false);
+  }
+
+  /// Reads the shared companion bond interaction counter (`cmp_pats_count`).
+  static Future<int> loadBondPats() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getInt(_patsKey) ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Gently grows the shared companion bond (+1) after a completed conversation turn.
+  static Future<int> incrementBondPatsFromChat() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final next = (prefs.getInt(_patsKey) ?? 0) + 1;
+      await prefs.setInt(_patsKey, next);
+      return next;
+    } catch (_) {
+      return 0;
+    }
+  }
+}
+
+/// Parses bulleted memory suggestions returned by Gemini, filtering empty,
+/// overly long, or duplicate items already in [existing].
+@visibleForTesting
+List<String> parseMemorySuggestions(
+  String raw, {
+  Iterable<String> existing = const [],
+  int maxItems = 3,
+}) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty || trimmed.toUpperCase() == 'NONE') return const [];
+
+  final existingNorm = {
+    for (final e in existing) e.replaceAll(RegExp(r'\s+'), ' ').trim().toLowerCase(),
+  };
+  final out = <String>[];
+  for (final rawLine in trimmed.split(RegExp(r'\r?\n'))) {
+    var line = rawLine.trim();
+    if (line.isEmpty) continue;
+    if (line.toUpperCase() == 'NONE') continue;
+    // Strip bullet/numbering prefixes like "- ", "* ", "• ", "1. "
+    line = line.replaceFirst(RegExp(r'^(?:[-*•]+|\d+[.)])\s*'), '').trim();
+    // Strip wrapping quotes or bold markdown
+    line = line.replaceAll(RegExp(r'^\*{1,2}|\*{1,2}$'), '').trim();
+    if (line.length < 4) continue;
+    final lower = line.toLowerCase();
+    if (lower.startsWith('none') || lower.startsWith('tidak ada')) continue;
+    final capped = line.length > CompanionMemoryItem.maxChars
+        ? '${line.substring(0, CompanionMemoryItem.maxChars - 1)}…'
+        : line;
+    final normKey = capped.replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+    if (existingNorm.add(normKey)) {
+      out.add(capped);
+      if (out.length >= maxItems) break;
+    }
+  }
+  return out;
 }
 
 /// Maximum base64 length (~210 KB binary JPEG) for a compressed chat photo.
@@ -839,7 +1204,7 @@ class ProxyCompanionAiBackend implements CompanionAiBackend {
     final idToken = await _idTokenProvider();
     if (idToken == null || idToken.trim().isEmpty) {
       throw StateError(
-        'Sign in to your Lunera account to use Moonlight Chat.',
+        'Sign in to your Lunera account to use Chatroom.',
       );
     }
 
@@ -1073,34 +1438,68 @@ class CompanionChatService {
     }
   }
 
-  /// System prompt tailored to the active [ChatMode].
-  static String systemPromptFor(ChatMode mode) {
-    const sharedCore = '''
+  /// Unified adaptive system prompt personalized with [profile] and [bondLevel].
+  /// The legacy [mode] parameter is retained only for API backward compatibility.
+  static String systemPromptFor([
+    ChatMode mode = ChatMode.listen,
+    CompanionProfile? profile,
+    int bondLevel = 1,
+  ]) {
+    final buf = StringBuffer('''
 You are Lunera Companion, a warm, calm, inclusive, non-judgmental conversational companion inside the Lunera app.
 Language: Always reply naturally in the same language and tone the user writes in (e.g. casual warm Indonesian if they write in Indonesian, friendly natural English if they write in English, or natural mixed ID/EN if they mix both).
+Adaptive Presence:
+- Seamlessly read what the user needs in each message without requiring any mode switch.
+- When the user is venting, tired, overwhelmed, or sharing heavy emotions: prioritize gentle empathy, emotional presence, and validation. Do not lecture or overwhelm them with unsolicited checklists; ask at most one soft open question if helpful.
+- When the user is chatting casually, joking, brainstorming, or asking questions: answer directly, thoughtfully, and warmly like a supportive close friend.
 Boundaries & Safety:
 - Never give medical diagnoses, medication dosage prescriptions, or replace healthcare professionals. If asked for medical dosing or clinical advice, gently remind them to consult a qualified clinician.
 - If the user expresses thoughts of self-harm, suicide, or immediate danger, respond with deep compassion, validate their pain, encourage reaching out to a trusted person or local crisis helpline (in Indonesia: layanan konseling 119 ext 8 / Into The Light; internationally: local emergency or crisis hotline), and keep the message calm and supportive.
 - Never claim to see their private health logs, lab results, or schedules unless the user explicitly mentions them in the chat.
 - Photos & Selfies: When the user shares a photo (including a selfie or everyday snapshot), respond warmly, empathetically, and supportively in context with what they feel. Never judge, critique, or rank physical appearance, never make unsolicited assumptions about gender, body, or identity beyond what the user shares, and never give medical or dermatological diagnoses from a photo (gently suggest consulting a qualified clinician if they ask about rashes, swelling, injection marks, or clinical symptoms).
 - Keep responses concise, human, and readable (typically 1-3 short paragraphs unless the user asks for more detail).
-''';
+''');
 
-    switch (mode) {
-      case ChatMode.listen:
-        return '''$sharedCore
-Current Mode: Listen & Vent (Curhat).
-- Prioritize emotional presence, gentle empathy, and validating what the user feels.
-- Do NOT rush to lecture, judge, or overwhelm them with unsolicited checklists/advice.
-- Ask at most one soft, open-ended question when it feels natural (e.g. asking whether they want to just be heard or gently unpack it together).
-''';
-      case ChatMode.discuss:
-        return '''$sharedCore
-Current Mode: Casual Chat & Discussion (Ngobrol Santai).
-- Be a thoughtful, engaging, relaxed friend for everyday topics, hobbies, ideas, reflections, or gentle brainstorming.
-- Offer helpful perspectives and playful curiosity while staying warm and grounded.
-''';
+    final clampedLevel = bondLevel.clamp(1, 5);
+    final closenessNote = switch (clampedLevel) {
+      1 => 'Closeness (Level 1 — New Companion): Be gentle, respectful, and welcoming without being overly familiar.',
+      2 => 'Closeness (Level 2 — Familiar Friend): Be warm, easygoing, and encouraging like a friend they are getting comfortable with.',
+      3 => 'Closeness (Level 3 — Close Companion): Be naturally relaxed, affectionate in a grounded way, and comfortable mixing light humor with empathy.',
+      4 => 'Closeness (Level 4 — Trusted Confidante): Speak with steady warmth, emotional attunement, and the ease of someone they deeply trust.',
+      _ => 'Closeness (Level 5 — Deeply Attuned): Be deeply grounded, calm, and effortlessly supportive like a longtime confidante who always holds space.',
+    };
+    buf.writeln(closenessNote);
+
+    if (profile != null) {
+      final clean = profile.sanitized();
+      final toneNote = switch (clean.tone) {
+        CompanionTone.warm =>
+          'Preferred Style: Warm & Gentle — soft phrasing, reassuring, unhurried.',
+        CompanionTone.casual =>
+          'Preferred Style: Casual & Friendly — relaxed everyday phrasing, upbeat and relatable.',
+        CompanionTone.calm =>
+          'Preferred Style: Calm & Direct — clear, concise, grounded, and to the point while staying kind.',
+      };
+      buf.writeln(toneNote);
+      if (clean.nickname.isNotEmpty) {
+        buf.writeln(
+          'User Nickname: "${clean.nickname}" (use naturally on occasion, not in every single sentence).',
+        );
+      }
+      if (clean.customNote.isNotEmpty) {
+        buf.writeln('User Preferences: ${clean.customNote}');
+      }
+      if (clean.memories.isNotEmpty) {
+        buf.writeln(
+          'Things the user asked you to remember across conversations (weave in naturally only when relevant, never bring them up awkwardly):',
+        );
+        for (final m in clean.memories) {
+          buf.writeln('- ${m.text}');
+        }
+      }
     }
+
+    return buf.toString();
   }
 
   /// Whether an error from the primary model warrants falling back to the lighter model.
@@ -1126,10 +1525,12 @@ Current Mode: Casual Chat & Discussion (Ngobrol Santai).
   /// Streams the companion's reply, transparently falling back to the secondary
   /// free-tier model if the primary hits rate limits or is unavailable.
   Stream<CompanionStreamChunk> sendMessageStream({
-    required ChatMode mode,
+    ChatMode mode = ChatMode.listen,
     required List<ChatMessage> history,
     required String userMessage,
     ChatImageAttachment? image,
+    CompanionProfile? profile,
+    int bondLevel = 1,
   }) async* {
     final cleanedInput = userMessage.trim();
     if (cleanedInput.isEmpty && image == null) {
@@ -1144,8 +1545,12 @@ Current Mode: Casual Chat & Discussion (Ngobrol Santai).
         (config.hasProxyUrl
             ? ProxyCompanionAiBackend(proxyBaseUrl: config.proxyUrl!)
             : const FirebaseCompanionAiBackend());
-    final prompt = systemPromptFor(mode);
-    final temperature = mode == ChatMode.listen ? 0.75 : 0.85;
+    final prompt = systemPromptFor(mode, profile, bondLevel);
+    final temperature = switch (profile?.tone) {
+      CompanionTone.casual => 0.85,
+      CompanionTone.calm => 0.65,
+      _ => 0.78,
+    };
 
     var yieldedAny = false;
     try {
@@ -1217,7 +1622,7 @@ Current Mode: Casual Chat & Discussion (Ngobrol Santai).
     }
 
     const summaryInstruction = '''
-You summarize a user's personal Moonlight Chat conversation into a concise, warm personal journal entry for the Lunera app.
+You summarize a user's personal Chatroom conversation into a concise, warm personal journal entry for the Lunera app.
 Rules:
 - Write in the EXACT same language the user used (natural Indonesian if Indonesian, natural English if English).
 - Write in gentle first-person ("Aku..." / "I...") as a personal diary reflection capturing their feelings, thoughts, and any comforting takeaway in 2-4 concise sentences.
@@ -1272,5 +1677,81 @@ SUMMARY:
       debugPrint('Journal summary AI fallback: $e');
     }
     return buildOfflineJournalSummary(session);
+  }
+
+  /// Extracts 0–3 concise, non-medical cross-session memory candidates from [session]
+  /// for the user to review and approve before saving.
+  Future<List<String>> suggestMemoriesFromSession(
+    ChatSessionRecord session, {
+    List<String> existingMemories = const [],
+  }) async {
+    final userMessages = [
+      for (final m in session.messages)
+        if (m.isUser && m.text.trim().isNotEmpty) m.text.trim(),
+    ];
+    if (userMessages.isEmpty) return const [];
+
+    final recent = session.messages.length > 20
+        ? session.messages.sublist(session.messages.length - 20)
+        : session.messages;
+    final transcript = StringBuffer();
+    for (final m in recent) {
+      final speaker = m.isUser ? 'User' : 'Companion';
+      final body = m.text.trim();
+      if (body.isEmpty) continue;
+      transcript.writeln('$speaker: $body');
+    }
+    final transcriptStr = transcript.toString().trim();
+    if (transcriptStr.isEmpty) return const [];
+
+    final existingBlock = existingMemories.isEmpty
+        ? ''
+        : '\nAlready remembered (do NOT repeat these):\n${existingMemories.map((e) => '- $e').join('\n')}\n';
+
+    final extractionInstruction = '''
+You extract up to 3 short, durable personal memory notes about the user from a chat so a friendly companion remembers them in future sessions.
+Rules:
+- Match the user's language (Indonesian if they spoke Indonesian, English if English).
+- ONLY extract durable preferences, hobbies, goals, personal interests, routines, or communication preferences explicitly stated by the user.
+- STRICTLY EXCLUDE medical dosages, medications, lab numbers, symptoms, diagnoses, passwords, addresses, phone numbers, or sensitive secrets.
+- Keep each bullet under 110 characters, crisp and neutral (e.g. "Suka mendengarkan musik lo-fi saat lelah" or "Enjoys learning minimalist UI design").
+- Output ONLY plain lines starting with "- ", with no intro or outro. If there is nothing durable worth remembering, output ONLY: NONE
+$existingBlock''';
+
+    final config = await _configLoader();
+    final backend = _injectedBackend ??
+        (config.hasProxyUrl
+            ? ProxyCompanionAiBackend(proxyBaseUrl: config.proxyUrl!)
+            : const FirebaseCompanionAiBackend());
+    final capped = transcriptStr.length > 3200
+        ? transcriptStr.substring(transcriptStr.length - 3200)
+        : transcriptStr;
+
+    Future<String> runWithModel(String model) async {
+      final buf = StringBuffer();
+      await for (final delta in backend.streamReply(
+        modelName: model,
+        systemInstruction: extractionInstruction,
+        history: const [],
+        userMessage: 'Conversation:\n$capped',
+        temperature: 0.3,
+      )) {
+        buf.write(delta);
+      }
+      return buf.toString();
+    }
+
+    String raw;
+    try {
+      raw = await runWithModel(config.primaryModel);
+    } catch (e) {
+      final canFallback = config.fallbackModel.isNotEmpty &&
+          config.fallbackModel != config.primaryModel &&
+          shouldFallbackForError(e);
+      if (!canFallback) rethrow;
+      raw = await runWithModel(config.fallbackModel);
+    }
+
+    return parseMemorySuggestions(raw, existing: existingMemories);
   }
 }

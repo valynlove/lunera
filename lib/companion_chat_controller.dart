@@ -135,6 +135,8 @@ class CompanionChatController extends ChangeNotifier
     required ChatSessionRecord session,
     required String text,
     ChatImageAttachment? image,
+    CompanionProfile? profile,
+    int bondLevel = 1,
     Repo? repo,
     Prefs prefs = const Prefs(),
   }) async {
@@ -209,6 +211,8 @@ class CompanionChatController extends ChangeNotifier
         history: historyBefore,
         userMessage: userMsg.text,
         image: image,
+        profile: profile,
+        bondLevel: bondLevel,
       );
       await for (final chunk in stream) {
         buffer.write(chunk.delta);
@@ -244,6 +248,7 @@ class CompanionChatController extends ChangeNotifier
       _lastCompletedSession = completed;
 
       await _persistSession(completed, repo: repo);
+      unawaited(CompanionProfileStore.incrementBondPatsFromChat());
 
       final userIsAwayFromChat = !isChatPageVisible || !isAppInForeground;
       if (userIsAwayFromChat) {

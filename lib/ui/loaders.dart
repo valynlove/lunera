@@ -658,12 +658,16 @@ class _RingPainter extends CustomPainter {
     final fgPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round
-      ..shader = SweepGradient(
+      ..strokeCap = StrokeCap.round;
+    if (startColor == endColor) {
+      fgPaint.color = startColor;
+    } else {
+      fgPaint.shader = SweepGradient(
         startAngle: 0,
         endAngle: math.pi * 2,
         colors: [startColor, endColor, startColor],
       ).createShader(rect);
+    }
 
     canvas.save();
     canvas.translate(center.dx, center.dy);
@@ -681,6 +685,105 @@ class _RingPainter extends CustomPainter {
       oldDelegate.trackColor != trackColor ||
       oldDelegate.startColor != startColor ||
       oldDelegate.endColor != endColor;
+}
+
+/// 02 • Typing Dots: three softly bouncing lavender-to-cloud-white dots for
+/// active AI send buttons and reply indicators.
+class LuneraTypingDots extends StatefulWidget {
+  const LuneraTypingDots({
+    super.key,
+    this.dotSize = 5.0,
+    this.spacing = 4.0,
+    this.bounceHeight = 3.5,
+    this.color,
+    this.accent,
+  });
+
+  final double dotSize;
+  final double spacing;
+  final double bounceHeight;
+  final Color? color;
+  final Color? accent;
+
+  @override
+  State<LuneraTypingDots> createState() => _LuneraTypingDotsState();
+}
+
+class _LuneraTypingDotsState extends State<LuneraTypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  bool _reducedMotion = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1050),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reducedMotion = _shouldPauseLoaderMotion(context);
+    if (_reducedMotion) {
+      if (_ctrl.isAnimating) _ctrl.stop();
+      _ctrl.value = 0.5;
+    } else if (!_ctrl.isAnimating) {
+      _ctrl.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    final base = widget.color ?? tokens.textPrimary;
+    final accent = widget.accent ?? tokens.brandLavender;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 3; i++) ...[
+          if (i > 0) SizedBox(width: widget.spacing),
+          AnimatedBuilder(
+            animation: _ctrl,
+            builder: (context, _) {
+              final phase = (_ctrl.value - i * 0.16) % 1.0;
+              final wave = _reducedMotion
+                  ? 0.55
+                  : math.pow(math.sin(phase * math.pi).clamp(0.0, 1.0), 1.6)
+                      .toDouble();
+              final dy = _reducedMotion ? 0.0 : -widget.bounceHeight * wave;
+              final scale = 0.78 + 0.34 * wave;
+              final alpha = 0.42 + 0.58 * wave;
+              final dotColor = Color.lerp(base, accent, wave) ?? base;
+              return Transform.translate(
+                offset: Offset(0, dy),
+                child: Transform.scale(
+                  scale: scale,
+                  child: Container(
+                    width: widget.dotSize,
+                    height: widget.dotSize,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: dotColor.withValues(alpha: alpha),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 /// 08 • Shape Morph: branded organic twilight morphing emblem for space/photo preparation.
