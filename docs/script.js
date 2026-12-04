@@ -5,7 +5,7 @@
 // EN/ID i18n, and offline file:// compatibility.
 
 const REPO_NAME = "valynlove/lunera";
-let APP_VERSION = "3.0.4";
+let APP_VERSION = "3.0.5";
 let activeLang = "en";
 let activeUnit = "pgml";
 let activeView = "today";

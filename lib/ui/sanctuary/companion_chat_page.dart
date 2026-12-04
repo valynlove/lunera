@@ -44,6 +44,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
   bool _privacyDismissed = false;
   String _streamingText = '';
   String? _errorBanner;
+  String? _errorDetail;
   String? _retryPrompt;
 
   @override
@@ -181,6 +182,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
     setState(() {
       _active = _createEmptySession(mode ?? _active.mode);
       _errorBanner = null;
+      _errorDetail = null;
       _retryPrompt = null;
     });
   }
@@ -251,6 +253,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
       _sending = true;
       _streamingText = '';
       _errorBanner = null;
+      _errorDetail = null;
       _retryPrompt = null;
     });
     _scrollToBottom();
@@ -302,10 +305,14 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
       _scrollToBottom();
     } catch (e) {
       if (!mounted) return;
+      final rawDetail = e.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
       setState(() {
         _sending = false;
         _streamingText = '';
         _errorBanner = _friendlyError(e);
+        _errorDetail = rawDetail.length > 180
+            ? '${rawDetail.substring(0, 179)}…'
+            : rawDetail;
         _retryPrompt = userMsg.text;
       });
     }
@@ -426,6 +433,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                         setState(() {
                           _active = s;
                           _errorBanner = null;
+                          _errorDetail = null;
                           _retryPrompt = null;
                         });
                         _scrollToBottom();
@@ -739,12 +747,31 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                               size: 16, color: tokens.warning),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
-                              _errorBanner!,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: tokens.textPrimary,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _errorBanner!,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: tokens.textPrimary,
+                                  ),
+                                ),
+                                if (_errorDetail != null &&
+                                    _errorDetail!.isNotEmpty) ...[
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    _errorDetail!,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: tokens.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                           if (_retryPrompt != null)

@@ -42,10 +42,32 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
-      version: '3.0.4',
+      version: '3.0.5',
       dateEn: 'December 4, 2026',
       dateId: '4 Desember 2026',
       isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.fixed,
+          textEn:
+              'Firebase AI SDK v5 Upgrade for Gemini 3.x Responses: Upgraded FlutterFire packages (firebase_core 5.2, firebase_ai 5.2, firebase_auth 7.1, cloud_firestore 7.2, firebase_remote_config 7.1) to natively parse Gemini 3.x thinking responses, broadened fallback error handling, and surfaced concise technical diagnostics on chat errors.',
+          textId:
+              'Upgrade SDK Firebase AI v5 untuk Respons Gemini 3.x: Memperbarui paket FlutterFire (firebase_core 5.2, firebase_ai 5.2, firebase_auth 7.1, cloud_firestore 7.2, firebase_remote_config 7.1) agar mendukung format respons thinking Gemini 3.x secara penuh, memperluas fallback otomatis, serta menampilkan detail error ringkas pada obrolan.',
+        ),
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Concise Indonesian Chat Header Title: Shortened the Indonesian title to "Ruang Obrolan" so it fits cleanly in the header without truncation on compact screens.',
+          textId:
+              'Judul Header Obrolan Lebih Ringkas: Mempersingkat judul bahasa Indonesia menjadi "Ruang Obrolan" agar tampil utuh tanpa terpotong di layar ponsel.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.4',
+      dateEn: 'December 4, 2026',
+      dateId: '4 Desember 2026',
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.added,

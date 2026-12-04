@@ -4,6 +4,14 @@ All notable changes to the **Lunera** personal health & therapy tracking applica
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.5] - 2026-12-04
+
+### Fixed
+- **Gemini 3.x Response Parsing (`pubspec.yaml`, `lib/companion_chat.dart`, `lib/ui/sanctuary/companion_chat_page.dart`):** Upgraded FlutterFire dependencies (`firebase_core ^5.2.0`, `firebase_ai ^5.2.0`, `firebase_auth ^7.1.0`, `cloud_firestore ^7.2.0`, `firebase_remote_config ^7.1.0`) to natively support Gemini 3.x thinking parts and `thoughtSignature` responses (fixing `Unhandled format for Part` failures from `firebase_ai 2.3.0`), expanded automatic fallback detection, and added concise technical error details under the chat error banner.
+
+### Changed
+- **Concise Indonesian Chat Title (`lib/l10n_id.dart`):** Updated the Indonesian title for *Moonlight Chat* to *Ruang Obrolan* so it displays cleanly in the app header without ellipsis truncation.
+
 ## [3.0.4] - 2026-12-04
 
 ### Added
