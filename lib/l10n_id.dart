@@ -2584,4 +2584,20 @@ const Map<String, String> idStrings = {
       'Hari ini rasanya berat, pengen cerita aja',
   'I have something I want to ask or think through':
       'Ada sesuatu yang pengen aku tanyain dan bahas',
+
+  // v3.0.12 Streamlined MorePage & restored Body & Sizes shortcut
+  'Body & Sizes': 'Tubuh & Ukuran',
+  'Sizing calculator, trends & milestones':
+      'Kalkulator bra, baju, celana & tren',
+  'Breathing, safety & warm lantern': 'Pernapasan, latihan & lentera',
+  'Vent freely & summarize to Journal': 'Curhat bebas & ringkas ke Jurnal',
+  'Adaptive personal trainer & pacing': 'Latihan ramah ritme tubuh',
+  'Labs, regimens, milestones & moments': 'Lab, regimen, milestone & momen',
+  'Private visual scrapbook & notes': 'Scrapbook foto & refleksi privat',
+  'Consultation Prep': 'Persiapan Konsultasi',
+  'Symptom clusters & doctor report': 'Ringkasan gejala & laporan dokter',
+  'Evidence-informed articles & math': 'Artikel berbasis bukti & dosis',
+  'Backup': 'Cadangan',
+  'Lock · Active': 'Kunci · Aktif',
+  'Lock · Off': 'Kunci · Mati',
 };

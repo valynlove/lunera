@@ -161,7 +161,7 @@ const CL_I18N = {
 };
 
 const DATA = window.LUNERA_CHANGELOG || {
-  latestVersion: "3.0.11",
+  latestVersion: "3.0.12",
   firstVersion: "1.0.0",
   totalReleases: 0,
   eraCounts: {},
