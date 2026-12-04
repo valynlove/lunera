@@ -10,6 +10,7 @@ import 'package:lunera/profile.dart';
 import 'package:lunera/repo.dart';
 import 'package:lunera/theme.dart';
 import 'package:lunera/widget_sync.dart';
+import 'package:lunera/ui/body.dart';
 import 'package:lunera/ui/calendar.dart';
 import 'package:lunera/ui/home.dart';
 import 'package:lunera/ui/levels.dart';
@@ -50,6 +51,8 @@ List<Override> _baseOverrides(SharedPreferences prefs) {
     labsProvider.overrideWith((ref) => Stream.value(const <Lab>[])),
     targetsProvider.overrideWith((ref) => Stream.value(const <String, List<double>>{})),
     journalProvider.overrideWith((ref) => Stream.value(const <JournalEntry>[])),
+    measurementsProvider
+        .overrideWith((ref) => Stream.value(const <BodyMeasurement>[])),
     prefsProvider.overrideWith((ref) => Stream.value(const Prefs())),
     notifySyncProvider.overrideWith((ref) {}),
     widgetSyncProvider.overrideWith((ref) {}),
@@ -137,6 +140,7 @@ void main() {
         ('Small Phone', const Size(320, 640), 1.0, false),
         ('Standard Phone', const Size(390, 844), 1.0, false),
         ('Tablet', const Size(768, 1024), 1.0, false),
+        ('Landscape Tablet', const Size(1024, 768), 1.0, false),
         ('Desktop', const Size(1440, 900), 1.0, false),
         ('Large Text + Reduce Motion', const Size(360, 800), 1.6, true),
       ];
@@ -239,6 +243,37 @@ void main() {
       await tester.tap(find.byIcon(LucideIcons.x));
       await tester.pumpAndSettle();
       expect(find.byType(Dialog), findsNothing);
+    });
+
+    testWidgets(
+        'MorePage exposes Body & Sizes shortcut and opens BodyPage on Overview tab',
+        (tester) async {
+      L10n.notifier.value = 'en';
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: _baseOverrides(sharedPrefs),
+          child: MaterialApp(
+            theme: buildTheme(),
+            home: const Scaffold(body: MorePage()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Body & Sizes'), findsOneWidget);
+      await tester.tap(find.text('Body & Sizes'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BodyPage), findsOneWidget);
+      expect(find.text('Overview'), findsOneWidget);
+      expect(find.text('Size & Measures'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

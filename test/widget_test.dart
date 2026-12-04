@@ -57,7 +57,7 @@ void main() {
   });
   group('Lunera App Metadata & Smoke Tests', () {
     test('UpdateCheckerService version check configuration', () {
-      expect(UpdateCheckerService.currentVersion, equals('3.0.11'));
+      expect(UpdateCheckerService.currentVersion, equals('3.0.12'));
       final s = UpdateCheckerService.summarizeReleaseNotes('''
 ### Added
 - **True Glassmorphism (`lib/theme.dart`, `docs/style.css`):** Upgraded cards with blurred smoked glass.
@@ -121,7 +121,7 @@ void main() {
 
     test('AppChangelog releases metadata is populated and ordered', () {
       expect(AppChangelog.releases, isNotEmpty);
-      expect(AppChangelog.releases.first.version, equals('3.0.11'));
+      expect(AppChangelog.releases.first.version, equals('3.0.12'));
       expect(AppChangelog.releases.first.isCurrent, isTrue);
       expect(AppChangelog.releases.first.changes, isNotEmpty);
     });
@@ -336,17 +336,17 @@ void main() {
       );
       expect(find.byType(MorePage), findsOneWidget);
       expect(find.byTooltip(tr('Settings')), findsOneWidget);
-      expect(find.text(tr('Edit Profile')), findsOneWidget);
+      expect(find.text(tr('Profile')), findsOneWidget);
       expect(find.text(tr('Local Account')), findsOneWidget);
       expect(find.text(tr('Journey')), findsOneWidget);
       expect(find.text(tr('Therapies')), findsOneWidget);
       expect(find.text(tr('Doses')), findsOneWidget);
       expect(find.text(tr('Adherence')), findsOneWidget);
-      expect(find.text(tr(tagline)), findsOneWidget);
+      expect(find.text(tr('Body & Sizes')), findsOneWidget);
       expect(find.text(tr('Calm Space')), findsOneWidget);
       expect(find.text(tr('Journey Timeline')), findsOneWidget);
       expect(find.text(tr('Lunera Moments')), findsOneWidget);
-      expect(find.text(tr('Smart Consultation Prep')), findsOneWidget);
+      expect(find.text(tr('Consultation Prep')), findsOneWidget);
       expect(find.text(tr('Care & HRT Guides')), findsOneWidget);
 
       // Tap Settings icon in header: opens SettingsPage
@@ -389,7 +389,7 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text(tr('Edit Profile')), findsOneWidget);
+      expect(find.text(tr('Profile')), findsOneWidget);
       expect(find.text(tr('Local Account')), findsOneWidget);
       expect(find.text(tr('Journey')), findsOneWidget);
       expect(find.text(tr('Adherence')), findsOneWidget);

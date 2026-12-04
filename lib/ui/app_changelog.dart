@@ -42,10 +42,25 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
-      version: '3.0.11',
+      version: '3.0.12',
       dateEn: 'December 4, 2026',
       dateId: '4 Desember 2026',
       isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Restored Body & Sizes Shortcut & Minimalist Adaptive More Hub: Brought back Body & Sizes at the top of the More tab, streamlined the phone view into a calm grouped hairline list with a single-row Quick Access strip and compact Sync & Lock bar, and organized tablets into a balanced compact 2×4 Bento grid.',
+          textId:
+              'Pintasan Tubuh & Ukuran Kembali + Hub Lainnya Minimalis: Mengembalikan pintasan Tubuh & Ukuran di bagian atas tab Lainnya, meringkas tampilan HP menjadi daftar bergaris tipis yang tenang dengan strip Akses Cepat & bar status Sinkronisasi/Kunci 1 baris, serta menata tampilan tablet menjadi grid Bento 2×4 yang compact.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.11',
+      dateEn: 'December 4, 2026',
+      dateId: '4 Desember 2026',
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.changed,

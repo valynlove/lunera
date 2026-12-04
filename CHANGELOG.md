@@ -4,6 +4,11 @@ All notable changes to **Lunera**, a private offline-first personal wellness and
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.12] - 2026-12-04
+
+### Changed
+- **Restored Body & Sizes Shortcut & Minimalist Adaptive More Hub (`lib/ui/more.dart`, `lib/l10n_id.dart`):** Restored direct access to *Body & Sizes* (`BodyPage`) at the top of the **More** hub, redesigned the phone layout into a streamlined grouped hairline list with a single-row *Quick Access* strip (*Journal*, *History*, *Backup*) and compact *Sync & Lock* status bar, and refined tablets & desktops into a compact 2×4 studio Bento grid.
+
 ## [3.0.11] - 2026-12-04
 
 ### Changed
