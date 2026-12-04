@@ -42,10 +42,40 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
-      version: '3.0.5',
+      version: '3.0.7',
       dateEn: 'December 4, 2026',
       dateId: '4 Desember 2026',
       isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.fixed,
+          textEn:
+              'Version Metadata Synchronization: Synced the in-app version and update checker with the published release so v3.0.6 no longer appears as an update when it is already installed.',
+          textId:
+              'Sinkronisasi Metadata Versi: Menyamakan versi di aplikasi dan pemeriksa pembaruan dengan versi rilis agar v3.0.6 tidak ditawarkan lagi sebagai pembaruan jika sudah terpasang.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.6',
+      dateEn: 'December 4, 2026',
+      dateId: '4 Desember 2026',
+      isCurrent: false,
+      changes: [
+        ChangeItem(
+          type: ChangeType.fixed,
+          textEn:
+              'Android Release Build: Upgraded the Kotlin Gradle plugin to 2.4.0 to match the Kotlin metadata version used by Firebase Auth and unblock release APK compilation.',
+          textId:
+              'Build Rilis Android: Memperbarui plugin Kotlin Gradle ke 2.4.0 agar sesuai dengan versi metadata Kotlin yang digunakan Firebase Auth dan memperbaiki proses kompilasi APK rilis.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.5',
+      dateEn: 'December 4, 2026',
+      dateId: '4 Desember 2026',
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.fixed,
