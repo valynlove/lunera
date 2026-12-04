@@ -1,5 +1,5 @@
 /// Modal bottom sheet "About Lunera" ([AboutLuneraSheet]) displaying
-/// version metadata, Obsidian Smoked Glass brand philosophy, core architecture
+/// version metadata, Deep Twilight Lavender brand philosophy, core architecture
 /// principles, medical disclaimer, and open-source links.
 library;
 
@@ -11,7 +11,7 @@ import '../theme.dart';
 import '../update_checker.dart';
 import 'app_changelog.dart';
 
-/// Displays the About Lunera modal sheet with Obsidian Smoked Glass branding,
+/// Displays the About Lunera modal sheet with Deep Twilight Lavender branding,
 /// design pillars, core architecture principles, medical disclaimer, and source links.
 void showAboutLuneraSheet(BuildContext context) {
   showModalBottomSheet<void>(
@@ -164,7 +164,7 @@ class AboutLuneraSheet extends StatelessWidget {
                               border: Border.all(color: tokens.border),
                             ),
                             child: Text(
-                              'v${UpdateCheckerService.currentVersion} • ${tr('Obsidian Edition')}',
+                              'v${UpdateCheckerService.currentVersion} • ${tr('Deep Twilight Lavender')}',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -206,7 +206,7 @@ class AboutLuneraSheet extends StatelessWidget {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              tr('Lunera was created with a clear purpose: tracking hormone therapy and physical transitions should feel peaceful, empowering, and respectful, never cold or clinical.'),
+                              tr('Lunera was created as a quiet, private sanctuary—so caring for your body, daily rhythms, voice, and peace of mind feels gentle, empowering, and completely yours.'),
                               style: TextStyle(
                                 fontSize: 13,
                                 height: 1.5,
@@ -244,36 +244,36 @@ class AboutLuneraSheet extends StatelessWidget {
                     _LoreCard(
                       icon: LucideIcons.activity,
                       iconColor: tokens.brandLavender,
-                      title: tr('Natural Body Rhythms'),
+                      title: tr('Gentle Personal Rhythms'),
                       description: tr(
-                        'Hormones fluctuate in graceful physiological waves. Lunera honors your body\'s unique cadence with personalized cycles and gentle rhythms.',
+                        'Every body moves at its own cadence. Lunera honors your daily rhythms, care routines, and quiet milestones without pressure or streak guilt.',
                       ),
                     ),
                     const SizedBox(height: 10),
                     _LoreCard(
                       icon: LucideIcons.shield,
                       iconColor: C.amber,
-                      title: tr('Private Calm Space'),
+                      title: tr('Discreet & Private by Default'),
                       description: tr(
-                        'Your personal health data is sacred. Lunera guards your journey with offline-first sovereignty, PBKDF2 encryption, and biometric privacy.',
+                        'Your personal life stays yours. Lunera guards your space with offline-first storage, AES-256-GCM encrypted backups, biometric lock, and a Decoy Calculator.',
                       ),
                     ),
                     const SizedBox(height: 10),
                     _LoreCard(
                       icon: LucideIcons.compass,
                       iconColor: Pastel.mint,
-                      title: tr('Clear Clinical Guidance'),
+                      title: tr('Body, Voice & Calm Sanctuary'),
                       description: tr(
-                        'Scientific pharmacokinetic curves, intelligent injection site rotation, and supply alerts illuminate your path with clinical clarity.',
+                        'One quiet home for Movement Coach, RAM-only Voice Pitch Studio, Gentle Breath, Warm Lantern, an adaptive Companion, and private reflections.',
                       ),
                     ),
                     const SizedBox(height: 10),
                     _LoreCard(
                       icon: LucideIcons.paintbrush,
                       iconColor: Pastel.sky,
-                      title: tr('Obsidian Smoked Glass'),
+                      title: tr('Deep Twilight Lavender'),
                       description: tr(
-                        'An obsidian smoked-glass dark interface with soft lavender and powder-blue accents, replacing sterile hospital charts with calm nocturnal readability.',
+                        'A Deep Twilight Lavender smoked-glass interface with luminous lavender and sky-blue accents—built for calm readability instead of sterile hospital charts.',
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -315,10 +315,10 @@ class AboutLuneraSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     _PrincipleRow(
-                      icon: LucideIcons.timer,
-                      title: tr('Guided Calm Injection'),
+                      icon: LucideIcons.sparkles,
+                      title: tr('Gentle Guided Care'),
                       subtitle: tr(
-                        'Step-by-step calming assistant with injection angle guidance and breathing pacing.',
+                        'Calm step-by-step care routines, adaptive Movement Coach, and RAM-only voice practice.',
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -326,7 +326,7 @@ class AboutLuneraSheet extends StatelessWidget {
                       icon: LucideIcons.bellRing,
                       title: tr('Precision Reminders'),
                       subtitle: tr(
-                        'Alarm-manager powered scheduled doses and automatic supply pickup alerts.',
+                        'Alarm-manager powered routine reminders, hydration nudges, and supply alerts.',
                       ),
                     ),
                     const SizedBox(height: 24),

@@ -900,7 +900,7 @@ class _AmbientCompanionCardState extends ConsumerState<AmbientCompanionCard> {
                     children: [
                       _CompanionTopicChip(
                         icon: LucideIcons.messageCircleHeart,
-                        label: tr('Moonlight Chat'),
+                        label: tr('Chatroom'),
                         selected: true,
                         accent: C.brandLavender,
                         onTap: () {

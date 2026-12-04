@@ -1,8 +1,25 @@
 # Changelog 📋
 
-All notable changes to the **Lunera** personal health & therapy tracking application will be documented in this file.
+All notable changes to **Lunera**, a private offline-first personal wellness and daily rhythm sanctuary, will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [3.0.11] - 2026-12-04
+
+### Changed
+- **Discreet Personal Sanctuary Identity & Deep Twilight Lavender Alignment (`DESIGN.md`, `README.md`, `lib/ui/about_sheet.dart`, `lib/theme.dart`, `lib/l10n_id.dart`, `web/manifest.json`, `web/index.html`, `docs/index.html`, `docs/script.js`, `docs/changelog/`):** Updated Lunera's surface brand identity to a **Private Personal Wellness & Daily Rhythm Sanctuary** unified under **Deep Twilight Lavender**, keeping link previews (OpenGraph/Twitter), web metadata, landing page hero/footer, and the in-app *About* sheet discreet and safe in any environment while retaining clear clinical & pharmacokinetic capabilities in detail sections and inside the app.
+
+## [3.0.10] - 2026-12-04
+
+### Added
+- **Unified Adaptive Companion, Profile & Cross-Session Memory (`lib/companion_chat.dart`, `lib/companion_chat_controller.dart`, `lib/ui/sanctuary/companion_chat_page.dart`, `lib/repo.dart`, `test/companion_chat_test.dart`):** Unified the separate *Listen & Vent* and *Casual Chat* modes into one seamless adaptive companion that naturally reads each message's tone, grows organically with the shared Companion Closeness Level (1–5), and adds a *Companion Profile & Memory* sheet (nickname, conversational style, custom notes, manual memory management, and AI-suggested non-medical memory extraction with explicit user approval), stored offline-first and synced via `users/{uid}/companionProfile/main` with validated JSON backup/restore support.
+- **Typing Dots Send Loader (`lib/ui/loaders.dart`, `lib/ui/sanctuary/companion_chat_page.dart`):** Added `LuneraTypingDots` (3 staggered pulsing dots honoring reduced-motion settings) to replace the cramped spinner on the Chatroom send button with a lively Obsidian-bordered active sending state.
+
+### Changed
+- **v3.0 Chatroom Branding (`lib/ui/home.dart`, `lib/ui/more.dart`, `lib/ui/sanctuary/sanctuary_page.dart`, `lib/ui/ambient_companion.dart`, `lib/ui/sanctuary/companion_chat_page.dart`, `lib/notifications.dart`, `lib/l10n_id.dart`):** Replaced legacy *Moonlight Chat* labels with quiet v3.0 *Chatroom* / *Ruang Obrolan* naming and grounded closeness labels across Home, More, Calm Space, Ambient Companion, and reply notifications, preserving full backward compatibility with existing chat histories and backups.
+
+### Fixed
+- **Impeller Small-Arc Rendering on `LuneraProgressRing` (`lib/ui/loaders.dart`):** Switched single-color arcs in `_RingPainter` from `SweepGradient` to a direct solid stroke so compact button rings render cleanly on Android Impeller instead of collapsing to a single dot.
 
 ## [3.0.9] - 2026-12-04
 

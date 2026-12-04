@@ -1,11 +1,11 @@
-// Lunera v3.0.0 - Obsidian Smoked Glass Interactive Studio & Kinetic Controller
+// Lunera v3.0.11 - Deep Twilight Lavender Interactive Studio & Kinetic Controller
 // Powers V5 vertical sliding liquid-glass sidebar lens, Play/Pause Auto-Tour,
 // staggered blur-resolve panel transitions, SVG curve draw & numeric count-ups,
 // interactive Deep-Dive micro-apps, interactive Android widgets, pointer sheen,
 // EN/ID i18n, and offline file:// compatibility.
 
 const REPO_NAME = "valynlove/lunera";
-let APP_VERSION = "3.0.9";
+let APP_VERSION = "3.0.11";
 let activeLang = "en";
 let activeUnit = "pgml";
 let activeView = "today";
@@ -36,9 +36,9 @@ const I18N = {
     navPrivacy: "Privacy",
     navMenuLabel: "Menu",
     downloadApkShort: "Download APK",
-    heroTitle: 'A softer way<br><span class="accent-text">to track your rhythm</span>',
+    heroTitle: 'A softer way<br><span class="accent-text">to grow at your own pace</span>',
     heroLead:
-      "Offline-first hormone therapy and personal progress tracking for Android. Log doses locally, calibrate pharmacokinetic curves to your lab tests, rotate injection sites, and keep every entry behind biometric lock.",
+      "A private, offline-first personal wellness and daily rhythm sanctuary for Android. Keep your care routines, mindful movement, voice practice, calm rituals, and reflections in one quiet vault behind biometric and decoy lock.",
     heroNotesBtn: "Release notes",
     heroMetaLine:
       "Android APK · Offline-first SQLite & encrypted JSON · Biometric & decoy lock · Open source",
@@ -127,7 +127,7 @@ const I18N = {
     dv3Desc:
       "20 expressive companion poses and 16 sporty coach poses tuned to your cycle rhythm and rest days.",
     widgetsEyebrow: "Android home screen",
-    widgetsTitle: "Five obsidian widgets built for quick glances",
+    widgetsTitle: "Five twilight widgets built for quick glances",
     widgetsLead:
       "Pin directly from Lunera Settings. Try tapping the widgets below to preview quick dose logging, hydration check-ins, and rest-day toggles.",
     wSchedule: "Schedule",
@@ -176,7 +176,7 @@ const I18N = {
       "Download the latest open-source Android APK directly from GitHub Releases or inspect every version in the changelog.",
     ctaChangelogBtn: "Browse changelog",
     footerTagline:
-      "A softer way to grow. Offline-first hormone therapy and personal progress tracking with pharmacokinetic clarity and biometric privacy.",
+      "A softer way to grow. A private, offline-first personal wellness and daily rhythm sanctuary in Deep Twilight Lavender, protected by biometric and decoy privacy.",
     footerNavTitle: "Navigation",
     footerCommunityTitle: "Open source",
     footerChangelog: "Full changelog",
@@ -195,9 +195,9 @@ const I18N = {
     navPrivacy: "Privasi",
     navMenuLabel: "Menu",
     downloadApkShort: "Unduh APK",
-    heroTitle: 'Cara lebih lembut<br><span class="accent-text">memantau ritmemu</span>',
+    heroTitle: 'Cara yang lebih lembut<br><span class="accent-text">untuk bertumbuh sesuai ritmemu</span>',
     heroLead:
-      "Pencatat terapi hormon dan progres personal offline-first untuk Android. Catat dosis secara lokal, kalibrasi kurva farmakokinetik dengan hasil lab, rotasi titik suntik, dan lindungi semua data dengan kunci biometrik.",
+      "Ruang tenang kebugaran personal dan ritme harian yang privat dan offline-first untuk Android. Simpan rutinitas perawatan, latihan gerak, latihan suara, ritual tenang, dan refleksi pribadi dalam satu brankas aman di balik kunci biometrik dan kalkulator kamuflase.",
     heroNotesBtn: "Catatan rilis",
     heroMetaLine:
       "Android APK · Penyimpanan lokal & JSON terenkripsi · Kunci biometrik & kalkulator kamuflase · Open source",
@@ -286,7 +286,7 @@ const I18N = {
     dv3Desc:
       "20 pose maskot companion dan 16 pose pelatih gerak yang mengikuti ritme siklus dan hari istirahatmu.",
     widgetsEyebrow: "Layar beranda Android",
-    widgetsTitle: "Lima widget obsidian untuk pantauan sekilas",
+    widgetsTitle: "Lima widget twilight untuk pantauan sekilas",
     widgetsLead:
       "Sematkan langsung dari Pengaturan Lunera. Coba ketuk widget di bawah untuk mencoba pencatatan dosis cepat, hidrasi, dan tombol hari istirahat.",
     wSchedule: "Jadwal",
@@ -335,7 +335,7 @@ const I18N = {
       "Unduh APK Android open-source terbaru langsung dari GitHub Releases atau telusuri setiap versi di halaman changelog.",
     ctaChangelogBtn: "Buka changelog",
     footerTagline:
-      "Cara yang lebih lembut untuk bertumbuh. Pencatat terapi hormon dan progres personal offline-first dengan kejelasan farmakokinetik dan privasi biometrik.",
+      "Cara yang lebih lembut untuk bertumbuh. Ruang tenang kebugaran personal dan ritme harian offline-first bertema Deep Twilight Lavender dengan privasi biometrik dan kamuflase.",
     footerNavTitle: "Navigasi",
     footerCommunityTitle: "Open source",
     footerChangelog: "Changelog lengkap",

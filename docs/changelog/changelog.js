@@ -17,20 +17,20 @@ const CL_I18N = {
     backToLanding: "Back to landing page",
     heroKicker: "Complete release archive · v{first} to v{latest}",
     heroTitle: 'Every update,<br><span class="hero-title-accent">clearly documented</span>',
-    heroLead: "Follow the evolution of Lunera from its first offline release to the v3.0.0 Obsidian Smoked Glass redesign. Search any version, filter by era or category, or jump directly to major milestones.",
+    heroLead: "Follow the evolution of Lunera from its first offline release to the Deep Twilight Lavender sanctuary era. Search any version, filter by era or category, or jump directly to major milestones.",
     statTotalLabel: "Total releases",
     statLatestLabel: "Latest build",
     statFirstLabel: "First release",
     statRangeLabel: "Timeline",
     milestonesEyebrow: "Jump to milestone",
     milestonesHint: "Select a major turning point to jump directly to its release notes",
-    ms30: "Obsidian Studio",
+    ms30: "Deep Twilight",
     ms23: "Cycle Insights",
     ms22: "Eternal Dusk",
     ms21: "Arcane Astral",
     ms110: "Body & Sizing",
     ms10: "Initial Launch",
-    searchPlaceholder: "Search version or feature (e.g. 3.0, biometric, widget, estradiol)...",
+    searchPlaceholder: "Search version or feature (e.g. 3.0, biometric, widget, companion)...",
     highlightsOnly: "Major & Minor only",
     filterEraLabel: "Era",
     eraAll: "All eras",
@@ -60,8 +60,8 @@ const CL_I18N = {
     archiveNote: "Early launch archive entry (English original)",
     eraDesc: {
       "v3.x": {
-        title: "v3.x Era: Obsidian Smoked Glass",
-        sub: "Single obsidian dark identity, minimalist DoseCard spotlight & More bento hub, lightweight GPU motion, Calm Space copy, refreshed companion sprites, and dark Android widgets"
+        title: "v3.x Era: Deep Twilight Lavender Sanctuary",
+        sub: "Unified Deep Twilight Lavender smoked-glass identity, discreet personal sanctuary positioning, adaptive Companion chatroom & memory, minimalist DoseCard & More hub, and dark Android widgets"
       },
       "v2.x": {
         title: "v2.x Era: Eternal Dusk & Cycle Insights",
@@ -72,7 +72,7 @@ const CL_I18N = {
         sub: "Biometric PIN lock, pharmacokinetic hormone curves, injection site rotation, body sizing, and encrypted backups"
       }
     },
-    footerTagline: "A softer way to grow. Offline-first hormone therapy and wellness tracking with clear pharmacokinetics and biometric privacy.",
+    footerTagline: "A softer way to grow. A private, offline-first personal wellness and daily rhythm sanctuary in Deep Twilight Lavender, protected by biometric and decoy privacy.",
     footerNavTitle: "Navigation",
     footerCommunityTitle: "Open source & community",
     footerGithub: "GitHub repository",
@@ -94,20 +94,20 @@ const CL_I18N = {
     backToLanding: "Kembali ke halaman utama",
     heroKicker: "Arsip rilis lengkap · v{first} hingga v{latest}",
     heroTitle: 'Setiap pembaruan,<br><span class="hero-title-accent">terdokumentasi rapi</span>',
-    heroLead: "Telusuri perjalanan Lunera sejak rilis offline pertama hingga pembaruan besar v3.0.0 Obsidian Smoked Glass. Cari versi apa pun, filter berdasarkan era atau kategori, atau lompat langsung ke milestone utama.",
+    heroLead: "Telusuri perjalanan Lunera sejak rilis offline pertama hingga era ruang tenang Deep Twilight Lavender. Cari versi apa pun, filter berdasarkan era atau kategori, atau lompat langsung ke milestone utama.",
     statTotalLabel: "Total rilis",
     statLatestLabel: "Versi terbaru",
     statFirstLabel: "Rilis perdana",
     statRangeLabel: "Rentang waktu",
     milestonesEyebrow: "Lompat ke milestone",
     milestonesHint: "Pilih tonggak versi besar untuk langsung menuju catatan rilisnya",
-    ms30: "Obsidian Studio",
+    ms30: "Deep Twilight",
     ms23: "Wawasan Siklus",
     ms22: "Eternal Dusk",
     ms21: "Arcane Astral",
     ms110: "Ukuran Tubuh",
     ms10: "Rilis Perdana",
-    searchPlaceholder: "Cari versi atau fitur (mis. 3.0, biometrik, widget, estradiol)...",
+    searchPlaceholder: "Cari versi atau fitur (mis. 3.0, biometrik, widget, companion)...",
     highlightsOnly: "Hanya Major & Minor",
     filterEraLabel: "Era",
     eraAll: "Semua era",
@@ -137,8 +137,8 @@ const CL_I18N = {
     archiveNote: "Arsip rilis awal (catatan asli Bahasa Inggris)",
     eraDesc: {
       "v3.x": {
-        title: "Era v3.x: Obsidian Smoked Glass",
-        sub: "Satu tema gelap obsidian, DoseCard spotlight & hub More minimalis, animasi GPU ringan, Ruang Tenang, sprite companion baru, serta widget Android gelap"
+        title: "Era v3.x: Ruang Tenang Deep Twilight Lavender",
+        sub: "Identitas kaca gelap Deep Twilight Lavender, positioning ruang tenang privat yang tersamar, Ruang Obrolan Companion adaptif, DoseCard & hub More minimalis, serta widget Android gelap"
       },
       "v2.x": {
         title: "Era v2.x: Eternal Dusk & Wawasan Siklus",
@@ -149,7 +149,7 @@ const CL_I18N = {
         sub: "Kunci PIN biometrik, kurva hormon farmakokinetik, rotasi titik suntik, ukuran tubuh, dan cadangan terenkripsi"
       }
     },
-    footerTagline: "Cara yang lebih lembut untuk bertumbuh. Pencatat terapi hormon dan kebugaran offline-first dengan farmakokinetik jelas dan privasi biometrik.",
+    footerTagline: "Cara yang lebih lembut untuk bertumbuh. Ruang tenang kebugaran personal dan ritme harian offline-first bertema Deep Twilight Lavender dengan privasi biometrik dan kamuflase.",
     footerNavTitle: "Navigasi",
     footerCommunityTitle: "Open source & komunitas",
     footerGithub: "Repositori GitHub",
@@ -161,7 +161,7 @@ const CL_I18N = {
 };
 
 const DATA = window.LUNERA_CHANGELOG || {
-  latestVersion: "3.0.0",
+  latestVersion: "3.0.11",
   firstVersion: "1.0.0",
   totalReleases: 0,
   eraCounts: {},

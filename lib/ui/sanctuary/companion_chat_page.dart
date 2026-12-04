@@ -52,9 +52,12 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
 
   Repo? _repo;
   StreamSubscription<List<ChatSessionRecord>>? _remoteSub;
+  StreamSubscription<CompanionProfile?>? _profileSub;
 
   List<ChatSessionRecord> _sessions = const [];
   late ChatSessionRecord _active;
+  CompanionProfile _profile = const CompanionProfile();
+  int _bondPats = 0;
   bool _loading = true;
   bool _privacyDismissed = false;
   bool _enterToSend = false;
@@ -111,6 +114,8 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
     _repo = repo;
     _remoteSub?.cancel();
     _remoteSub = repo?.companionChats().listen(_onRemoteSessions);
+    _profileSub?.cancel();
+    _profileSub = repo?.companionProfile().listen(_onRemoteProfile);
     _loadLocalForUid(repo?.uid);
   }
 
@@ -119,6 +124,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
     _controller.removeListener(_onControllerChanged);
     _controller.detachChatPage();
     _remoteSub?.cancel();
+    _profileSub?.cancel();
     _inputCtrl.dispose();
     _inputFocus.dispose();
     _scrollCtrl.dispose();
@@ -157,8 +163,12 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
 
   Future<void> _refreshLocalSessionsList() async {
     final loaded = await CompanionChatStore.loadSessions(uid: _repo?.uid);
+    final pats = await CompanionProfileStore.loadBondPats();
     if (!mounted) return;
-    setState(() => _sessions = loaded);
+    setState(() {
+      _sessions = loaded;
+      _bondPats = pats;
+    });
   }
 
   ChatSessionRecord _createEmptySession(ChatMode mode) {
@@ -176,10 +186,12 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
   Future<void> _bootstrap() async {
     final dismissed = await CompanionChatStore.isPrivacyNoticeDismissed();
     final enterToSend = await CompanionChatStore.isEnterToSendEnabled();
+    final pats = await CompanionProfileStore.loadBondPats();
     if (!mounted) return;
     setState(() {
       _privacyDismissed = dismissed;
       _enterToSend = enterToSend;
+      _bondPats = pats;
     });
     await _loadLocalForUid(_repo?.uid);
   }
@@ -227,9 +239,11 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
 
   Future<void> _loadLocalForUid(String? uid) async {
     final loaded = await CompanionChatStore.loadSessions(uid: uid);
+    final profile = await CompanionProfileStore.loadProfile(uid: uid);
     if (!mounted) return;
     setState(() {
       _sessions = loaded;
+      _profile = profile;
       if (_loading) {
         final requestedId = widget.initialSessionId?.trim();
         final inFlight = _controller.inFlightSession;
@@ -287,23 +301,46 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
     }
   }
 
-  Future<void> _persistSession(ChatSessionRecord session) async {
-    final clean = session.sanitized();
-    final updatedList = await CompanionChatStore.upsertSession(
-      clean,
+  Future<void> _onRemoteProfile(CompanionProfile? remote) async {
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      final merged = await CompanionProfileStore.reconcileWithRemote(
+        remote,
+        uid: repo.uid,
+        uploadLocal: repo.saveCompanionProfile,
+      );
+      if (!mounted) return;
+      setState(() => _profile = merged);
+    } catch (_) {}
+  }
+
+  Future<void> _saveProfile(CompanionProfile updated) async {
+    final clean = await CompanionProfileStore.saveProfile(
+      updated.copyWith(updatedAt: DateTime.now()),
       uid: _repo?.uid,
     );
     if (mounted) {
-      setState(() {
-        _active = clean;
-        _sessions = updatedList;
-      });
+      setState(() => _profile = clean);
     }
     try {
-      await _repo?.saveCompanionChat(clean);
-    } catch (_) {
-      // Saved locally; Firestore queues offline or reconciles next session.
-    }
+      await _repo?.saveCompanionProfile(clean);
+    } catch (_) {}
+  }
+
+  Future<void> _openProfileSheet({bool autoSuggest = false}) async {
+    HapticFeedback.selectionClick();
+    await showSheet<void>(
+      context,
+      _CompanionProfileSheet(
+        profile: _profile,
+        bond: companionChatBondInfo(_bondPats),
+        activeSession: _active,
+        service: _service,
+        autoSuggest: autoSuggest,
+        onSave: _saveProfile,
+      ),
+    );
   }
 
   Future<void> _deleteSession(ChatSessionRecord target) async {
@@ -334,19 +371,9 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
     HapticFeedback.selectionClick();
     _controller.clearError();
     setState(() {
-      _active = _createEmptySession(mode ?? _active.mode);
+      _active = _createEmptySession(mode ?? ChatMode.listen);
       _pendingPhoto = null;
     });
-  }
-
-  void _switchMode(ChatMode mode) {
-    if (_active.mode == mode || _sending) return;
-    HapticFeedback.selectionClick();
-    final updated = _active.copyWith(mode: mode, updatedAt: DateTime.now());
-    setState(() => _active = updated);
-    if (updated.messages.isNotEmpty) {
-      unawaited(_persistSession(updated));
-    }
   }
 
   void _dismissPrivacyBanner() {
@@ -523,21 +550,26 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
     }
 
     final prefs = maybePrefsFrom(context);
+    final bond = companionChatBondInfo(_bondPats);
     final completed = await _controller.sendMessage(
       service: _service,
       session: _active,
       text: raw,
       image: photo,
+      profile: _profile,
+      bondLevel: bond.level,
       repo: _repo,
       prefs: prefs,
     );
     if (!mounted) return;
     if (completed != null) {
       final loaded = await CompanionChatStore.loadSessions(uid: _repo?.uid);
+      final nextPats = await CompanionProfileStore.loadBondPats();
       if (!mounted) return;
       setState(() {
         _active = completed;
         _sessions = loaded;
+        _bondPats = nextPats;
       });
       _scrollToBottom();
     }
@@ -618,11 +650,12 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                   itemBuilder: (ctx, i) {
                     final s = _sessions[i];
                     final isCurrent = s.id == _active.id;
-                    final modeLabel = s.mode == ChatMode.listen
-                        ? tr('Listen & Vent')
-                        : tr('Casual Chat');
                     final dateLabel = DateFormat('d MMM, HH:mm', L10n.code)
                         .format(s.updatedAt);
+                    final countLabel = tr(
+                      '{0} {0?message|messages}',
+                      [s.messages.length],
+                    );
                     return Material(
                       color: isCurrent
                           ? tokens.primary.withValues(alpha: 0.18)
@@ -660,7 +693,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                           ),
                         ),
                         subtitle: Text(
-                          '$modeLabel • $dateLabel',
+                          '$dateLabel • $countLabel',
                           style: TextStyle(
                             fontSize: 11.5,
                             color: tokens.textSecondary,
@@ -776,32 +809,38 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
     );
   }
 
-  List<String> _starterPrompts(ChatMode mode) {
-    if (mode == ChatMode.listen) {
-      return [
-        tr('I feel heavy today and just want to vent'),
-        tr('Help me untangle what is on my mind'),
-        tr('I just need someone gentle to listen'),
-      ];
-    }
+  List<String> _starterPrompts() {
     return [
+      tr('I feel heavy today and just want to talk'),
       tr('Let us chat about something light'),
-      tr('Help me brainstorm a calm weekend idea'),
-      tr('I want to talk through a small decision'),
+      tr('I have something I want to ask or think through'),
     ];
   }
+
+  String _toneLabel(CompanionTone tone) => switch (tone) {
+        CompanionTone.warm => tr('Warm & Gentle'),
+        CompanionTone.casual => tr('Casual & Friendly'),
+        CompanionTone.calm => tr('Calm & Direct'),
+      };
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.lunera;
-    final isListen = _active.mode == ChatMode.listen;
-    final accent = isListen ? tokens.brandLavender : tokens.powderBlue;
-    final avatarMood = _sendingActive
-        ? CompanionMood.think
-        : (isListen ? CompanionMood.calm : CompanionMood.happy);
+    final accent = tokens.brandLavender;
+    final bond = companionChatBondInfo(_bondPats);
+    final avatarMood = _sendingActive ? CompanionMood.think : CompanionMood.calm;
     final loadingLabel = _controller.sendingHasImage
         ? tr('Looking at your photo...')
-        : (isListen ? tr('Listening...') : tr('Thinking...'));
+        : tr('Thinking...');
+
+    final contextSummary = _profile.hasPersonalization
+        ? [
+            if (_profile.nickname.trim().isNotEmpty) _profile.nickname.trim(),
+            _toneLabel(_profile.tone),
+            if (_profile.memories.isNotEmpty)
+              tr('{0} {0?memory|memories}', [_profile.memories.length]),
+          ].join(' · ')
+        : tr('Personalize companion style & memories');
 
     return Scaffold(
       body: SafeArea(
@@ -838,7 +877,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              tr('Moonlight Chat'),
+                              tr('Chatroom'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: display(16.5,
@@ -850,9 +889,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                                   ? (_controller.sendingHasImage
                                       ? tr('Looking at your photo...')
                                       : tr('Companion is thinking...'))
-                                  : (isListen
-                                      ? tr('Listening softly')
-                                      : tr('Ready to chat')),
+                                  : '${tr(bond.titleKey)} · Lv. ${bond.level}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -863,6 +900,24 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                           ],
                         ),
                       ),
+                      IconButton(
+                        tooltip: tr('Companion Profile & Memory'),
+                        style: IconButton.styleFrom(
+                          backgroundColor: tokens.surface,
+                          side: BorderSide(
+                            color: _profile.hasPersonalization
+                                ? accent.withValues(alpha: 0.45)
+                                : tokens.border,
+                          ),
+                          foregroundColor: _profile.hasPersonalization
+                              ? accent
+                              : tokens.textPrimary,
+                        ),
+                        onPressed: () => _openProfileSheet(),
+                        icon: const Icon(LucideIcons.slidersHorizontal,
+                            size: 17),
+                      ),
+                      const SizedBox(width: 6),
                       IconButton(
                         tooltip: tr('Conversations'),
                         style: IconButton.styleFrom(
@@ -888,38 +943,57 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                   ),
                 ),
 
-                // Mode Switcher
+                // Compact Persona & Memory Context Strip
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: tokens.sectionBackground,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: tokens.border),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                  child: Material(
+                    color: tokens.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                      side: BorderSide(color: tokens.border),
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _ModeTab(
-                            icon: LucideIcons.heart,
-                            label: tr('Listen & Vent'),
-                            selected: isListen,
-                            accent: tokens.brandLavender,
-                            onTap: () => _switchMode(ChatMode.listen),
-                          ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => _openProfileSheet(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        child: Row(
+                          children: [
+                            Icon(LucideIcons.sparkles,
+                                size: 13.5, color: accent),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                contextSummary,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: _profile.hasPersonalization
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: _profile.hasPersonalization
+                                      ? tokens.textPrimary
+                                      : tokens.textSecondary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              tr('Edit'),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: accent,
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(LucideIcons.chevronRight,
+                                size: 14, color: accent),
+                          ],
                         ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: _ModeTab(
-                            icon: LucideIcons.sparkles,
-                            label: tr('Casual Chat'),
-                            selected: !isListen,
-                            accent: tokens.powderBlue,
-                            onTap: () => _switchMode(ChatMode.discuss),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -978,7 +1052,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                   child: _loading
                       ? const LuneraChatSkeleton()
                       : _active.messages.isEmpty && !_sendingActive
-                          ? _buildWelcomeEmptyState(tokens, accent, isListen)
+                          ? _buildWelcomeEmptyState(tokens, accent)
                           : ListView.builder(
                               controller: _scrollCtrl,
                               padding:
@@ -1081,10 +1155,10 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: _starterPrompts(_active.mode).length,
+                      itemCount: _starterPrompts().length,
                       separatorBuilder: (_, __) => const SizedBox(width: 8),
                       itemBuilder: (_, i) {
-                        final prompt = _starterPrompts(_active.mode)[i];
+                        final prompt = _starterPrompts()[i];
                         return ActionChip(
                           backgroundColor:
                               tokens.primary.withValues(alpha: 0.14),
@@ -1255,38 +1329,72 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                                 counterText: '',
                                 hintText: _pendingPhoto != null
                                     ? tr('Add a note about this photo (optional)...')
-                                    : (isListen
-                                        ? tr('Write whatever is on your mind...')
-                                        : tr('Ask or talk about anything...')),
+                                    : tr('Write whatever is on your mind...'),
                                 contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 14, vertical: 11),
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          SizedBox(
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOutCubic,
                             width: 46,
                             height: 46,
-                            child: FilledButton(
-                              style: FilledButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                backgroundColor: tokens.primary,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
+                            decoration: BoxDecoration(
+                              color: _sending
+                                  ? tokens.elevatedSurface
+                                  : (_preparingPhoto
+                                      ? tokens.surface
+                                      : tokens.primary),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: _sending
+                                    ? accent.withValues(alpha: 0.55)
+                                    : (_preparingPhoto
+                                        ? tokens.border
+                                        : Colors.transparent),
+                              ),
+                              boxShadow: _sending
+                                  ? [
+                                      BoxShadow(
+                                        color: accent.withValues(alpha: 0.22),
+                                        blurRadius: 12,
+                                        spreadRadius: -2,
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: (_sending || _preparingPhoto)
+                                    ? null
+                                    : () => _sendMessage(),
+                                child: Center(
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 180),
+                                    child: _sending
+                                        ? LuneraTypingDots(
+                                            key: const ValueKey('send_loading'),
+                                            dotSize: 5.0,
+                                            spacing: 3.5,
+                                            bounceHeight: 3.5,
+                                            color: tokens.textPrimary,
+                                            accent: accent,
+                                          )
+                                        : Icon(
+                                            LucideIcons.sendHorizontal,
+                                            key: const ValueKey('send_ready'),
+                                            size: 19,
+                                            color: _preparingPhoto
+                                                ? tokens.textSecondary
+                                                : Colors.white,
+                                          ),
+                                  ),
                                 ),
                               ),
-                              onPressed: (_sending || _preparingPhoto)
-                                  ? null
-                                  : () => _sendMessage(),
-                              child: _sending
-                                  ? const LuneraProgressRing(
-                                      size: 18,
-                                      strokeWidth: 2.2,
-                                      color: Colors.white,
-                                    )
-                                  : const Icon(LucideIcons.sendHorizontal,
-                                      size: 19),
                             ),
                           ),
                         ],
@@ -1305,14 +1413,17 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
   Widget _buildWelcomeEmptyState(
     LuneraColors tokens,
     Color accent,
-    bool isListen,
   ) {
+    final greetingTitle = _profile.nickname.trim().isNotEmpty
+        ? tr('Hi {0}, I am here whenever you want to talk',
+            [_profile.nickname.trim()])
+        : tr('A quiet space to talk or unwind');
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 26, 20, 16),
       children: [
         Center(
           child: CompanionAvatar(
-            mood: isListen ? CompanionMood.calm : CompanionMood.cheer,
+            mood: CompanionMood.calm,
             size: 86,
             glowColor: accent,
             showGlow: true,
@@ -1321,19 +1432,13 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
         ),
         gap(14),
         Text(
-          isListen
-              ? tr('A quiet space to let it out')
-              : tr('What would you like to talk about?'),
+          greetingTitle,
           textAlign: TextAlign.center,
           style: display(20, color: tokens.textPrimary),
         ),
         gap(6),
         Text(
-          isListen
-              ? tr(
-                  'You do not have to explain everything neatly. Write in Indonesian or English—I am here to listen at your pace.')
-              : tr(
-                  'Bounce ideas, reflect on your day, or chat casually in Indonesian or English—no pressure, no judgment.'),
+          tr('Vent freely, ask questions, or chat casually in Indonesian or English—I adapt naturally to your pace.'),
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13,
@@ -1346,66 +1451,497 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
   }
 }
 
-class _ModeTab extends StatelessWidget {
-  const _ModeTab({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.accent,
-    required this.onTap,
+class _CompanionProfileSheet extends StatefulWidget {
+  const _CompanionProfileSheet({
+    required this.profile,
+    required this.bond,
+    required this.activeSession,
+    required this.service,
+    required this.onSave,
+    this.autoSuggest = false,
   });
 
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final Color accent;
-  final VoidCallback onTap;
+  final CompanionProfile profile;
+  final CompanionBondInfo bond;
+  final ChatSessionRecord activeSession;
+  final CompanionChatService service;
+  final Future<void> Function(CompanionProfile updated) onSave;
+  final bool autoSuggest;
+
+  @override
+  State<_CompanionProfileSheet> createState() => _CompanionProfileSheetState();
+}
+
+class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
+  late final TextEditingController _nickCtrl;
+  late final TextEditingController _noteCtrl;
+  final TextEditingController _newMemCtrl = TextEditingController();
+
+  late CompanionTone _tone;
+  late List<CompanionMemoryItem> _memories;
+  List<String> _suggestions = const [];
+  bool _extracting = false;
+  String? _extractMessage;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nickCtrl = TextEditingController(text: widget.profile.nickname);
+    _noteCtrl = TextEditingController(text: widget.profile.customNote);
+    _tone = widget.profile.tone;
+    _memories = List<CompanionMemoryItem>.from(widget.profile.memories);
+    if (widget.autoSuggest) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _suggestFromChat());
+    }
+  }
+
+  @override
+  void dispose() {
+    _nickCtrl.dispose();
+    _noteCtrl.dispose();
+    _newMemCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _persistNow() async {
+    final updated = CompanionProfile(
+      nickname: _nickCtrl.text,
+      tone: _tone,
+      customNote: _noteCtrl.text,
+      memories: _memories,
+      updatedAt: DateTime.now(),
+    );
+    await widget.onSave(updated);
+  }
+
+  Future<void> _saveAndClose() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await _persistNow();
+      if (mounted) Navigator.pop(context);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _addMemoryText(String raw) async {
+    final clean = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (clean.isEmpty) return;
+    if (_memories.length >= CompanionProfile.maxMemories) {
+      setState(() {
+        _extractMessage = tr('Memory limit reached (20). Remove one first.');
+      });
+      return;
+    }
+    final exists = _memories.any(
+      (m) => m.text.toLowerCase() == clean.toLowerCase(),
+    );
+    if (exists) return;
+    HapticFeedback.selectionClick();
+    final item = CompanionMemoryItem(
+      id: CompanionMemoryItem.generateId(),
+      text: clean,
+      createdAt: DateTime.now(),
+    ).sanitized();
+    setState(() {
+      _memories = [item, ..._memories];
+      _suggestions = _suggestions.where((s) => s != raw).toList();
+      _extractMessage = null;
+    });
+    await _persistNow();
+  }
+
+  Future<void> _removeMemory(String id) async {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _memories = _memories.where((m) => m.id != id).toList();
+    });
+    await _persistNow();
+  }
+
+  Future<void> _suggestFromChat() async {
+    if (_extracting) return;
+    if (widget.activeSession.messages.isEmpty) {
+      setState(() {
+        _extractMessage =
+            tr('Send a few messages first so I can suggest memories.');
+      });
+      return;
+    }
+    HapticFeedback.selectionClick();
+    setState(() {
+      _extracting = true;
+      _extractMessage = null;
+      _suggestions = const [];
+    });
+    try {
+      final found = await widget.service.suggestMemoriesFromSession(
+        widget.activeSession,
+        existingMemories: [for (final m in _memories) m.text],
+      );
+      if (!mounted) return;
+      setState(() {
+        _extracting = false;
+        _suggestions = found;
+        if (found.isEmpty) {
+          _extractMessage = tr('No new durable memories found in this chat.');
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _extracting = false;
+        _extractMessage = tr('Could not scan this chat right now. Try again.');
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.lunera;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 10),
-          decoration: BoxDecoration(
-            color: selected
-                ? accent.withValues(alpha: 0.22)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected
-                  ? accent.withValues(alpha: 0.45)
-                  : Colors.transparent,
+    final bond = widget.bond;
+    final toneOptions = <(CompanionTone, String)>[
+      (CompanionTone.warm, tr('Warm & Gentle')),
+      (CompanionTone.casual, tr('Casual & Friendly')),
+      (CompanionTone.calm, tr('Calm & Direct')),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Icon(LucideIcons.slidersHorizontal,
+                size: 18, color: tokens.brandLavender),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                tr('Companion Profile & Memory'),
+                style: display(19, color: tokens.textPrimary),
+              ),
             ),
+            IconButton(
+              tooltip: tr('Dismiss'),
+              onPressed: () => Navigator.pop(context),
+              icon: Icon(LucideIcons.x, size: 18, color: tokens.textSecondary),
+            ),
+          ],
+        ),
+        gap(10),
+
+        // 1. Closeness / Bond Level
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: tokens.background,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: tokens.border),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon,
-                  size: 14,
-                  color: selected ? accent : tokens.textSecondary),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    color: selected ? tokens.textPrimary : tokens.textSecondary,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      tr('Closeness').toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                        color: tokens.textSecondary,
+                      ),
+                    ),
                   ),
+                  Text(
+                    'Lv. ${bond.level} · ${tr(bond.titleKey)}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.brandLavender,
+                    ),
+                  ),
+                ],
+              ),
+              gap(8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: bond.progress.clamp(0.0, 1.0),
+                  minHeight: 6,
+                  backgroundColor: tokens.elevatedSurface,
+                  valueColor:
+                      AlwaysStoppedAnimation<Color>(tokens.brandLavender),
+                ),
+              ),
+              gap(7),
+              Text(
+                bond.nextAt != null
+                    ? tr('Grows naturally through your chats & check-ins ({0}/{1}).',
+                        [bond.pats, bond.nextAt!])
+                    : tr('Highest closeness reached—your companion speaks with steady, familiar warmth.'),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  height: 1.4,
+                  color: tokens.textSecondary,
                 ),
               ),
             ],
           ),
         ),
-      ),
+        gap(10),
+
+        // 2. About You & Style
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: tokens.background,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: tokens.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                tr('About you & style').toUpperCase(),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: tokens.textSecondary,
+                ),
+              ),
+              gap(10),
+              TextField(
+                controller: _nickCtrl,
+                maxLength: CompanionProfile.maxNicknameChars,
+                decoration: InputDecoration(
+                  counterText: '',
+                  labelText: tr('Nickname (optional)'),
+                  hintText: tr('What should I call you?'),
+                ),
+              ),
+              gap(10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final (toneVal, label) in toneOptions)
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _tone == toneVal,
+                      onSelected: (_) {
+                        HapticFeedback.selectionClick();
+                        setState(() => _tone = toneVal);
+                      },
+                    ),
+                ],
+              ),
+              gap(10),
+              TextField(
+                controller: _noteCtrl,
+                minLines: 2,
+                maxLines: 3,
+                maxLength: CompanionProfile.maxCustomNoteChars,
+                decoration: InputDecoration(
+                  labelText: tr('Personal notes & preferences (optional)'),
+                  hintText: tr(
+                      'e.g. Keep replies short, casual aku-kamu, loves indie music'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        gap(10),
+
+        // 3. Saved Memories
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: tokens.background,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: tokens.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${tr('Saved memories').toUpperCase()} (${_memories.length}/${CompanionProfile.maxMemories})',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                        color: tokens.textSecondary,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _extracting ? null : _suggestFromChat,
+                    icon: const Icon(LucideIcons.sparkles, size: 14),
+                    label: Text(tr('Scan this chat')),
+                  ),
+                ],
+              ),
+              if (_extracting) ...[
+                gap(6),
+                AiShimmerIndicator(
+                  label: tr('Finding durable memories...'),
+                  accent: tokens.brandLavender,
+                ),
+              ],
+              if (_extractMessage != null) ...[
+                gap(6),
+                Text(
+                  _extractMessage!,
+                  style: TextStyle(fontSize: 12, color: tokens.textSecondary),
+                ),
+              ],
+              if (_suggestions.isNotEmpty) ...[
+                gap(8),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: tokens.brandLavender.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: tokens.brandLavender.withValues(alpha: 0.30),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        tr('Suggested memories (choose what to save):'),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.brandLavender,
+                        ),
+                      ),
+                      gap(6),
+                      for (final s in _suggestions) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  s,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: tokens.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => _addMemoryText(s),
+                                child: Text(tr('Save')),
+                              ),
+                              IconButton(
+                                tooltip: tr('Dismiss'),
+                                constraints: const BoxConstraints(
+                                    minWidth: 28, minHeight: 28),
+                                padding: EdgeInsets.zero,
+                                icon: Icon(LucideIcons.x,
+                                    size: 14, color: tokens.textSecondary),
+                                onPressed: () => setState(() {
+                                  _suggestions =
+                                      _suggestions.where((x) => x != s).toList();
+                                }),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+              if (_memories.isNotEmpty) ...[
+                gap(8),
+                for (final m in _memories)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+                    decoration: BoxDecoration(
+                      color: tokens.surface,
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(color: tokens.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            m.text,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: tokens.textPrimary,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: tr('Delete'),
+                          constraints: const BoxConstraints(
+                              minWidth: 28, minHeight: 28),
+                          padding: EdgeInsets.zero,
+                          icon: Icon(LucideIcons.x,
+                              size: 14, color: tokens.textSecondary),
+                          onPressed: () => _removeMemory(m.id),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+              gap(6),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _newMemCtrl,
+                      maxLength: CompanionMemoryItem.maxChars,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (v) async {
+                        _newMemCtrl.clear();
+                        await _addMemoryText(v);
+                      },
+                      decoration: InputDecoration(
+                        counterText: '',
+                        isDense: true,
+                        hintText: tr('Add a memory yourself...'),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: () async {
+                      final text = _newMemCtrl.text;
+                      _newMemCtrl.clear();
+                      await _addMemoryText(text);
+                    },
+                    child: Text(tr('Add')),
+                  ),
+                ],
+              ),
+              gap(6),
+              Text(
+                tr('Saved to your account and removable anytime. Medical logs are never added automatically.'),
+                style: TextStyle(fontSize: 11, color: tokens.textSecondary),
+              ),
+            ],
+          ),
+        ),
+        gap(14),
+        FilledButton(
+          onPressed: _saving ? null : _saveAndClose,
+          child: Text(tr('Save profile')),
+        ),
+      ],
     );
   }
 }

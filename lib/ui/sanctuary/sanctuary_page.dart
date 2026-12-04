@@ -119,12 +119,12 @@ class _SanctuaryPageState extends State<SanctuaryPage> {
       _SanctuaryCard(
         icon: LucideIcons.messageCircleHeart,
         accent: C.brandLavender,
-        title: tr('Moonlight Chat'),
+        title: tr('Chatroom'),
         subtitle: tr(
             'Vent freely or chat through ideas with your companion at any hour'),
         badgeText: _chatSessionsCount > 0
             ? tr('{0} {0?chat|chats} saved', [_chatSessionsCount])
-            : tr('Listen & Discuss'),
+            : tr('Always here'),
         onTap: () => _open(const CompanionChatPage()),
       ),
       _SanctuaryCard(

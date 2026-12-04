@@ -356,6 +356,23 @@ class Repo {
   Future<void> deleteCompanionChat(String id) =>
       _safeWrite(() => _c('companionChats').doc(id).delete());
 
+  Stream<CompanionProfile?> companionProfile() =>
+      _c('companionProfile').doc('main').snapshots().map((d) {
+        if (!d.exists || d.data() == null) return null;
+        try {
+          return CompanionProfile.fromMap({...d.data()!, 'id': d.id});
+        } catch (_) {
+          return null;
+        }
+      });
+
+  Future<void> saveCompanionProfile(CompanionProfile profile) {
+    final clean = profile.sanitized();
+    final ref = _c('companionProfile').doc('main');
+    final payload = clean.toMap()..remove('id');
+    return _safeWrite(() => ref.set(payload), targetDocs: [ref]);
+  }
+
   /// Saves a compressed JPEG photo attachment for Moonlight Chat in its own
   /// document under `users/{uid}/companionChatMedia/{imageId}` so sessions stay
   /// lightweight while photos sync cleanly across the user's devices.
@@ -878,6 +895,22 @@ class Repo {
         data['companionChats'] = [for (final s in merged) s.toMap()];
       }
     } catch (_) {}
+    try {
+      final localProfile = await CompanionProfileStore.loadProfile(uid: uid);
+      CompanionProfile? remoteProfile;
+      try {
+        final snap = await _c('companionProfile').doc('main').get().timeout(_wait);
+        if (snap.exists && snap.data() != null) {
+          remoteProfile = CompanionProfile.fromMap({...snap.data()!, 'id': snap.id});
+        }
+      } catch (_) {}
+      final mergedProfile =
+          CompanionProfileStore.mergeProfiles(localProfile, remoteProfile)
+              .profile;
+      if (mergedProfile.hasPersonalization) {
+        data['companionProfile'] = [mergedProfile.toMap()];
+      }
+    } catch (_) {}
     return const JsonEncoder.withIndent('  ', _enc).convert({
       // Kompatibilitas cadangan: mendukung tanda pengenal Lunera dan 'ritme' untuk backup lama.
       'metadata': {
@@ -1003,6 +1036,18 @@ class Repo {
                 (m['role'] == 'user' || m['role'] == 'model') &&
                 _isValidDate(m['at']) &&
                 (m['imageId'] == null || m['imageId'] is String));
+      case 'companionProfile':
+        final mems = r['memories'];
+        final memsOk = mems == null ||
+            (mems is List &&
+                mems.every((m) =>
+                    m is Map &&
+                    m['text'] is String &&
+                    (m['createdAt'] == null || _isValidDate(m['createdAt']))));
+        return (r['nickname'] == null || r['nickname'] is String) &&
+            (r['tone'] == null || r['tone'] is String) &&
+            (r['customNote'] == null || r['customNote'] is String) &&
+            memsOk;
       default:
         return true;
     }
@@ -1040,6 +1085,7 @@ class Repo {
       'workoutRoutines',
       'workoutLogs',
       'companionChats',
+      'companionProfile',
     ]) {
       final rows = raw['data'][k];
       if (rows == null) continue;
@@ -1175,6 +1221,16 @@ class Repo {
         replace: replace,
         uid: uid,
       );
+    }
+    final rawCompanionProfile = dataMap['companionProfile'] as List?;
+    if (rawCompanionProfile != null && rawCompanionProfile.isNotEmpty) {
+      final first = rawCompanionProfile.first;
+      if (first is Map) {
+        final imported =
+            CompanionProfile.fromMap(first.cast<String, dynamic>()).sanitized();
+        await CompanionProfileStore.saveProfile(imported, uid: uid);
+        await saveCompanionProfile(imported);
+      }
     }
   }
 

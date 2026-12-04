@@ -6,11 +6,11 @@
 
 _A softer way to grow._
 
-Offline-first, privacy-focused hormone therapy and personal wellness companion built with Flutter.<br />
-Track dosing schedules, explore pharmacokinetic curves, rotate injection sites, and keep every record behind biometric lock.
+Offline-first, private personal wellness and daily rhythm sanctuary built with Flutter.<br />
+Keep your personal care routines, mindful movement, voice practice, calm rituals, and private reflections in one quiet vault behind biometric and decoy lock.
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v3.0.9-7A5CE0?style=flat-square&labelColor=1B182E" alt="Version v3.0.9" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v3.0.11-7A5CE0?style=flat-square&labelColor=1B182E" alt="Version v3.0.11" /></a>
   <a href="https://flutter.dev"><img src="https://img.shields.io/badge/flutter-3.22+-BEA5FA?style=flat-square&labelColor=1B182E&logo=flutter&logoColor=BEA5FA" alt="Flutter 3.22+" /></a>
   <a href="https://dart.dev"><img src="https://img.shields.io/badge/dart-3.3+-85C5FA?style=flat-square&labelColor=1B182E&logo=dart&logoColor=85C5FA" alt="Dart 3.3+" /></a>
   <img src="https://img.shields.io/badge/storage-offline--first-7AC9A6?style=flat-square&labelColor=1B182E" alt="Offline-First" />
@@ -47,8 +47,8 @@ Track dosing schedules, explore pharmacokinetic curves, rotate injection sites, 
     </tr>
     <tr>
       <td width="50%" valign="top">
-        <strong>Calm Space &amp; Movement Coach</strong><br /><br />
-        HRT-aware Movement Coach with 4 preset programs, Custom Routine Builder, 19 anatomical pose diagrams, keep-screen-on and lock-safe session auto-resume, touch-ripple breathing presets, RAM-only Voice Pitch Studio (zero audio stored), empathetic Companion moods, and 14 bilingual (EN/ID) guides.
+        <strong>Sanctuary, Movement &amp; Adaptive Companion</strong><br /><br />
+        HRT-aware Movement Coach with 4 preset programs, Custom Routine Builder, 19 anatomical pose diagrams, keep-screen-on and lock-safe session auto-resume, Gentle Breath &amp; Warm Lantern rituals, RAM-only Voice Pitch Studio (zero audio stored), adaptive Companion Chatroom with cross-session memory, and 14 bilingual (EN/ID) guides.
       </td>
       <td width="50%" valign="top">
         <strong>Privacy-First &amp; Android Widgets</strong><br /><br />
@@ -62,12 +62,12 @@ Track dosing schedules, explore pharmacokinetic curves, rotate injection sites, 
 
 ## What's New in `v3.0.x`
 
+- **Discreet Personal Sanctuary Identity (`v3.0.11`):** Aligned Lunera's public identity and link previews as a private personal wellness and daily rhythm sanctuary under **Deep Twilight Lavender**, keeping surface copy safe in any environment while retaining full clinical clarity inside.
+- **Unified Adaptive Companion & Chatroom (`v3.0.10`):** Merged chat modes into one adaptive Companion with closeness levels (1–5), user-approved cross-session memory, EXIF-safe photo sharing, background reply notifications, and *Summarize to Journal*.
 - **Deep Twilight Lavender Palette:** Unified dark-violet smoked glass theme (`#100E1B` to `#1B182E` surfaces with logo-derived `#BEA5FA` lavender and `#85C5FA` sky-blue accents) synchronized across Flutter, 5 Android Home Screen widgets, and the web landing page + animated `/changelog/` archive.
-- **Balanced 2-Step Therapy Editor & Minimalist More Hub:** Rebuilt Add/Edit Therapy into a guided 2-step flow (_Medication & dose_ -> _Schedule_) with live summary and collapsible advanced options, and pruned the More tab to 5 exclusive shortcuts with a header Settings action.
-- **Anatomical Workout Diagrams & Lock-Safe Resume:** Upgraded all 19 Movement Coach pose diagrams with tapered anatomy, motion cues, and floor alignment, paired with native keep-screen-on (`FLAG_KEEP_SCREEN_ON`) and automatic session recovery after screen lock.
-- **Bloom Unfold Splash & Luminous Bloom Chime (`v3.0.1`):** Twin-petal launch reveal with transparent launcher icon and a clearer ~4.3s celesta and glass marimba notification reminder tuned for smartphone speakers.
+- **Balanced 2-Step Therapy Editor, Anatomical Coach & Bloom Splash:** Guided 2-step routine editor, 19 anatomical Movement Coach pose diagrams with lock-safe auto-resume, twin-petal Bloom Unfold splash, and the ~4.3s Luminous Bloom reminder chime.
 
-> For the full release archive (`v1.0.0` to `v3.0.1`), browse the [Interactive Changelog](https://valynlove.github.io/lunera/changelog/) or read [CHANGELOG.md](CHANGELOG.md).
+> For the full release archive (`v1.0.0` to `v3.0.11`), browse the [Interactive Changelog](https://valynlove.github.io/lunera/changelog/) or read [CHANGELOG.md](CHANGELOG.md).
 
 ---
 

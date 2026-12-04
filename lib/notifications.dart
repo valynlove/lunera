@@ -189,7 +189,7 @@ String normalizeClockTime(String? raw, {String fallback = defaultDailyCheckInTim
     );
   }
   return (
-    tr('Moonlight Chat ✦'),
+    tr('Chatroom ✦'),
     tr('Your companion has replied. Tap to read.'),
   );
 }
@@ -755,7 +755,7 @@ class AppNotifier {
   NotificationDetails get companionChatDetails => NotificationDetails(
         android: AndroidNotificationDetails(
           'companion_chat',
-          tr('Moonlight Chat replies'),
+          tr('Chatroom replies'),
           channelDescription: tr(
               'Notifies you when your companion finishes replying while you are away'),
           importance: Importance.high,

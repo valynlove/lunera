@@ -1,11 +1,11 @@
 {
-    "name": "Lunera - Personal Health & HRT Tracker",
+    "name": "Lunera - Personal Wellness Sanctuary",
     "short_name": "Lunera",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#090817",
-    "theme_color": "#8065E8",
-    "description": "Every Phase, Your Own. A personal health and therapy tracking application.",
+    "background_color": "#100E1B",
+    "theme_color": "#7A5CE0",
+    "description": "A softer way to grow. A private, offline-first personal wellness and daily rhythm sanctuary.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

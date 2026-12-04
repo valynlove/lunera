@@ -366,7 +366,8 @@ void main() {
   });
 
   group('CompanionChatPage widget tests', () {
-    testWidgets('switches modes, dismisses privacy banner, and streams reply',
+    testWidgets(
+        'renders unified Chatroom, opens Companion Profile sheet, and streams reply',
         (tester) async {
       final fake = _FakeAiBackend(
         chunks: const ['Aku dengerin ', 'pelan-pelan ya.'],
@@ -387,14 +388,29 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Moonlight Chat'), findsOneWidget);
-      expect(find.text('Listen & Vent'), findsOneWidget);
-      expect(find.text('Casual Chat'), findsOneWidget);
+      expect(find.text('Chatroom'), findsOneWidget);
+      expect(find.text('Listen & Vent'), findsNothing);
+      expect(find.text('Casual Chat'), findsNothing);
 
-      // Switch to Casual Chat and verify empty-state headline updates.
-      await tester.tap(find.text('Casual Chat'));
+      // Open Companion Profile & Memory sheet, set nickname, and save.
+      await tester.tap(find.byIcon(LucideIcons.slidersHorizontal));
       await tester.pumpAndSettle();
-      expect(find.text('What would you like to talk about?'), findsOneWidget);
+      expect(find.text('Companion Profile & Memory'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nickname (optional)'),
+        'Naurah',
+      );
+      await tester.scrollUntilVisible(
+        find.text('Save profile'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Save profile'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Hi Naurah, I am here whenever you want to talk'),
+        findsOneWidget,
+      );
 
       // Send a message via Send button (Enter-to-send defaults to OFF) and verify streamed response persists locally.
       await tester.enterText(find.byType(TextField), 'Pengen ngobrol santai');
@@ -407,7 +423,106 @@ void main() {
       final saved = await CompanionChatStore.loadSessions();
       expect(saved.length, 1);
       expect(saved.first.messages.length, 2);
-      expect(saved.first.mode, ChatMode.discuss);
+      final savedProfile = await CompanionProfileStore.loadProfile();
+      expect(savedProfile.nickname, 'Naurah');
+    });
+  });
+
+  group('CompanionProfile, Bond Closeness & Memory Suggestions', () {
+    test('companionChatBondInfo maps pats to grounded v3.0 tiers cleanly', () {
+      expect(companionChatBondInfo(0).level, 1);
+      expect(companionChatBondInfo(0).titleKey, 'New Companion');
+      expect(companionChatBondInfo(10).level, 2);
+      expect(companionChatBondInfo(30).level, 3);
+      expect(companionChatBondInfo(60).level, 4);
+      expect(companionChatBondInfo(120).level, 5);
+      expect(companionChatBondInfo(120).titleKey, 'Deeply Attuned');
+    });
+
+    test('systemPromptFor merges bond level, nickname, tone, note & memories',
+        () {
+      final profile = CompanionProfile(
+        nickname: 'Naurah',
+        tone: CompanionTone.casual,
+        customNote: 'Pakai aku-kamu santai',
+        memories: [
+          CompanionMemoryItem(
+            id: 'm1',
+            text: 'Suka desain UI minimalis',
+            createdAt: DateTime.utc(2026, 12, 4),
+          ),
+        ],
+      );
+      final prompt = CompanionChatService.systemPromptFor(
+        ChatMode.listen,
+        profile,
+        3,
+      );
+      expect(prompt, contains('Adaptive Presence'));
+      expect(prompt, contains('Level 3'));
+      expect(prompt, contains('Naurah'));
+      expect(prompt, contains('Casual & Friendly'));
+      expect(prompt, contains('Pakai aku-kamu santai'));
+      expect(prompt, contains('Suka desain UI minimalis'));
+    });
+
+    test('parseMemorySuggestions cleans bullets, skips NONE and deduplicates',
+        () {
+      const raw = '''
+- Suka musik lo-fi pas malam
+* Sedang belajar desain UI tenang
+- Suka musik lo-fi pas malam
+- Sudah ada sebelumnya
+''';
+      final parsed = parseMemorySuggestions(
+        raw,
+        existing: const ['sudah ada sebelumnya'],
+      );
+      expect(parsed, [
+        'Suka musik lo-fi pas malam',
+        'Sedang belajar desain UI tenang',
+      ]);
+      expect(parseMemorySuggestions('NONE'), isEmpty);
+    });
+
+    test('Repo.validate accepts valid companionProfile and rejects bad rows',
+        () {
+      final repo = Repo('u_profile_test');
+      final valid = {
+        'metadata': {'app': 'lunera', 'version': 1},
+        'data': {
+          'companionProfile': [
+            {
+              'id': 'main',
+              'nickname': 'Naurah',
+              'tone': 'warm',
+              'customNote': 'Short replies',
+              'memories': [
+                {
+                  'id': 'm1',
+                  'text': 'Likes minimalist UI',
+                  'createdAt': '2026-12-04T10:00:00.000Z',
+                },
+              ],
+              'updatedAt': '2026-12-04T10:00:00.000Z',
+            },
+          ],
+        },
+      };
+      expect(repo.validate(valid), 1);
+
+      final bad = {
+        'metadata': {'app': 'lunera', 'version': 1},
+        'data': {
+          'companionProfile': [
+            {
+              'id': 'main',
+              'nickname': 12345,
+            },
+          ],
+        },
+      };
+      expect(() => repo.validate(bad), throwsFormatException);
     });
   });
 

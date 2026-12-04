@@ -2257,6 +2257,27 @@ const Map<String, String> idStrings = {
   'Add to Cool-down': 'Tambah ke Pendinginan',
   'Workout': 'Latihan',
 
+  // Deep Twilight Lavender v3.0.11 Discreet Sanctuary Identity
+  'Deep Twilight Lavender': 'Deep Twilight Lavender',
+  'Lunera was created as a quiet, private sanctuary—so caring for your body, daily rhythms, voice, and peace of mind feels gentle, empowering, and completely yours.':
+      'Lunera diciptakan sebagai ruang tenang yang privat—agar merawat tubuh, ritme harian, suara, dan ketenangan batin terasa lembut, memberdayakan, dan sepenuhnya milikmu.',
+  'Gentle Personal Rhythms': 'Ritme Personal yang Lembut',
+  'Every body moves at its own cadence. Lunera honors your daily rhythms, care routines, and quiet milestones without pressure or streak guilt.':
+      'Setiap tubuh punya iramanya sendiri. Lunera menghargai ritme harian, rutinitas perawatan, dan pencapaian kecilmu tanpa tekanan atau rasa bersalah karena streak.',
+  'Discreet & Private by Default': 'Tersamar & Privat Sejak Awal',
+  'Your personal life stays yours. Lunera guards your space with offline-first storage, AES-256-GCM encrypted backups, biometric lock, and a Decoy Calculator.':
+      'Kehidupan pribadimu tetap milikmu. Lunera menjaga ruangmu dengan penyimpanan offline-first, cadangan terenkripsi AES-256-GCM, kunci biometrik, dan Kalkulator Kamuflase.',
+  'Body, Voice & Calm Sanctuary': 'Ruang Tubuh, Suara & Ketenangan',
+  'One quiet home for Movement Coach, RAM-only Voice Pitch Studio, Gentle Breath, Warm Lantern, an adaptive Companion, and private reflections.':
+      'Satu rumah tenang untuk Pelatih Gerak, Voice Pitch Studio khusus RAM, Napas Tenang, Lentera Tenang, Companion adaptif, dan refleksi pribadi.',
+  'A Deep Twilight Lavender smoked-glass interface with luminous lavender and sky-blue accents—built for calm readability instead of sterile hospital charts.':
+      'Antarmuka kaca gelap Deep Twilight Lavender dengan aksen lavender bercahaya dan biru langit—dirancang untuk keterbacaan tenang, bukan grafik rumah sakit yang kaku.',
+  'Gentle Guided Care': 'Perawatan Terpandu yang Lembut',
+  'Calm step-by-step care routines, adaptive Movement Coach, and RAM-only voice practice.':
+      'Rutinitas perawatan bertahap yang tenang, Pelatih Gerak adaptif, serta latihan suara khusus RAM.',
+  'Alarm-manager powered routine reminders, hydration nudges, and supply alerts.':
+      'Pengingat rutinitas presisi berbasis alarm-manager, pengingat minum air, dan notifikasi stok.',
+
   // Obsidian Smoked Glass v3.0.0 Rebrand
   'A softer way to grow.': 'Cara yang lebih lembut untuk bertumbuh.',
   'Obsidian Edition': 'Edisi Obsidian',
@@ -2507,4 +2528,60 @@ const Map<String, String> idStrings = {
   'Backup & Data Export': 'Cadangan & Ekspor Data',
   'Vent freely, share photos & summarize to Journal':
       'Curhat bebas, kirim foto & rangkum ke Jurnal',
+
+  // v3.0.10 Chatroom rebrand, unified persona, Profile & Memory
+  'Chatroom': 'Ruang Obrolan',
+  'Chatroom ✦': 'Ruang Obrolan ✦',
+  'Chatroom replies': 'Balasan Ruang Obrolan',
+  'Always here': 'Selalu ada',
+  'New Companion': 'Baru Kenal',
+  'Familiar Friend': 'Teman Akrab',
+  'Close Companion': 'Teman Dekat',
+  'Deeply Attuned': 'Sahabat Sejati',
+  'Warm & Gentle': 'Hangat & Lembut',
+  'Casual & Friendly': 'Santai & Akrab',
+  'Calm & Direct': 'Tenang & Ringkas',
+  '{0} {0?message|messages}': '{0} pesan',
+  '{0} {0?memory|memories}': '{0} ingatan',
+  'Personalize companion style & memories':
+      'Atur gaya bicara & ingatan temanmu',
+  'Companion Profile & Memory': 'Profil & Ingatan Teman',
+  'Closeness': 'Kedekatan',
+  'Grows naturally through your chats & check-ins ({0}/{1}).':
+      'Tumbuh otomatis lewat obrolan & check-in harianmu ({0}/{1}).',
+  'Highest closeness reached—your companion speaks with steady, familiar warmth.':
+      'Kedekatan tertinggi tercapai—temanmu menyapa dengan kehangatan yang akrab dan tenang.',
+  'About you & style': 'Tentangmu & gaya bicara',
+  'Nickname (optional)': 'Nama panggilan (opsional)',
+  'What should I call you?': 'Enaknya dipanggil siapa?',
+  'Personal notes & preferences (optional)':
+      'Catatan & preferensi pribadi (opsional)',
+  'e.g. Keep replies short, casual aku-kamu, loves indie music':
+      'mis. Balas singkat saja, pakai aku-kamu santai, suka musik indie',
+  'Saved memories': 'Ingatan tersimpan',
+  'Scan this chat': 'Rangkum chat ini',
+  'Finding durable memories...': 'Mencari hal penting untuk diingat...',
+  'Send a few messages first so I can suggest memories.':
+      'Kirim beberapa pesan dulu supaya aku bisa menyarankan ingatan.',
+  'No new durable memories found in this chat.':
+      'Belum ada poin ingatan baru yang perlu disimpan dari obrolan ini.',
+  'Could not scan this chat right now. Try again.':
+      'Belum bisa memindai obrolan saat ini. Coba lagi ya.',
+  'Suggested memories (choose what to save):':
+      'Saran ingatan baru (pilih yang boleh disimpan):',
+  'Add a memory yourself...': 'Tambah ingatan sendiri...',
+  'Memory limit reached (20). Remove one first.':
+      'Batas ingatan tercapai (20). Hapus salah satu dulu ya.',
+  'Saved to your account and removable anytime. Medical logs are never added automatically.':
+      'Disimpan di akunmu & bisa dihapus kapan saja. Data medis tidak pernah ditambahkan otomatis.',
+  'Save profile': 'Simpan profil',
+  'Hi {0}, I am here whenever you want to talk':
+      'Hai {0}, aku di sini kapan pun kamu mau ngobrol',
+  'A quiet space to talk or unwind': 'Ruang tenang untuk bercerita & ngobrol',
+  'Vent freely, ask questions, or chat casually in Indonesian or English—I adapt naturally to your pace.':
+      'Curhat bebas, tanya apa saja, atau ngobrol santai dalam bahasa Indonesia maupun Inggris—aku menyesuaikan alurmu secara alami.',
+  'I feel heavy today and just want to talk':
+      'Hari ini rasanya berat, pengen cerita aja',
+  'I have something I want to ask or think through':
+      'Ada sesuatu yang pengen aku tanyain dan bahas',
 };
