@@ -22,7 +22,7 @@ const ALLOWED_INLINE_MIME_TYPES = new Set([
   'image/webp',
 ]);
 const MAX_TURNS = 30;
-const MAX_OUTPUT_TOKENS = 1024;
+const MAX_OUTPUT_TOKENS = 2048;
 
 let jwksCache = { keys: null, expiresAt: 0 };
 

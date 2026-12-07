@@ -122,6 +122,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -629,8 +630,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         title: Text(tr('Profile'), style: display(22)),
         centerTitle: true,
       ),
-      body: ListView(
-        padding: context.pagePadding(top: 18, bottom: 32),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: context.pagePadding(top: 18, bottom: 32),
         children: [
           AdaptivePageFrame(
             child: LayoutBuilder(
@@ -660,6 +663,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -968,8 +972,8 @@ class _ProfilePhotoCropPageState extends State<ProfilePhotoCropPage> {
                             Flexible(
                               child: FilledButton.icon(
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: C.peony,
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: C.cloudWhite,
+                                  foregroundColor: C.obsidianInk,
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 12, vertical: 12),
                                 ),
@@ -1176,6 +1180,7 @@ class ProfilePhotoViewPage extends ConsumerWidget {
   void _showPicker(BuildContext context, WidgetRef ref) {
     showModalBottomSheet<void>(
       context: context,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

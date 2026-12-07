@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
@@ -37,6 +38,14 @@ String pbkdf2Sha256(String pin, List<int> saltBytes, {int iterations = kPinPbkdf
 
 String hashPinPbkdf2(String pin, String salt, {int iterations = kPinPbkdf2Iterations}) =>
     'pbkdf2\$sha256\$$iterations\$${pbkdf2Sha256(pin, utf8.encode(salt), iterations: iterations)}';
+
+Future<String> _hashPinInIsolate(String pin, String salt) =>
+    kIsWeb ? Future.value(hashPinPbkdf2(pin, salt)) : Isolate.run(() => hashPinPbkdf2(pin, salt));
+
+Future<bool> _verifyPinInIsolate(String pin, String salt, String storedHash) =>
+    kIsWeb
+        ? Future.value(verifyPinHash(pin, salt, storedHash))
+        : Isolate.run(() => verifyPinHash(pin, salt, storedHash));
 
 bool _constantTimeEquals(String a, String b) {
   if (a.length != b.length) return false;
@@ -283,7 +292,7 @@ class Lock {
 
   Future<void> _loadSecretsForUid(String? uid) async {
     final targetUid = uid ?? 'guest';
-    for (final field in _secretFields) {
+    await Future.wait(_secretFields.map((field) async {
       final key = _k(field, targetUid);
       String? val;
       var secureOk = false;
@@ -311,7 +320,7 @@ class Lock {
       } else {
         _secretCache.remove(key);
       }
-    }
+    }));
   }
 
   Future<void> _migrateLegacyIfNeeded(String? uid) async {
@@ -543,7 +552,7 @@ class Lock {
 
   Future<void> setPin(String pin) async {
     final salt = base64Url.encode(List<int>.generate(16, (_) => Random.secure().nextInt(256)));
-    final hash = hashPinPbkdf2(pin, salt);
+    final hash = await _hashPinInIsolate(pin, salt);
     final now = DateTime.now().millisecondsSinceEpoch;
     final uid = _currentUid;
     await _writeSecret(_k('salt', uid), salt);
@@ -597,6 +606,28 @@ class Lock {
       unawaited(_clearLockoutState(uid));
       if (!h.startsWith('pbkdf2\$')) {
         unawaited(_upgradeLegacyHash(hashPinPbkdf2(pin, salt), uid));
+      }
+      return true;
+    }
+    _recordFailure();
+    return false;
+  }
+
+  /// Asynchronous PBKDF2 PIN check running off the UI isolate on native platforms.
+  Future<bool> verifyAsync(String pin) async {
+    if (isLockedOut) return false;
+    final uid = _currentUid;
+    final salt = _getSecret(_k('salt', uid));
+    final h = _getSecret(_k('hash', uid));
+    if (salt == null || h == null) return false;
+    final ok = await _verifyPinInIsolate(pin, salt, h);
+    if (ok) {
+      unawaited(_clearLockoutState(uid));
+      if (!h.startsWith('pbkdf2\$')) {
+        unawaited(() async {
+          final upgraded = await _hashPinInIsolate(pin, salt);
+          await _upgradeLegacyHash(upgraded, uid);
+        }());
       }
       return true;
     }

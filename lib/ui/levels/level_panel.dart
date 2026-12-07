@@ -109,7 +109,8 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
 
     final hColor = hormoneColor(widget.hormoneId);
     final tokens = context.lunera;
-    final chart = LineChart(LineChartData(
+    final chart = RepaintBoundary(
+      child: LineChart(LineChartData(
       minX: 0,
       maxX: total,
       minY: 0,
@@ -340,7 +341,8 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
             ),
           ),
       ],
-    ));
+    )),
+    );
 
     String lvl(double v) => widget.hormoneId == 'progesterone'
         ? (v < 1 ? v.toStringAsFixed(2) : v.toStringAsFixed(1))
@@ -651,6 +653,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
       if (!widget.compact && d != 0)
         Row(children: [
           IconButton(
+            tooltip: tr('Previous range'),
             onPressed: () {
               HapticFeedback.selectionClick();
               setState(() => off++);
@@ -671,6 +674,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
             ),
           ),
           IconButton(
+            tooltip: tr('Next range'),
             onPressed: off > 0
                 ? () {
                     HapticFeedback.selectionClick();
@@ -1009,7 +1013,9 @@ class _GlassFilterPill extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(999),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 160),
             curve: Curves.easeOutCubic,
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
             decoration: BoxDecoration(

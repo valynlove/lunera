@@ -818,8 +818,10 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
   }
 
   String _toneLabel(CompanionTone tone) => switch (tone) {
-        CompanionTone.warm => tr('Warm & Gentle'),
         CompanionTone.casual => tr('Casual & Friendly'),
+        CompanionTone.warm => tr('Warm & Gentle'),
+        CompanionTone.playful => tr('Playful & Witty'),
+        CompanionTone.thoughtful => tr('Thoughtful & Deep'),
         CompanionTone.calm => tr('Calm & Direct'),
       };
 
@@ -901,7 +903,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                         ),
                       ),
                       IconButton(
-                        tooltip: tr('Companion Profile & Memory'),
+                        tooltip: tr('Companion Profile & Personality'),
                         style: IconButton.styleFrom(
                           backgroundColor: tokens.surface,
                           side: BorderSide(
@@ -1037,9 +1039,9 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                             tooltip: tr('Dismiss'),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(
-                                minWidth: 28, minHeight: 28),
+                                minWidth: 48, minHeight: 48),
                             icon: Icon(LucideIcons.x,
-                                size: 15, color: tokens.textSecondary),
+                                size: 16, color: tokens.textSecondary),
                             onPressed: _dismissPrivacyBanner,
                           ),
                         ],
@@ -1336,8 +1338,18 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
+                          Semantics(
+                            button: true,
+                            enabled: !(_sending || _preparingPhoto),
+                            label: _sending
+                                ? tr('Sending message')
+                                : tr('Send message'),
+                            child: Tooltip(
+                              message: tr('Send message'),
+                              child: AnimatedContainer(
+                                duration: MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 200),
                             curve: Curves.easeOutCubic,
                             width: 46,
                             height: 46,
@@ -1374,7 +1386,9 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                                     : () => _sendMessage(),
                                 child: Center(
                                   child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 180),
+                                    duration: MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 180),
                                     child: _sending
                                         ? LuneraTypingDots(
                                             key: const ValueKey('send_loading'),
@@ -1396,6 +1410,8 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                                 ),
                               ),
                             ),
+                          ),
+                          ),
                           ),
                         ],
                       ),
@@ -1479,8 +1495,9 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
 
   late CompanionTone _tone;
   late List<CompanionMemoryItem> _memories;
-  List<String> _suggestions = const [];
+  final Set<String> _freshMemoryIds = <String>{};
   bool _extracting = false;
+  bool _extractSavedSuccess = false;
   String? _extractMessage;
   bool _saving = false;
 
@@ -1531,6 +1548,7 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
     if (clean.isEmpty) return;
     if (_memories.length >= CompanionProfile.maxMemories) {
       setState(() {
+        _extractSavedSuccess = false;
         _extractMessage = tr('Memory limit reached (20). Remove one first.');
       });
       return;
@@ -1547,7 +1565,8 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
     ).sanitized();
     setState(() {
       _memories = [item, ..._memories];
-      _suggestions = _suggestions.where((s) => s != raw).toList();
+      _freshMemoryIds.add(item.id);
+      _extractSavedSuccess = false;
       _extractMessage = null;
     });
     await _persistNow();
@@ -1557,6 +1576,7 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
     HapticFeedback.selectionClick();
     setState(() {
       _memories = _memories.where((m) => m.id != id).toList();
+      _freshMemoryIds.remove(id);
     });
     await _persistNow();
   }
@@ -1565,16 +1585,25 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
     if (_extracting) return;
     if (widget.activeSession.messages.isEmpty) {
       setState(() {
+        _extractSavedSuccess = false;
         _extractMessage =
-            tr('Send a few messages first so I can suggest memories.');
+            tr('Send a few messages first so I can scan for memories.');
+      });
+      return;
+    }
+    final remaining = CompanionProfile.maxMemories - _memories.length;
+    if (remaining <= 0) {
+      setState(() {
+        _extractSavedSuccess = false;
+        _extractMessage = tr('Memory limit reached (20). Remove one first.');
       });
       return;
     }
     HapticFeedback.selectionClick();
     setState(() {
       _extracting = true;
+      _extractSavedSuccess = false;
       _extractMessage = null;
-      _suggestions = const [];
     });
     try {
       final found = await widget.service.suggestMemoriesFromSession(
@@ -1582,31 +1611,105 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
         existingMemories: [for (final m in _memories) m.text],
       );
       if (!mounted) return;
+      final existingKeys = {
+        for (final m in _memories) m.text.toLowerCase(),
+      };
+      final added = <CompanionMemoryItem>[];
+      final now = DateTime.now();
+      for (var i = 0; i < found.length; i++) {
+        if (added.length >= remaining) break;
+        final clean = found[i].replaceAll(RegExp(r'\s+'), ' ').trim();
+        if (clean.isEmpty || !existingKeys.add(clean.toLowerCase())) continue;
+        added.add(
+          CompanionMemoryItem(
+            id: '${CompanionMemoryItem.generateId()}_$i',
+            text: clean,
+            createdAt: now,
+          ).sanitized(),
+        );
+      }
+      if (added.isEmpty) {
+        setState(() {
+          _extracting = false;
+          _extractSavedSuccess = false;
+          _extractMessage = tr('No new durable memories found in this chat.');
+        });
+        return;
+      }
       setState(() {
         _extracting = false;
-        _suggestions = found;
-        if (found.isEmpty) {
-          _extractMessage = tr('No new durable memories found in this chat.');
+        _memories = [...added, ..._memories];
+        for (final item in added) {
+          _freshMemoryIds.add(item.id);
         }
+        _extractSavedSuccess = true;
+        _extractMessage = tr(
+          'Saved {0} new {0?memory|memories} directly. Tap × on any you want to remove.',
+          [added.length],
+        );
       });
+      await _persistNow();
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _extracting = false;
+        _extractSavedSuccess = false;
         _extractMessage = tr('Could not scan this chat right now. Try again.');
       });
     }
   }
 
+  ({String name, String desc, String sample, bool isDefault}) _personaMeta(
+    CompanionTone tone,
+  ) =>
+      switch (tone) {
+        CompanionTone.casual => (
+            name: tr('Casual & Friendly'),
+            desc: tr(
+                'Natural, fluent Gemini-like flow with the ease of a close everyday friend.'),
+            sample: tr(
+                'Oof, rough one huh? Step away from the screen for a bit if you can. Do you want to vent about what drained you today, or talk about something totally random to reset?'),
+            isDefault: true,
+          ),
+        CompanionTone.warm => (
+            name: tr('Warm & Gentle'),
+            desc: tr(
+                'Supportive and reassuring, still grounded and human—never scripted.'),
+            sample: tr(
+                'That sounds like a genuinely draining day. You do not have to hold it all together right now—take a breather. I am here if you want to unpack it or just keep things quiet.'),
+            isDefault: false,
+          ),
+        CompanionTone.playful => (
+            name: tr('Playful & Witty'),
+            desc: tr(
+                'Expressive, upbeat, light banter & humor, still perceptive when it matters.'),
+            sample: tr(
+                'Official diagnosis: your brain is running on 2% battery and needs a reboot immediately. Grab some water—was it nonstop work chaos today or a plot twist I need to hear about?'),
+            isDefault: false,
+          ),
+        CompanionTone.thoughtful => (
+            name: tr('Thoughtful & Deep'),
+            desc: tr(
+                'Great for open-ended discussions, brainstorming, and late-night talks.'),
+            sample: tr(
+                'Mental fatigue hits differently than physical tiredness—especially when you have been context-switching all day. What part of today felt like it took the most out of you?'),
+            isDefault: false,
+          ),
+        CompanionTone.calm => (
+            name: tr('Calm & Direct'),
+            desc: tr(
+                'Clear, concise, and grounded with zero fluff while staying kind.'),
+            sample: tr(
+                'Sounds like a good moment to step back and unplug. Want to talk through what happened, or would a quick distraction help more?'),
+            isDefault: false,
+          ),
+      };
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.lunera;
     final bond = widget.bond;
-    final toneOptions = <(CompanionTone, String)>[
-      (CompanionTone.warm, tr('Warm & Gentle')),
-      (CompanionTone.casual, tr('Casual & Friendly')),
-      (CompanionTone.calm, tr('Calm & Direct')),
-    ];
+    final activeMeta = _personaMeta(_tone);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1619,7 +1722,7 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                tr('Companion Profile & Memory'),
+                tr('Companion Profile & Personality'),
                 style: display(19, color: tokens.textPrimary),
               ),
             ),
@@ -1694,7 +1797,7 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
         ),
         gap(10),
 
-        // 2. About You & Style
+        // 2. Personality & Chat Style
         Container(
           padding: const EdgeInsets.all(13),
           decoration: BoxDecoration(
@@ -1706,7 +1809,7 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                tr('About you & style').toUpperCase(),
+                tr('Personality & chat style').toUpperCase(),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -1715,6 +1818,181 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
                 ),
               ),
               gap(10),
+              for (final toneVal in CompanionTone.values) ...[
+                Builder(
+                  builder: (context) {
+                    final meta = _personaMeta(toneVal);
+                    final selected = _tone == toneVal;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 7),
+                      child: Material(
+                        color: selected
+                            ? tokens.primary.withValues(alpha: 0.16)
+                            : tokens.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                          side: BorderSide(
+                            color: selected
+                                ? tokens.brandLavender
+                                : tokens.border,
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _tone = toneVal);
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 10,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 16,
+                                  height: 16,
+                                  margin: const EdgeInsets.only(top: 2),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: selected
+                                        ? tokens.brandLavender
+                                        : Colors.transparent,
+                                    border: Border.all(
+                                      color: selected
+                                          ? tokens.brandLavender
+                                          : tokens.textSecondary,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: selected
+                                      ? Center(
+                                          child: Container(
+                                            width: 6,
+                                            height: 6,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: tokens.sectionBackground,
+                                            ),
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              meta.name,
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w700,
+                                                color: tokens.textPrimary,
+                                              ),
+                                            ),
+                                          ),
+                                          if (meta.isDefault) ...[
+                                            const SizedBox(width: 6),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 6,
+                                                vertical: 1.5,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: tokens.secondary
+                                                    .withValues(alpha: 0.14),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                                border: Border.all(
+                                                  color: tokens.secondary
+                                                      .withValues(alpha: 0.30),
+                                                ),
+                                              ),
+                                              child: Text(
+                                                tr('Default'),
+                                                style: TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: tokens.secondary,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        meta.desc,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          height: 1.38,
+                                          color: tokens.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+              gap(4),
+              // Live Sample Reply Preview
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: tokens.elevatedSurface.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: tokens.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('Sample reply vibe').toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                        color: tokens.brandLavender,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      tr('You: "Today was exhausting, my brain is completely fried."'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontStyle: FontStyle.italic,
+                        color: tokens.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      activeMeta.sample,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.45,
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              gap(12),
               TextField(
                 controller: _nickCtrl,
                 maxLength: CompanionProfile.maxNicknameChars,
@@ -1725,31 +2003,15 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
                 ),
               ),
               gap(10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final (toneVal, label) in toneOptions)
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: _tone == toneVal,
-                      onSelected: (_) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _tone = toneVal);
-                      },
-                    ),
-                ],
-              ),
-              gap(10),
               TextField(
                 controller: _noteCtrl,
                 minLines: 2,
-                maxLines: 3,
+                maxLines: 4,
                 maxLength: CompanionProfile.maxCustomNoteChars,
                 decoration: InputDecoration(
-                  labelText: tr('Personal notes & preferences (optional)'),
+                  labelText: tr('Custom personality instructions (optional)'),
                   hintText: tr(
-                      'e.g. Keep replies short, casual aku-kamu, loves indie music'),
+                      'e.g. Talk like a close friend, light humor is welcome, skip overly poetic phrasing, loves indie music'),
                 ),
               ),
             ],
@@ -1757,7 +2019,7 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
         ),
         gap(10),
 
-        // 3. Saved Memories
+        // 3. Saved Memories (Direct Auto-Save on Scan)
         Container(
           padding: const EdgeInsets.all(13),
           decoration: BoxDecoration(
@@ -1783,120 +2045,138 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
                   ),
                   TextButton.icon(
                     onPressed: _extracting ? null : _suggestFromChat,
-                    icon: const Icon(LucideIcons.sparkles, size: 14),
-                    label: Text(tr('Scan this chat')),
+                    style: TextButton.styleFrom(
+                      backgroundColor: tokens.primary.withValues(alpha: 0.14),
+                      foregroundColor: tokens.brandLavender,
+                      side: BorderSide(
+                        color: tokens.brandLavender.withValues(alpha: 0.35),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    icon: const Icon(LucideIcons.sparkles, size: 13.5),
+                    label: Text(
+                      tr('Scan & save'),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ],
               ),
               if (_extracting) ...[
-                gap(6),
+                gap(8),
                 AiShimmerIndicator(
                   label: tr('Finding durable memories...'),
                   accent: tokens.brandLavender,
                 ),
               ],
               if (_extractMessage != null) ...[
-                gap(6),
-                Text(
-                  _extractMessage!,
-                  style: TextStyle(fontSize: 12, color: tokens.textSecondary),
-                ),
-              ],
-              if (_suggestions.isNotEmpty) ...[
                 gap(8),
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
-                    color: tokens.brandLavender.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
+                    color: _extractSavedSuccess
+                        ? tokens.success.withValues(alpha: 0.11)
+                        : tokens.brandLavender.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: tokens.brandLavender.withValues(alpha: 0.30),
+                      color: _extractSavedSuccess
+                          ? tokens.success.withValues(alpha: 0.32)
+                          : tokens.brandLavender.withValues(alpha: 0.25),
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        tr('Suggested memories (choose what to save):'),
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.brandLavender,
-                        ),
-                      ),
-                      gap(6),
-                      for (final s in _suggestions) ...[
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  s,
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: tokens.textPrimary,
-                                  ),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () => _addMemoryText(s),
-                                child: Text(tr('Save')),
-                              ),
-                              IconButton(
-                                tooltip: tr('Dismiss'),
-                                constraints: const BoxConstraints(
-                                    minWidth: 28, minHeight: 28),
-                                padding: EdgeInsets.zero,
-                                icon: Icon(LucideIcons.x,
-                                    size: 14, color: tokens.textSecondary),
-                                onPressed: () => setState(() {
-                                  _suggestions =
-                                      _suggestions.where((x) => x != s).toList();
-                                }),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
+                  child: Text(
+                    _extractMessage!,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.4,
+                      color: _extractSavedSuccess
+                          ? tokens.success
+                          : tokens.textSecondary,
+                    ),
                   ),
                 ),
               ],
               if (_memories.isNotEmpty) ...[
                 gap(8),
-                for (final m in _memories)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 6),
-                    padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
-                    decoration: BoxDecoration(
-                      color: tokens.surface,
-                      borderRadius: BorderRadius.circular(11),
-                      border: Border.all(color: tokens.border),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            m.text,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: tokens.textPrimary,
-                            ),
+                for (final m in _memories) ...[
+                  Builder(
+                    builder: (context) {
+                      final isFresh = _freshMemoryIds.contains(m.id);
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+                        decoration: BoxDecoration(
+                          color: isFresh
+                              ? tokens.primary.withValues(alpha: 0.12)
+                              : tokens.surface,
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(
+                            color: isFresh
+                                ? tokens.brandLavender.withValues(alpha: 0.55)
+                                : tokens.border,
                           ),
                         ),
-                        IconButton(
-                          tooltip: tr('Delete'),
-                          constraints: const BoxConstraints(
-                              minWidth: 28, minHeight: 28),
-                          padding: EdgeInsets.zero,
-                          icon: Icon(LucideIcons.x,
-                              size: 14, color: tokens.textSecondary),
-                          onPressed: () => _removeMemory(m.id),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                m.text,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: tokens.textPrimary,
+                                ),
+                              ),
+                            ),
+                            if (isFresh) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: tokens.brandLavender
+                                      .withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  tr('New'),
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: tokens.brandLavender,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            IconButton(
+                              tooltip: tr('Delete'),
+                              constraints: const BoxConstraints(
+                                  minWidth: 48, minHeight: 48),
+                              padding: EdgeInsets.zero,
+                              icon: Icon(LucideIcons.x,
+                                  size: 15, color: tokens.textSecondary),
+                              onPressed: () => _removeMemory(m.id),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
+                ],
               ],
               gap(6),
               Row(
@@ -1930,7 +2210,7 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
               ),
               gap(6),
               Text(
-                tr('Saved to your account and removable anytime. Medical logs are never added automatically.'),
+                tr('Saved directly to your account & removable anytime. Medical logs are never added automatically.'),
                 style: TextStyle(fontSize: 11, color: tokens.textSecondary),
               ),
             ],
@@ -2044,9 +2324,9 @@ class _MessageBubble extends StatelessWidget {
               Text(
                 timeStr,
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 11,
                   color: isUser
-                      ? Colors.white.withValues(alpha: 0.72)
+                      ? Colors.white.withValues(alpha: 0.94)
                       : tokens.textSecondary,
                 ),
               ),
@@ -2140,6 +2420,7 @@ class _ChatPhotoPreviewState extends State<_ChatPhotoPreview> {
               top: 4,
               right: 4,
               child: IconButton.filled(
+                tooltip: tr('Close'),
                 style: IconButton.styleFrom(
                   backgroundColor: Colors.black.withValues(alpha: 0.6),
                   foregroundColor: Colors.white,

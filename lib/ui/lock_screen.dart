@@ -36,7 +36,8 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
     }
   }
 
-  late bool locked = Lock.instance.state.value.enabled && !Lock.instance.sessionUnlocked;
+  late bool locked =
+      Lock.instance.state.value.enabled && !Lock.instance.sessionUnlocked;
   bool _resolvingUser = false;
   late bool checkingLock = !Lock.instance.sessionUnlocked &&
       !locked &&
@@ -62,7 +63,9 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
 
   void _resolveUserAndSync({required bool fromInit}) {
     final targetUid = _effectiveUid;
-    if (Lock.instance.isInitialized && targetUid != null && !Lock.instance.isLoadedFor(targetUid)) {
+    if (Lock.instance.isInitialized &&
+        targetUid != null &&
+        !Lock.instance.isLoadedFor(targetUid)) {
       _resolvingUser = true;
       locked = true;
       Lock.instance.isLocked.value = true;
@@ -71,10 +74,13 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
         if (!mounted) return;
         setState(() {
           _resolvingUser = false;
-          locked = Lock.instance.state.value.enabled && !Lock.instance.sessionUnlocked;
+          locked = Lock.instance.state.value.enabled &&
+              !Lock.instance.sessionUnlocked;
           Lock.instance.isLocked.value = locked;
-          if (!locked && !Lock.instance.sessionUnlocked &&
-              (widget.syncCloud != null || !Lock.instance.hasSyncedFor(targetUid))) {
+          if (!locked &&
+              !Lock.instance.sessionUnlocked &&
+              (widget.syncCloud != null ||
+                  !Lock.instance.hasSyncedFor(targetUid))) {
             checkingLock = true;
           }
         });
@@ -82,10 +88,15 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
       });
     } else {
       _resolvingUser = false;
-      locked = Lock.instance.state.value.enabled && !Lock.instance.sessionUnlocked;
+      locked =
+          Lock.instance.state.value.enabled && !Lock.instance.sessionUnlocked;
       Lock.instance.isLocked.value = locked;
-      if (!fromInit && targetUid != null && !Lock.instance.sessionUnlocked && !locked &&
-          (widget.syncCloud != null || !Lock.instance.hasSyncedFor(targetUid))) {
+      if (!fromInit &&
+          targetUid != null &&
+          !Lock.instance.sessionUnlocked &&
+          !locked &&
+          (widget.syncCloud != null ||
+              !Lock.instance.hasSyncedFor(targetUid))) {
         checkingLock = true;
       }
       if (!fromInit && mounted) setState(() {});
@@ -111,7 +122,8 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
         setState(() {
           checkingLock = false;
           if (!Lock.instance.signingOut && !Lock.instance.isLockSuppressed) {
-            locked = Lock.instance.state.value.enabled && !Lock.instance.sessionUnlocked;
+            locked = Lock.instance.state.value.enabled &&
+                !Lock.instance.sessionUnlocked;
             Lock.instance.isLocked.value = locked;
           }
         });
@@ -128,7 +140,8 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
 
   void _engageLock() {
     try {
-      Navigator.of(context, rootNavigator: true).popUntil((route) => route.isFirst);
+      Navigator.of(context, rootNavigator: true)
+          .popUntil((route) => route.isFirst);
     } catch (_) {}
     Lock.instance.isLocked.value = true;
     setState(() => locked = true);
@@ -162,7 +175,9 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState s) {
     final st = Lock.instance.state.value;
     if (s == AppLifecycleState.paused) {
-      if (Lock.instance.isLockSuppressed || Lock.instance.isAuthenticating || Lock.instance.signingOut) {
+      if (Lock.instance.isLockSuppressed ||
+          Lock.instance.isAuthenticating ||
+          Lock.instance.signingOut) {
         leftAt = null;
         return;
       }
@@ -176,11 +191,15 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
         return;
       }
       if (!st.enabled || _resolvingUser) return;
-      if (Lock.instance.isLockSuppressed || Lock.instance.isAuthenticating || Lock.instance.signingOut) {
+      if (Lock.instance.isLockSuppressed ||
+          Lock.instance.isAuthenticating ||
+          Lock.instance.signingOut) {
         return;
       }
       if (previousLeftAt == null) return;
-      final requiredDelay = st.delayMin == 0 ? const Duration(seconds: 3) : Duration(minutes: st.delayMin);
+      final requiredDelay = st.delayMin == 0
+          ? const Duration(seconds: 3)
+          : Duration(minutes: st.delayMin);
       if (DateTime.now().difference(previousLeftAt) >= requiredDelay) {
         Lock.instance.sessionUnlocked = false;
         _engageLock();
@@ -251,8 +270,10 @@ class PinPad extends StatelessWidget {
           ),
           child: InkWell(
             customBorder: shape,
-            splashColor: (highlightColor ?? Pastel.lilac).withValues(alpha: 0.25),
-            highlightColor: (highlightColor ?? Pastel.lilac).withValues(alpha: 0.15),
+            splashColor:
+                (highlightColor ?? Pastel.lilac).withValues(alpha: 0.25),
+            highlightColor:
+                (highlightColor ?? Pastel.lilac).withValues(alpha: 0.15),
             onTap: tap == null
                 ? null
                 : () {
@@ -282,33 +303,41 @@ class PinPad extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           // Indikator 6 Titik PIN Bersinar ala Wall o' Pay
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < length; i++)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  width: 14,
-                  height: 14,
-                  margin: const EdgeInsets.symmetric(horizontal: 7),
-                  decoration: ShapeDecoration(
-                    color: i < value.length
-                        ? Pastel.lilac
-                        : Colors.white.withValues(alpha: 0.20),
-                    shape: const CircleBorder(),
-                    shadows: i < value.length
-                        ? [
-                            BoxShadow(
-                              color: Pastel.lilac.withValues(alpha: 0.55),
-                              blurRadius: 12,
-                              spreadRadius: 1,
-                            ),
-                          ]
-                        : null,
-                  ),
-                ),
-            ],
+          Semantics(
+            label: tr('{0} of {1} PIN digits entered', [value.length, length]),
+            liveRegion: true,
+            child: ExcludeSemantics(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < length; i++)
+                    AnimatedContainer(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      width: 14,
+                      height: 14,
+                      margin: const EdgeInsets.symmetric(horizontal: 7),
+                      decoration: ShapeDecoration(
+                        color: i < value.length
+                            ? Pastel.lilac
+                            : Colors.white.withValues(alpha: 0.20),
+                        shape: const CircleBorder(),
+                        shadows: i < value.length
+                            ? [
+                                BoxShadow(
+                                  color: Pastel.lilac.withValues(alpha: 0.55),
+                                  blurRadius: 12,
+                                  spreadRadius: 1,
+                                ),
+                              ]
+                            : null,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
           gap(28),
           for (final row in const [
@@ -337,13 +366,23 @@ class PinPad extends StatelessWidget {
               ),
               _digit(0),
               _key(
-                tap: value.isEmpty ? null : () => onChanged(value.substring(0, value.length - 1)),
-                child: Icon(
-                  LucideIcons.delete,
-                  color: value.isNotEmpty
-                      ? Colors.white.withValues(alpha: 0.90)
-                      : Colors.transparent,
-                  size: 22,
+                tap: value.isEmpty
+                    ? null
+                    : () => onChanged(value.substring(0, value.length - 1)),
+                child: Semantics(
+                  button: true,
+                  enabled: value.isNotEmpty,
+                  label: tr('Delete digit'),
+                  child: Tooltip(
+                    message: tr('Delete digit'),
+                    child: Icon(
+                      LucideIcons.delete,
+                      color: value.isNotEmpty
+                          ? Colors.white.withValues(alpha: 0.90)
+                          : Colors.transparent,
+                      size: 22,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -385,14 +424,18 @@ class _LockScreenState extends State<LockScreen> {
   }
 
   Future<void> _bio() async {
-    if (_bioRunning || _signingOut || Lock.instance.signingOut || !mounted) return;
+    if (_bioRunning || _signingOut || Lock.instance.signingOut || !mounted) {
+      return;
+    }
     if (Lock.instance.isLockedOut) {
       setState(() => msg = _lockoutMessage());
       return;
     }
     _bioRunning = true;
     try {
-      if (await Lock.instance.authBio() && mounted && !_signingOut) widget.onUnlock();
+      if (await Lock.instance.authBio() && mounted && !_signingOut) {
+        widget.onUnlock();
+      }
     } finally {
       if (mounted) _bioRunning = false;
     }
@@ -445,7 +488,9 @@ class _LockScreenState extends State<LockScreen> {
     return ValueListenableBuilder<AppLockState>(
       valueListenable: Lock.instance.state,
       builder: (context, st, _) {
-        final bioIcon = st.isFaceOnly ? LucideIcons.scanFace : LucideIcons.fingerprintPattern;
+        final bioIcon = st.isFaceOnly
+            ? LucideIcons.scanFace
+            : LucideIcons.fingerprintPattern;
         final bioTooltip = st.isFaceOnly
             ? tr('Face Unlock')
             : st.isFingerprintOnly
@@ -492,7 +537,8 @@ class _LockScreenState extends State<LockScreen> {
                 child: SafeArea(
                   child: Center(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 24, vertical: 16),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -512,22 +558,26 @@ class _LockScreenState extends State<LockScreen> {
                           ),
                           gap(10),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 4),
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+                              border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.12)),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(LucideIcons.lock, size: 16, color: C.iconActive),
+                                Icon(LucideIcons.lock,
+                                    size: 16, color: C.iconActive),
                                 const SizedBox(width: 6),
                                 Flexible(
                                   child: Text(
                                     promptText,
                                     style: TextStyle(
-                                      color: Pastel.mist.withValues(alpha: 0.95),
+                                      color:
+                                          Pastel.mist.withValues(alpha: 0.95),
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       letterSpacing: 0.5,
@@ -546,27 +596,31 @@ class _LockScreenState extends State<LockScreen> {
                             biometricTooltip: bioTooltip,
                           ),
                           gap(8),
-                          SizedBox(
-                            height: 38,
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 38),
                             child: msg == null
                                 ? null
                                 : Center(
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 6),
                                       decoration: BoxDecoration(
-                                        color: const Color(0x33FF5722),
+                                        color: C.error.withValues(alpha: 0.16),
                                         borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: const Color(0x66FF5722)),
+                                        border: Border.all(
+                                            color: C.error
+                                                .withValues(alpha: 0.40)),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const Icon(LucideIcons.circleAlert, size: 16, color: Color(0xFFFF8A80)),
+                                          Icon(LucideIcons.circleAlert,
+                                              size: 16, color: C.error),
                                           const SizedBox(width: 6),
                                           Text(
                                             msg!,
                                             style: const TextStyle(
-                                              color: Color(0xFFFFCDD2),
+                                              color: C.cloudWhite,
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
                                             ),
@@ -579,10 +633,14 @@ class _LockScreenState extends State<LockScreen> {
                           gap(10),
                           TextButton.icon(
                             onPressed: _forgot,
-                            icon: Icon(LucideIcons.circleHelp, size: 16, color: C.iconDefault),
+                            icon: Icon(LucideIcons.circleHelp,
+                                size: 16, color: C.iconDefault),
                             label: Text(
                               tr('Forgot PIN?'),
-                              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w500),
+                              style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500),
                             ),
                           ),
                         ],
@@ -709,7 +767,8 @@ class _DecoyCalculatorViewState extends State<_DecoyCalculatorView> {
   void _onEquals() {
     // Secret Unlock Check: periksa kandidat 6-digit PIN hanya saat tidak ada operator aktif,
     // menggunakan pembatasan percobaan persisten tanpa membongkar samaran kalkulator.
-    final candidate = decoyPinCandidate(display: _display, pinBuffer: _pinBuffer, operator: _operator);
+    final candidate = decoyPinCandidate(
+        display: _display, pinBuffer: _pinBuffer, operator: _operator);
     if (candidate != null) {
       if (Lock.instance.verify(candidate)) {
         widget.onUnlock();
@@ -764,34 +823,40 @@ class _DecoyCalculatorViewState extends State<_DecoyCalculatorView> {
     Color? color,
     Color? textColor,
     Widget? icon,
+    String? semanticLabel,
     bool compact = false,
   }) {
     return Expanded(
       child: Padding(
         padding: EdgeInsets.all(compact ? 3 : 5),
-        child: SizedBox.expand(
-          child: Material(
-            color: color ?? Colors.white.withValues(alpha: 0.08),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(compact ? 16 : 24),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(compact ? 16 : 24),
-              onTap: () {
-                HapticFeedback.lightImpact();
-                onTap();
-              },
-              onLongPress: onLongPress,
-              child: Center(
-                child: icon ??
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: compact ? 18 : 22,
-                        fontWeight: FontWeight.w600,
-                        color: textColor ?? Colors.white,
+        child: Semantics(
+          button: true,
+          label: semanticLabel ?? label,
+          excludeSemantics: true,
+          child: SizedBox.expand(
+            child: Material(
+              color: color ?? Colors.white.withValues(alpha: 0.08),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(compact ? 16 : 24),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(compact ? 16 : 24),
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  onTap();
+                },
+                onLongPress: onLongPress,
+                child: Center(
+                  child: icon ??
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: compact ? 18 : 22,
+                          fontWeight: FontWeight.w600,
+                          color: textColor ?? Colors.white,
+                        ),
                       ),
-                    ),
+                ),
               ),
             ),
           ),
@@ -803,7 +868,7 @@ class _DecoyCalculatorViewState extends State<_DecoyCalculatorView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF14121F),
+      backgroundColor: C.midnight,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -851,8 +916,8 @@ class _DecoyCalculatorViewState extends State<_DecoyCalculatorView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          SizedBox(
-                            height: compact ? 18 : 24,
+                          ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: compact ? 18 : 24),
                             child: Align(
                               alignment: Alignment.centerRight,
                               child: Text(
@@ -1029,6 +1094,7 @@ class _DecoyCalculatorViewState extends State<_DecoyCalculatorView> {
                                           compact: compact),
                                       _calcButton(
                                         label: '⌫',
+                                        semanticLabel: tr('Backspace'),
                                         icon: const Icon(LucideIcons.delete,
                                             color: Colors.white, size: 20),
                                         onTap: _onBackspace,
@@ -1037,8 +1103,8 @@ class _DecoyCalculatorViewState extends State<_DecoyCalculatorView> {
                                       _calcButton(
                                         label: '=',
                                         onTap: _onEquals,
-                                        color: C.peony,
-                                        textColor: Colors.white,
+                                        color: C.brandLavender,
+                                        textColor: C.obsidianInk,
                                         compact: compact,
                                       ),
                                     ],
@@ -1121,7 +1187,8 @@ class _PinFlowState extends State<_PinFlow> {
       } else {
         setState(() {
           pin = '';
-          msg = Lock.instance.isLockedOut ? _lockoutMessage() : tr('Wrong PIN.');
+          msg =
+              Lock.instance.isLockedOut ? _lockoutMessage() : tr('Wrong PIN.');
         });
       }
     } else if (first == null) {
@@ -1152,6 +1219,7 @@ class _PinFlowState extends State<_PinFlow> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: IconButton(
+                      tooltip: tr('Close'),
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(LucideIcons.x, color: Colors.white),
                     ),
@@ -1159,7 +1227,8 @@ class _PinFlowState extends State<_PinFlow> {
                   Expanded(
                     child: Center(
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 24, vertical: 12),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -1173,12 +1242,15 @@ class _PinFlowState extends State<_PinFlow> {
                                   width: 1.2,
                                 ),
                               ),
-                              child: Icon(LucideIcons.grid, size: 24, color: C.iconActive),
+                              child: Icon(LucideIcons.grid,
+                                  size: 24, color: C.iconActive),
                             ),
                             gap(16),
                             Text(
                               widget.create
-                                  ? (first == null ? tr('Create a 6-digit PIN') : tr('Repeat PIN'))
+                                  ? (first == null
+                                      ? tr('Create a 6-digit PIN')
+                                      : tr('Repeat PIN'))
                                   : widget.title,
                               textAlign: TextAlign.center,
                               style: display(26, color: Colors.white),
@@ -1186,27 +1258,33 @@ class _PinFlowState extends State<_PinFlow> {
                             gap(28),
                             PinPad(value: pin, onChanged: _changed),
                             gap(8),
-                            SizedBox(
-                              height: 38,
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 38),
                               child: msg == null
                                   ? null
                                   : Center(
                                       child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 6),
                                         decoration: BoxDecoration(
-                                          color: const Color(0x33FF5722),
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(color: const Color(0x66FF5722)),
+                                          color:
+                                              C.error.withValues(alpha: 0.16),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          border: Border.all(
+                                              color: C.error
+                                                  .withValues(alpha: 0.40)),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            const Icon(LucideIcons.circleAlert, size: 16, color: Color(0xFFFF8A80)),
+                                            Icon(LucideIcons.circleAlert,
+                                                size: 16, color: C.error),
                                             const SizedBox(width: 6),
                                             Text(
                                               msg!,
                                               style: const TextStyle(
-                                                color: Color(0xFFFFCDD2),
+                                                color: C.cloudWhite,
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w600,
                                               ),
@@ -1231,8 +1309,14 @@ class _PinFlowState extends State<_PinFlow> {
 
 /// Minta PIN yang berlaku; true jika benar.
 Future<bool> askPin(BuildContext c, {String? title}) async =>
-    await Navigator.of(c).push<bool>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => _PinFlow(create: false, title: title ?? tr('Enter PIN')))) ?? false;
+    await Navigator.of(c).push<bool>(MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) =>
+            _PinFlow(create: false, title: title ?? tr('Enter PIN')))) ??
+    false;
 
 /// PIN baru (dua kali ketik); null jika dibatalkan.
 Future<String?> createPin(BuildContext c) =>
-    Navigator.of(c).push<String>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const _PinFlow(create: true, title: '')));
+    Navigator.of(c).push<String>(MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const _PinFlow(create: true, title: '')));

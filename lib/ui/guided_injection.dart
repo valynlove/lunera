@@ -60,11 +60,23 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
     _breatheController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 4),
-    )..repeat(reverse: true);
+    );
 
     _breatheAnimation = Tween<double>(begin: 0.85, end: 1.15).animate(
       CurvedAnimation(parent: _breatheController, curve: Curves.easeInOut),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      if (_breatheController.isAnimating) _breatheController.stop();
+      _breatheController.value = 0.5;
+    } else if (!_breatheController.isAnimating) {
+      _breatheController.repeat(reverse: true);
+    }
   }
 
   @override
@@ -103,14 +115,27 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
     final t = widget.t;
     final now = DateTime.now();
 
-    // Potong 1 unit dari perlengkapan terkait
+    // Potong 1 unit dari perlengkapan terkait dan hitung dead space otomatis
     final usage = <String, double>{};
+    final usedGenerics = <Supply>[];
+    Supply? linkedMed;
     for (final s in widget.supplies) {
       if (!s.generic && s.id == t.supplyId) {
-        usage[s.id] = s.perDose;
+        linkedMed = s;
       } else if (s.generic && (s.gtype == 'syringe' || s.gtype == 'needle' || s.gtype == 'wipe')) {
         usage[s.id] = 1.0;
+        usedGenerics.add(s);
       }
+    }
+    final suggestedDead =
+        suggestDeadSpacePreset(usedGenerics)?.microliters.toDouble();
+    if (linkedMed != null) {
+      usage[linkedMed.id] = computeMedicationConsumption(
+        supply: linkedMed,
+        doseAmount: t.dose,
+        doseUnit: t.doseUnit,
+        deadUl: suggestedDead,
+      );
     }
 
     final log = DoseLog(
@@ -120,6 +145,7 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
       dose: t.dose,
       secondaryDose: t.secondaryDose,
       places: [_selectedPlace],
+      dead: suggestedDead,
       injType: _injType,
       slot: widget.slot == null ? null : slotKey(widget.slot!.at),
       used: usage,
@@ -136,7 +162,6 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
         content: Text(
           tr('Injection complete! Logged to history and site rotation updated.'),
         ),
-        backgroundColor: C.peony,
       ),
     );
   }
@@ -182,7 +207,7 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.withValues(alpha: 0.35),
+                    color: C.coolGray,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -219,6 +244,7 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
                     ),
                   ),
                   IconButton(
+                    tooltip: tr('Close'),
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(LucideIcons.x, size: 20),
                     visualDensity: VisualDensity.compact,
@@ -249,7 +275,9 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
 
               // Active Step Content
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 250),
                 child: _buildStepContent(),
               ),
               gap(18),
@@ -284,8 +312,8 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
                         }
                       },
                       style: FilledButton.styleFrom(
-                        backgroundColor: C.peony,
-                        foregroundColor: Colors.white,
+                        backgroundColor: C.cloudWhite,
+                        foregroundColor: C.obsidianInk,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
@@ -487,7 +515,7 @@ class _CalmInjectionSheetState extends ConsumerState<CalmInjectionSheet>
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
+            border: Border.all(color: context.lunera.border),
           ),
           child: Column(
             children: [

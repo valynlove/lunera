@@ -12,4 +12,7 @@
     <string name="widget_workout_desc">Daily HRT-aware movement plan with quick Start &amp; Rest actions</string>
     <string name="widget_companion_label">Lunera: Companion</string>
     <string name="widget_companion_desc">Interactive Lunera mascot with headpats, pokes &amp; cozy chats</string>
+    <string name="widget_companion_img_desc">Lunera companion mascot, tap to interact</string>
+    <string name="widget_workout_img_desc">Lunera movement coach illustration</string>
+    <string name="widget_level_chart_desc">Estimated hormone level curve chart</string>
 </resources>

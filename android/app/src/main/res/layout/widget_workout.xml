@@ -9,6 +9,7 @@
     <ImageView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:contentDescription="@null"
         android:scaleType="centerCrop"
         android:src="@drawable/widget_celestial_bg" />
 
@@ -72,6 +73,7 @@
                 android:layout_width="96dp"
                 android:layout_height="match_parent"
                 android:layout_marginStart="6dp"
+                android:contentDescription="@string/widget_workout_img_desc"
                 android:adjustViewBounds="true"
                 android:scaleType="fitCenter"
                 android:src="@drawable/coach_greet" />
@@ -87,7 +89,7 @@
             <TextView
                 android:id="@+id/btn_start"
                 android:layout_width="0dp"
-                android:layout_height="30dp"
+                android:layout_height="40dp"
                 android:layout_weight="1"
                 android:background="@drawable/widget_pill_bg"
                 android:gravity="center"
@@ -100,7 +102,7 @@
             <TextView
                 android:id="@+id/btn_rest"
                 android:layout_width="0dp"
-                android:layout_height="30dp"
+                android:layout_height="40dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/widget_pill_bg"

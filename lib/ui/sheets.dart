@@ -52,12 +52,76 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
     return (dpu != null && dpu > 0) ? dpu : 40.0;
   }();
   final generics = <String>{};
+  DeadSpacePreset? _deadPreset;
+  bool _customDeadSpace = false;
+  bool _autoDeadSpace = false;
 
   late bool isCombination = widget.t.secondaryHormoneId != null || widget.edit?.secondaryDose != null;
   late String secondaryHormone = widget.t.secondaryHormoneId ?? (widget.t.hormoneId == 'estradiol' ? 'progesterone' : 'estradiol');
   late String? secondaryCompound = widget.t.secondaryCompound;
   late String? secondaryPk = widget.t.secondaryPk ?? (widget.t.secondaryHormoneId != null ? null : _defaultPk(secondaryHormone));
   bool saveToTherapy = true;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.t.route == 'inj') {
+      double? initialDead = widget.edit?.dead;
+      if (widget.edit == null) {
+        final logs = ref.read(logsProvider).value ?? const <DoseLog>[];
+        DoseLog? lastInj;
+        for (final l in logs) {
+          if (l.therapyId == widget.t.id && !l.skipped) {
+            if (lastInj == null || l.at.isAfter(lastInj.at)) lastInj = l;
+          }
+        }
+        initialDead = lastInj?.dead;
+      }
+      if (initialDead != null && initialDead > 0) {
+        final preset = DeadSpacePreset.fromMicroliters(initialDead);
+        if (preset != null) {
+          _deadPreset = preset;
+          dead.text = '${preset.microliters}';
+        } else {
+          _customDeadSpace = true;
+          dead.text = fmt(initialDead);
+        }
+      }
+    }
+  }
+
+  double? _currentDeadUl() {
+    if (widget.t.route != 'inj') return null;
+    if (_customDeadSpace) {
+      final v = parseNum(dead.text);
+      return (v != null && v > 0) ? v : null;
+    }
+    return _deadPreset?.microliters.toDouble();
+  }
+
+  void _toggleGeneric(String id, bool selected) {
+    setState(() {
+      if (selected) {
+        generics.add(id);
+      } else {
+        generics.remove(id);
+      }
+      if (widget.t.route == 'inj') {
+        final picked = widget.supplies.where((s) => generics.contains(s.id));
+        final suggested = suggestDeadSpacePreset(picked);
+        if (suggested != null) {
+          _deadPreset = suggested;
+          _customDeadSpace = false;
+          _autoDeadSpace = true;
+          dead.text = '${suggested.microliters}';
+        } else if (_autoDeadSpace) {
+          _deadPreset = null;
+          _autoDeadSpace = false;
+          dead.clear();
+        }
+      }
+    });
+  }
 
   String? _defaultPk([String? h]) {
     final targetH = h ?? secondaryHormone;
@@ -99,13 +163,14 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
     setState(() => at = DateTime(d.year, d.month, d.day, t.hour, t.minute));
   }
 
-  double _consume(Supply s, double amt, double? w) {
-    final unit = widget.t.doseUnit.trim().toLowerCase();
-    final mass = ['mg', 'mcg', 'µg', 'ug', 'g'].contains(unit);
-    final dpu = s.dosePerUnit;
-    if (dpu != null && dpu > 0 && mass) return mgOf(amt, widget.t.doseUnit) / dpu + (w ?? 0);
-    return s.perDose;
-  }
+  double _consume(Supply s, double amt, double? w, double? dd) =>
+      computeMedicationConsumption(
+        supply: s,
+        doseAmount: amt,
+        doseUnit: widget.t.doseUnit,
+        wastedMl: w,
+        deadUl: dd,
+      );
 
   void _save() {
     final amt = parseNum(amount.text);
@@ -123,11 +188,11 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
         return;
       }
     }
-    final w = parseNum(wasted.text), dd = parseNum(dead.text);
+    final w = parseNum(wasted.text), dd = _currentDeadUl();
     final usage = <String, double>{};
     if (widget.edit == null) {
       final s = widget.supplies.where((x) => x.id == supplyId).firstOrNull;
-      if (s != null) usage[s.id] = _consume(s, amt, w);
+      if (s != null) usage[s.id] = _consume(s, amt, w, dd);
       for (final g in generics) {
         usage[g] = 1;
       }
@@ -429,26 +494,30 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
               if (t.secondaryHormoneId == null) ...[
                 gap(6),
                 InkWell(
+                  borderRadius: BorderRadius.circular(10),
                   onTap: () => setState(() => saveToTherapy = !saveToTherapy),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        height: 24,
-                        width: 24,
-                        child: Checkbox(
-                          value: saveToTherapy,
-                          activeColor: C.lavender,
-                          onChanged: (v) => setState(() => saveToTherapy = v ?? true),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          height: 24,
+                          width: 24,
+                          child: Checkbox(
+                            value: saveToTherapy,
+                            activeColor: C.lavender,
+                            onChanged: (v) => setState(() => saveToTherapy = v ?? true),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          tr('Save combination settings to therapy'),
-                          style: TextStyle(fontSize: 12, color: fg.withValues(alpha: 0.85)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            tr('Save combination settings to therapy'),
+                            style: TextStyle(fontSize: 12, color: fg.withValues(alpha: 0.85)),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -522,6 +591,7 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
               showModalBottomSheet(
                 context: context,
                 isScrollControlled: true,
+                useSafeArea: true,
                 backgroundColor: Colors.transparent,
                 builder: (_) => CalmInjectionSheet(
                   t: t,
@@ -576,11 +646,90 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
               avatar: Icon(genericTypes[s.gtype]?.$2 ?? LucideIcons.package, size: 16),
               label: Text(s.name),
               selected: generics.contains(s.id),
-              onSelected: (v) => setState(() => v ? generics.add(s.id) : generics.remove(s.id)),
+              onSelected: (v) => _toggleGeneric(s.id, v),
             ),
         ]),
       ],
+      if (t.route == 'inj') ...[
+        gap(14),
+        Row(
+          children: [
+            Text(tr('Dead space'), style: const TextStyle(fontWeight: FontWeight.w700)),
+            if (_autoDeadSpace && _deadPreset != null) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: C.lavender.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: C.lavender.withValues(alpha: 0.35)),
+                ),
+                child: Text(
+                  tr('Auto'),
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: C.lavender),
+                ),
+              ),
+            ],
+            const Spacer(),
+            if (_currentDeadUl() != null)
+              Text(
+                '${fmt(_currentDeadUl()!)} µL (${(_currentDeadUl()! / 1000).toStringAsFixed(3)} mL)',
+                style: tabular(TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: C.lavender)),
+              ),
+          ],
+        ),
+        gap(6),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          ChoiceChip(
+            label: Text(tr('None')),
+            selected: !_customDeadSpace && _deadPreset == null,
+            onSelected: (_) => setState(() {
+              _deadPreset = null;
+              _customDeadSpace = false;
+              _autoDeadSpace = false;
+              dead.clear();
+            }),
+          ),
+          for (final p in DeadSpacePreset.values)
+            ChoiceChip(
+              label: Text('${tr(p.label)} · ${p.microliters} µL'),
+              selected: !_customDeadSpace && _deadPreset == p,
+              onSelected: (_) => setState(() {
+                _deadPreset = p;
+                _customDeadSpace = false;
+                _autoDeadSpace = false;
+                dead.text = '${p.microliters}';
+              }),
+            ),
+          ChoiceChip(
+            label: Text(tr('Custom')),
+            selected: _customDeadSpace,
+            onSelected: (_) => setState(() {
+              _customDeadSpace = true;
+              _deadPreset = null;
+              _autoDeadSpace = false;
+            }),
+          ),
+        ]),
+        if (_customDeadSpace) ...[
+          gap(8),
+          TextField(
+            controller: dead,
+            onChanged: (_) => setState(() {}),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: tr('Custom dead space (µL)')),
+          ),
+        ],
+      ],
       if (editing) ...[
+        if (t.route == 'inj') ...[
+          gap(10),
+          TextField(
+            controller: wasted,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: tr('Wasted (mL)')),
+          ),
+        ],
         gap(10),
         TextField(
           controller: note,
@@ -599,8 +748,6 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
           children: [
             if (t.route == 'inj') ...[
               TextField(controller: wasted, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('Wasted (mL)'))),
-              gap(10),
-              TextField(controller: dead, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('Needle dead space (µL)'))),
               gap(10),
             ],
             TextField(controller: note, maxLines: 2, decoration: InputDecoration(labelText: tr('Notes'))),
@@ -1584,7 +1731,9 @@ class _TherapySheetState extends ConsumerState<TherapySheet> {
                         const SizedBox(width: 8),
                         AnimatedRotation(
                           turns: _showMoreOptions ? 0.5 : 0,
-                          duration: const Duration(milliseconds: 160),
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 160),
                           child: Icon(
                             LucideIcons.chevronDown,
                             size: 18,

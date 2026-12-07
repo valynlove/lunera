@@ -214,7 +214,10 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
           TextButton(
               onPressed: () => Navigator.pop(d), child: Text(tr('Cancel'))),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: C.coral),
+            style: FilledButton.styleFrom(
+              backgroundColor: C.coral,
+              foregroundColor: C.obsidianInk,
+            ),
             onPressed: () {
               Navigator.pop(d);
               ref.read(consultationProvider.notifier).resetSession();
@@ -388,6 +391,7 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                         ),
                         if (session.scheduledAt != null)
                           IconButton(
+                            tooltip: tr('Clear date'),
                             icon: const Icon(LucideIcons.x, size: 16),
                             visualDensity: VisualDensity.compact,
                             onPressed: () {
@@ -650,6 +654,7 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                             ),
                           ),
                           IconButton(
+                            tooltip: tr('Delete'),
                             icon: Icon(LucideIcons.trash2,
                                 size: 16, color: C.iconDefault),
                             visualDensity: VisualDensity.compact,
@@ -688,6 +693,7 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
+                      tooltip: tr('Add question'),
                       style: IconButton.styleFrom(
                         backgroundColor: C.lavender,
                         foregroundColor: C.midnight,
@@ -810,6 +816,7 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                       ),
                       if (!item.isDefault)
                         IconButton(
+                          tooltip: tr('Remove item'),
                           icon: Icon(LucideIcons.x,
                               size: 15, color: C.iconDefault),
                           visualDensity: VisualDensity.compact,
@@ -847,6 +854,7 @@ class _ConsultationPrepPageState extends ConsumerState<ConsultationPrepPage> {
                     ),
                     const SizedBox(width: 8),
                     IconButton(
+                      tooltip: tr('Add item'),
                       icon: const Icon(LucideIcons.plus, size: 18),
                       onPressed: () {
                         final val = _customChecklistController.text;

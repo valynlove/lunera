@@ -635,5 +635,176 @@ Note: MOHON DITAHAN DI KANTOR AGEN UNTUK DIAMBIL SENDIRI (HOLD AT LOCATION / PIC
       await AppNotifier.instance.cancelTroughLabReminder();
       expect(await AppNotifier.instance.getScheduledTroughReminder(), isNull);
     });
+
+    test('Syringe and needle types serialize with backward compatibility', () {
+      const s = Supply(
+        id: 'syr1',
+        name: '1mL Insulin',
+        qty: 20,
+        initial: 20,
+        kind: 'generic',
+        gtype: 'syringe',
+        syringeType: 'fixed_needle',
+      );
+      expect(s.equipmentTypeLabel, equals('Fixed-needle syringe'));
+      final map = s.toMap();
+      expect(map['syringeType'], equals('fixed_needle'));
+      expect(map.containsKey('needleType'), isFalse);
+
+      final restored = Supply.from('syr1', map);
+      expect(restored.syringeType, equals('fixed_needle'));
+      expect(restored.needleType, isNull);
+
+      // Legacy backup without syringeType/needleType restores cleanly
+      final legacy = Supply.from('syr_old', {
+        'name': 'Old Syringe',
+        'qty': 10,
+        'initial': 10,
+        'kind': 'generic',
+        'gtype': 'syringe',
+      });
+      expect(legacy.syringeType, isNull);
+      expect(legacy.needleType, isNull);
+      expect(legacy.equipmentTypeLabel, isNull);
+
+      // Unknown type string falls back safely to null
+      final invalid = Supply.from('syr_bad', {
+        'name': 'Unknown',
+        'qty': 5,
+        'initial': 5,
+        'kind': 'generic',
+        'gtype': 'syringe',
+        'syringeType': 'unknown_type',
+      });
+      expect(invalid.syringeType, isNull);
+    });
+
+    test('DeadSpacePreset and suggestDeadSpacePreset match equipment combinations', () {
+      const stdSyringe = Supply(
+        id: 's1',
+        name: '1mL Luer',
+        qty: 10,
+        initial: 10,
+        kind: 'generic',
+        gtype: 'syringe',
+        syringeType: 'standard',
+      );
+      const ldsSyringe = Supply(
+        id: 's2',
+        name: '1mL LDS',
+        qty: 10,
+        initial: 10,
+        kind: 'generic',
+        gtype: 'syringe',
+        syringeType: 'low_dead_space',
+      );
+      const fixedSyringe = Supply(
+        id: 's3',
+        name: 'Insulin 1mL',
+        qty: 10,
+        initial: 10,
+        kind: 'generic',
+        gtype: 'syringe',
+        syringeType: 'fixed_needle',
+      );
+      const stdNeedle = Supply(
+        id: 'n1',
+        name: '25G',
+        qty: 10,
+        initial: 10,
+        kind: 'generic',
+        gtype: 'needle',
+        needleType: 'standard',
+      );
+      const ldsNeedle = Supply(
+        id: 'n2',
+        name: '25G LDS',
+        qty: 10,
+        initial: 10,
+        kind: 'generic',
+        gtype: 'needle',
+        needleType: 'low_dead_space',
+      );
+      const untypedSyringe = Supply(
+        id: 's4',
+        name: 'Syringe',
+        qty: 10,
+        initial: 10,
+        kind: 'generic',
+        gtype: 'syringe',
+      );
+
+      expect(suggestDeadSpacePreset([stdSyringe, stdNeedle]),
+          equals(DeadSpacePreset.standard));
+      expect(suggestDeadSpacePreset([ldsSyringe, stdNeedle]),
+          equals(DeadSpacePreset.lowDeadSpaceSyringe));
+      expect(suggestDeadSpacePreset([stdSyringe, stdNeedle, ldsNeedle]),
+          equals(DeadSpacePreset.lowDeadSpaceNeedle));
+      expect(suggestDeadSpacePreset([fixedSyringe]),
+          equals(DeadSpacePreset.fixedNeedle));
+      expect(suggestDeadSpacePreset([stdSyringe]), isNull);
+      expect(suggestDeadSpacePreset([ldsNeedle]), isNull);
+      expect(suggestDeadSpacePreset([untypedSyringe, stdNeedle]), isNull);
+      expect(suggestDeadSpacePreset(const []), isNull);
+
+      expect(DeadSpacePreset.fromMicroliters(92), equals(DeadSpacePreset.standard));
+      expect(DeadSpacePreset.fromMicroliters(59), equals(DeadSpacePreset.lowDeadSpaceSyringe));
+      expect(DeadSpacePreset.fromMicroliters(17), equals(DeadSpacePreset.lowDeadSpaceNeedle));
+      expect(DeadSpacePreset.fromMicroliters(3), equals(DeadSpacePreset.fixedNeedle));
+      expect(DeadSpacePreset.fromMicroliters(45), isNull);
+    });
+
+    test('computeMedicationConsumption deducts dead space (µL) and wasted (mL) for mL supplies', () {
+      const vial = Supply(
+        id: 'v1',
+        name: 'EV 40 mg/mL',
+        qty: 10,
+        initial: 10,
+        perDose: 0.1,
+        unitLabel: 'mL',
+        dosePerUnit: 40,
+      );
+      // 4 mg / 40 mg/mL = 0.1 mL + 0.092 mL dead space + 0.02 mL wasted = 0.212 mL
+      expect(
+        computeMedicationConsumption(
+          supply: vial,
+          doseAmount: 4,
+          doseUnit: 'mg',
+          wastedMl: 0.02,
+          deadUl: 92,
+        ),
+        closeTo(0.212, 1e-6),
+      );
+
+      // Fixed needle (3 µL = 0.003 mL)
+      expect(
+        computeMedicationConsumption(
+          supply: vial,
+          doseAmount: 4,
+          doseUnit: 'mg',
+          deadUl: 3,
+        ),
+        closeTo(0.103, 1e-6),
+      );
+
+      // Non-mL supply (tablets) ignores dead space
+      const pills = Supply(
+        id: 'p1',
+        name: 'Estrofem',
+        qty: 28,
+        initial: 28,
+        perDose: 1,
+        unitLabel: 'tablet',
+      );
+      expect(
+        computeMedicationConsumption(
+          supply: pills,
+          doseAmount: 2,
+          doseUnit: 'mg',
+          deadUl: 92,
+        ),
+        equals(1.0),
+      );
+    });
   });
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart';
@@ -20,10 +21,25 @@ import 'ui/lock_screen.dart';
 import 'ui/shell.dart';
 import 'ui/splash.dart';
 
+const _kLuneraOverlayStyle = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
+  systemNavigationBarColor: Colors.transparent,
+  systemNavigationBarDividerColor: Colors.transparent,
+  systemNavigationBarIconBrightness: Brightness.light,
+  systemNavigationBarContrastEnforced: false,
+);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(_kLuneraOverlayStyle);
+  await Future.wait([
+    initializeDateFormatting('en'),
+    initializeDateFormatting('id'),
+    Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
+  ]);
   try {
     await AppNotifier.instance.init();
   } catch (e) {
@@ -36,9 +52,12 @@ Future<void> main() async {
       );
     } catch (_) {}
   }
-  await Lock.instance.load();
-  await L10n.load();
-  final prefs = await SharedPreferences.getInstance();
+  final startupResults = await Future.wait<Object?>([
+    Lock.instance.load(),
+    L10n.load(),
+    SharedPreferences.getInstance(),
+  ]);
+  final prefs = startupResults[2]! as SharedPreferences;
   runApp(ProviderScope(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
@@ -51,7 +70,6 @@ class LuneraApp extends ConsumerWidget {
   const LuneraApp({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    applyAccent(ref.watch(prefsProvider.select((p) => p.value?.accent ?? 'lunera')));
     final cloudLocale = ref.watch(prefsProvider.select((p) => p.value?.locale));
     if (cloudLocale != null &&
         (cloudLocale == 'en' || cloudLocale == 'id') &&
@@ -65,12 +83,14 @@ class LuneraApp extends ConsumerWidget {
     return ValueListenableBuilder<String>(
       valueListenable: L10n.notifier,
       builder: (context, code, _) => MaterialApp(
-        key: ValueKey(code),
         title: appName,
         locale: Locale(code),
         supportedLocales: const [Locale('en'), Locale('id')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        builder: appBackdrop,
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: _kLuneraOverlayStyle,
+          child: appBackdrop(context, child),
+        ),
         debugShowCheckedModeBanner: false,
         theme: buildTheme(Brightness.dark),
         darkTheme: buildTheme(Brightness.dark),
@@ -121,7 +141,9 @@ class _AppRootState extends ConsumerState<AppRoot> {
     final loading = ref.watch(userProvider.select((u) => u.isLoading));
     final showSplash = !_fallbackTimedOut && (loading || !_splashFinished);
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 420),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 420),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       child: !showSplash

@@ -51,11 +51,28 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       }
     }
 
-    bool hasDose(DateTime d) => slots.any((s) => sameDay(s.at, d)) || logs.any((l) => sameDay(l.at, d));
-    bool hasDoneDose(DateTime d) => logs.any((l) => sameDay(l.at, d) && !l.skipped);
-    bool isTroughDate(DateTime d) => troughWindows.any((tw) => sameDay(tw.targetDate, d));
-    bool hasJournalDate(DateTime d) => journal.any((j) => sameDay(j.at, d));
-    bool hasSupplyRunout(DateTime d) => supplyRunoutMap.keys.any((sd) => sameDay(sd, d));
+    final doseDays = <DateTime>{
+      for (final s in slots) DateUtils.dateOnly(s.at),
+      for (final l in logs) DateUtils.dateOnly(l.at),
+    };
+    final doneDoseDays = <DateTime>{
+      for (final l in logs)
+        if (!l.skipped) DateUtils.dateOnly(l.at),
+    };
+    final troughDays = <DateTime>{
+      for (final tw in troughWindows) DateUtils.dateOnly(tw.targetDate),
+    };
+    final journalDays = <DateTime>{
+      for (final j in journal) DateUtils.dateOnly(j.at),
+    };
+
+    bool hasDose(DateTime d) => doseDays.contains(DateUtils.dateOnly(d));
+    bool hasDoneDose(DateTime d) => doneDoseDays.contains(DateUtils.dateOnly(d));
+    bool isTroughDate(DateTime d) => troughDays.contains(DateUtils.dateOnly(d));
+    bool hasJournalDate(DateTime d) =>
+        journalDays.contains(DateUtils.dateOnly(d));
+    bool hasSupplyRunout(DateTime d) =>
+        supplyRunoutMap.containsKey(DateUtils.dateOnly(d));
 
     final pending = [for (final s in slots) if (sameDay(s.at, sel) && s.pending) s];
     final done = logs.where((l) => sameDay(l.at, sel)).toList()..sort((a, b) => a.at.compareTo(b.at));
@@ -77,11 +94,20 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       final jnl = hasJournalDate(d);
       final sup = hasSupplyRunout(d);
 
+      final statusParts = <String>[
+        DateFormat('EEEE, d MMMM y', L10n.code).format(d),
+        if (isToday) tr('Today'),
+        if (dose) doneDose ? tr('Dose logged') : tr('Dose scheduled'),
+        if (trough) tr('Trough day'),
+        if (jnl) tr('Journal entry'),
+        if (sup) tr('Supply runout'),
+      ];
       return Expanded(
         child: Semantics(
           button: true,
           selected: selected,
-          label: DateFormat('EEEE, d MMMM y', L10n.code).format(d),
+          label: statusParts.join(', '),
+          excludeSemantics: true,
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -118,13 +144,14 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                       duration:
                           context.animDuration(const Duration(milliseconds: 200)),
                       curve: Curves.easeOutCubic,
-                      width: 36,
-                      height: 36,
+                      constraints:
+                          const BoxConstraints(minWidth: 36, minHeight: 36),
+                      padding: const EdgeInsets.all(4),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: selected
-                            ? C.peony
+                            ? C.brandLavender
                             : (isToday
                                 ? Pastel.mint.withValues(alpha: .15)
                                 : Colors.transparent),
@@ -136,7 +163,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                         boxShadow: selected
                             ? [
                                 BoxShadow(
-                                  color: C.peony.withValues(alpha: 0.45),
+                                  color: C.brandLavender.withValues(alpha: 0.35),
                                   blurRadius: 8,
                                   spreadRadius: 1,
                                 ),
@@ -149,9 +176,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                           fontWeight: FontWeight.w700,
                           fontSize: 13.5,
                           color: selected
-                              ? Colors.white
+                              ? C.obsidianInk
                               : (!isCurrentMonth
-                                  ? fg.withValues(alpha: 0.35)
+                                  ? fg.withValues(alpha: 0.60)
                                   : (isToday ? Pastel.mint : fg)),
                         )),
                       ),

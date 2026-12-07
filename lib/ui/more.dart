@@ -78,7 +78,7 @@ class MorePage extends ConsumerWidget {
               context,
               title: Text(tr('Journal'), style: display(22)),
             ),
-            body: const JournalView(),
+            body: const SafeArea(top: false, child: JournalView()),
           ),
         );
 
@@ -88,17 +88,15 @@ class MorePage extends ConsumerWidget {
               context,
               title: Text(tr('History'), style: display(22)),
             ),
-            body: const HistoryPage(embedded: true),
+            body: const SafeArea(top: false, child: HistoryPage(embedded: true)),
           ),
         );
 
     void openProfile() {
       HapticFeedback.lightImpact();
       Navigator.of(context).push(
-        PageRouteBuilder<void>(
-          pageBuilder: (context, _, __) => const ProfilePage(enableHero: false),
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
+        MaterialPageRoute<void>(
+          builder: (_) => const ProfilePage(enableHero: false),
         ),
       );
     }
@@ -379,9 +377,11 @@ class MorePage extends ConsumerWidget {
       return InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7.5, horizontal: 2),
-          child: Row(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+            child: Row(
             children: [
               Container(
                 width: 7.5,
@@ -407,6 +407,7 @@ class MorePage extends ConsumerWidget {
               const SizedBox(width: 8),
               trailing,
             ],
+          ),
           ),
         ),
       );
@@ -913,8 +914,8 @@ class MorePage extends ConsumerWidget {
                       child: InkWell(
                         onTap: () => openPage(const SettingsPage()),
                         child: SizedBox(
-                          width: 40,
-                          height: 40,
+                          width: 48,
+                          height: 48,
                           child: Icon(
                             LucideIcons.settings,
                             size: 19,

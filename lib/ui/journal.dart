@@ -61,67 +61,87 @@ class _JournalViewState extends ConsumerState<JournalView> {
       rows.add(JournalTile(e: e));
     }
 
-    return ListView(
-      padding: context.pagePadding(top: 8, bottom: 32),
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AdaptivePageFrame(
-          maxWidth: 860,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        Align(
+          alignment: Alignment.centerRight,
+          child: pillButton(
+            tr('Write'),
+            () => showSheet(context, const JournalSheet()),
+            icon: LucideIcons.pencil,
+          ),
+        ),
+        gap(12),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: ListTile(
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(R.card)),
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const BodyPage())),
+            leading: Icon(LucideIcons.accessibility, color: C.peony),
+            title: Text(tr('Body & changes'),
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Text(tr('Timeline by body area')),
+            trailing: Icon(LucideIcons.chevronRight,
+                size: 18, color: C.iconDefault),
+          ),
+        ),
+        gap(12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: pillButton(
-                  tr('Write'),
-                  () => showSheet(context, const JournalSheet()),
-                  icon: LucideIcons.pencil,
-                ),
-              ),
-              gap(12),
-              AppCard(
-                padding: EdgeInsets.zero,
-                child: ListTile(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(R.card)),
-                  onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const BodyPage())),
-                  leading: Icon(LucideIcons.accessibility, color: C.peony),
-                  title: Text(tr('Body & changes'),
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text(tr('Timeline by body area')),
-                  trailing: Icon(LucideIcons.chevronRight,
-                      size: 18, color: C.iconDefault),
-                ),
-              ),
-              gap(12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 540),
-                  child: PillTabs<String>(
-                    items: [
-                      ('all', tr('All')),
-                      ('mood', tr('Mood')),
-                      ('body', tr('Body')),
-                      ('symptoms', tr('Symptoms')),
-                      ('text', tr('Notes')),
-                    ],
-                    value: filter,
-                    onChanged: (v) => setState(() => filter = v),
+              for (final item in [
+                ('all', tr('All')),
+                ('mood', tr('Mood')),
+                ('body', tr('Body')),
+                ('symptoms', tr('Symptoms')),
+                ('text', tr('Notes')),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(item.$2),
+                    selected: filter == item.$1,
+                    selectedColor: C.cloudWhite,
+                    backgroundColor: context.lunera.surface,
+                    labelStyle: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: filter == item.$1
+                          ? C.obsidianInk
+                          : context.lunera.textSecondary,
+                    ),
+                    side: BorderSide(
+                      color: filter == item.$1
+                          ? C.cloudWhite
+                          : context.lunera.border,
+                    ),
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => filter = item.$1),
                   ),
                 ),
-              ),
-              if (shown.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 40),
-                  child: Text(tr(
-                      'No entries yet. Log your mood, body changes, or anything you want to remember.')),
-                ),
-              ...rows,
             ],
           ),
         ),
+        if (shown.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 40),
+            child: Text(tr(
+                'No entries yet. Log your mood, body changes, or anything you want to remember.')),
+          ),
       ],
+    );
+
+    return ListView.builder(
+      padding: context.pagePadding(top: 8, bottom: 32),
+      itemCount: 1 + rows.length,
+      itemBuilder: (context, index) => AdaptivePageFrame(
+        maxWidth: 860,
+        child: index == 0 ? header : rows[index - 1],
+      ),
     );
   }
 }
@@ -385,9 +405,8 @@ class MoodQuickCard extends ConsumerWidget {
         for (final m in moods.entries)
           Expanded(
             child: Center(
-              child: Tooltip(
-                message: tr(m.value.$1),
-                child: IconButton(
+              child: IconButton(
+                  tooltip: tr(m.value.$1),
                   iconSize: 26,
                   padding: EdgeInsets.zero,
                   constraints:
@@ -401,7 +420,6 @@ class MoodQuickCard extends ConsumerWidget {
                 ),
               ),
             ),
-          ),
       ]),
     ]));
   }

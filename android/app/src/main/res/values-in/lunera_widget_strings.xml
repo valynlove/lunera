@@ -10,4 +10,9 @@
     <string name="widget_level_desc">Grafik perkiraan level hormon</string>
     <string name="widget_workout_label">Lunera: Pelatih Gerak</string>
     <string name="widget_workout_desc">Rencana gerak ramah HRT harian dengan tombol cepat Mulai &amp; Istirahat</string>
+    <string name="widget_companion_label">Lunera: Pendamping</string>
+    <string name="widget_companion_desc">Maskot interaktif Lunera dengan elusan, sapaan &amp; obrolan hangat</string>
+    <string name="widget_companion_img_desc">Maskot pendamping Lunera, ketuk untuk berinteraksi</string>
+    <string name="widget_workout_img_desc">Ilustrasi pelatih gerak Lunera</string>
+    <string name="widget_level_chart_desc">Grafik kurva perkiraan level hormon</string>
 </resources>

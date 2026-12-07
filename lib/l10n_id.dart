@@ -2600,4 +2600,68 @@ const Map<String, String> idStrings = {
   'Backup': 'Cadangan',
   'Lock · Active': 'Kunci · Aktif',
   'Lock · Off': 'Kunci · Mati',
+
+  // v3.0.13 Syringe & needle dead-space presets & auto-selection
+  'Standard syringe': 'Spuit standar',
+  'Low dead space syringe': 'Spuit low dead space',
+  'Fixed-needle syringe': 'Spuit jarum permanen',
+  'Standard needle': 'Jarum standar',
+  'Low dead space needle': 'Jarum low dead space',
+  'LDS syringe': 'Spuit LDS',
+  'LDS needle': 'Jarum LDS',
+  'Fixed needle': 'Jarum permanen',
+  'Syringe dead-space type (optional)': 'Tipe dead space spuit (opsional)',
+  'Needle dead-space type (optional)': 'Tipe dead space jarum (opsional)',
+  'Unspecified': 'Belum diatur',
+  'Low dead space': 'Low dead space',
+  'Fixed needle (3 µL)': 'Jarum permanen (3 µL)',
+  'Low dead space (17 µL)': 'Low dead space (17 µL)',
+  'Automatically picks the matching dead space when logging an injection.':
+      'Otomatis memilih dead space yang sesuai saat mencatat suntikan.',
+  'Automatically picks the matching dead space when paired with a syringe.':
+      'Otomatis memilih dead space yang sesuai saat dipasangkan dengan spuit.',
+  'Dead space': 'Ruang mati (dead space)',
+  'Custom dead space (µL)': 'Dead space kustom (µL)',
+
+  // v3.0.14 Companion Personality Presets, Natural Gemini Flow & Direct Memory Auto-Save
+  'Companion Profile & Personality': 'Profil & Kepribadian Teman',
+  'Personality & chat style': 'Kepribadian & gaya ngobrol',
+  'Playful & Witty': 'Ceria & Humoris',
+  'Thoughtful & Deep': 'Reflektif & Mendalam',
+  'Default': 'Bawaan',
+  'Natural, fluent Gemini-like flow with the ease of a close everyday friend.':
+      'Luwes seperti ngobrol dengan Gemini versi teman dekat—natural, tidak kaku.',
+  'Supportive and reassuring, still grounded and human—never scripted.':
+      'Suportif dan menenangkan, tetap terasa seperti manusia biasa—bukan skrip konselor.',
+  'Expressive, upbeat, light banter & humor, still perceptive when it matters.':
+      'Ekspresif, suka bercanda ringan & ceplas-ceplos, tetap peka saat topik serius.',
+  'Great for open-ended discussions, brainstorming, and late-night talks.':
+      'Enak untuk diskusi panjang, brainstorming, dan obrolan larut malam.',
+  'Clear, concise, and grounded with zero fluff while staying kind.':
+      'Jernih, to the point, dan tanpa basa-basi berlebih tapi tetap ramah.',
+  'Sample reply vibe': 'Contoh gaya balas',
+  'You: "Today was exhausting, my brain is completely fried."':
+      'Kamu: "Hari ini capek banget deh, otak udah ngebul."',
+  'Oof, rough one huh? Step away from the screen for a bit if you can. Do you want to vent about what drained you today, or talk about something totally random to reset?':
+      'Waduh, hari yang berat ya? Udah, tutup dulu semua kerjaan kalau bisa. Mau langsung cerita ada kejadian apa hari ini, atau mending bahas hal random biar otak adem dulu?',
+  'That sounds like a genuinely draining day. You do not have to hold it all together right now—take a breather. I am here if you want to unpack it or just keep things quiet.':
+      'Kedengerannya hari ini beneran menguras energi ya. Istirahat dulu sebentar, nggak usah dipaksa mikir apa-apa dulu. Aku di sini kalau kamu mau cerita atau sekadar rebahan sambil ngobrol pelan.',
+  'Official diagnosis: your brain is running on 2% battery and needs a reboot immediately. Grab some water—was it nonstop work chaos today or a plot twist I need to hear about?':
+      'Oke fix, otak kamu resmi minta cuti darurat sekarang juga 😂 Minum air dulu gih sebelum nge-hang beneran. Ini capek gara-gara kerjaan numpuk atau ada drama baru lagi nih?',
+  'Mental fatigue hits differently than physical tiredness—especially when you have been context-switching all day. What part of today felt like it took the most out of you?':
+      'Capek mental biasanya lebih susah ilang daripada capek fisik, apalagi kalau seharian harus ambil banyak keputusan. Kalau boleh nebak, bagian mana dari hari ini yang paling bikin kepala terasa penuh?',
+  'Sounds like a good moment to step back and unplug. Want to talk through what happened, or would a quick distraction help more?':
+      'Waktunya berhenti sebentar dan kasih jeda buat kepala. Mau langsung curhat intinya aja, atau butuh distraksi ringan biar lebih rileks?',
+  'Custom personality instructions (optional)':
+      'Instruksi kepribadian kustom (opsional)',
+  'e.g. Talk like a close friend, light humor is welcome, skip overly poetic phrasing, loves indie music':
+      'mis. Pakai aku-kamu santai, boleh bercanda tipis, jangan terlalu puitis, suka bahas musik & teknologi',
+  'Scan & save': 'Rangkum & simpan',
+  'Send a few messages first so I can scan for memories.':
+      'Kirim beberapa pesan dulu supaya aku bisa merangkum ingatan.',
+  'Saved {0} new {0?memory|memories} directly. Tap × on any you want to remove.':
+      '{0} ingatan baru langsung disimpan. Tap × jika ada yang kurang cocok.',
+  'New': 'Baru',
+  'Saved directly to your account & removable anytime. Medical logs are never added automatically.':
+      'Langsung tersimpan di akunmu & bisa dihapus kapan saja. Data medis tidak pernah ditambahkan otomatis.',
 };

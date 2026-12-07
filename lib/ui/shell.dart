@@ -308,9 +308,7 @@ class _ShellState extends ConsumerState<Shell> {
     if (action == null) return;
     AppNotifier.pendingWorkoutNotifyAction.value = null;
     if (action == 'rest') {
-      await ref
-          .read(workoutProvider.notifier)
-          .markRestToday(DateTime.now());
+      await ref.read(workoutProvider.notifier).markRestToday(DateTime.now());
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           SnackBar(
@@ -460,30 +458,24 @@ class _ShellState extends ConsumerState<Shell> {
       child: Focus(
         autofocus: false,
         child: PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, result) async {
+          canPop: i == 2,
+          onPopInvokedWithResult: (didPop, result) {
             if (didPop) return;
             if (i != 2) {
               ref.read(tabProvider.notifier).state = 2;
-              return;
-            }
-            final shouldExit = await _showExitDialog(context);
-            if (shouldExit && context.mounted) {
-              SystemNavigator.pop();
             }
           },
           child: Scaffold(
+            resizeToAvoidBottomInset: false,
+            bottomNavigationBar: sizeClass == WindowSizeClass.compact
+                ? _CompactBottomNav(
+                    key: const ValueKey('nav_bottom'),
+                    currentIndex: i,
+                    onTap: selectTab,
+                  )
+                : null,
             body: switch (sizeClass) {
-              WindowSizeClass.compact => Column(
-                  children: [
-                    Expanded(child: pageStack),
-                    _CompactBottomNav(
-                      key: const ValueKey('nav_bottom'),
-                      currentIndex: i,
-                      onTap: selectTab,
-                    ),
-                  ],
-                ),
+              WindowSizeClass.compact => pageStack,
               WindowSizeClass.medium => Row(
                   children: [
                     _NavigationRailChrome(
@@ -538,7 +530,13 @@ class _SmoothTabStack extends StatelessWidget {
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final isTestEnv =
         WidgetsBinding.instance.runtimeType.toString().contains('Test');
-    final stack = IndexedStack(index: index, children: children);
+    final stack = IndexedStack(
+      index: index,
+      children: [
+        for (var idx = 0; idx < children.length; idx++)
+          TickerMode(enabled: idx == index, child: children[idx]),
+      ],
+    );
 
     if (reduceMotion || isTestEnv) return stack;
 
@@ -553,140 +551,6 @@ class _SmoothTabStack extends StatelessWidget {
         child: Transform.translate(
           offset: Offset(0, (1.0 - value) * 6.0),
           child: builtChild,
-        ),
-      ),
-    );
-  }
-}
-
-Future<bool> _showExitDialog(BuildContext context) async {
-  return await showDialog<bool>(
-        context: context,
-        builder: (_) => const _ExitDialog(),
-      ) ??
-      false;
-}
-
-class _ExitDialog extends StatelessWidget {
-  const _ExitDialog();
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 380),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(26, 28, 26, 24),
-          decoration: BoxDecoration(
-            color: C.deepCard,
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(
-              color: C.lavender.withValues(alpha: dark ? 0.28 : 0.20),
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: (dark ? Colors.black : const Color(0xFF4A4468))
-                    .withValues(alpha: dark ? 0.36 : 0.14),
-                blurRadius: 28,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Soft Emblem
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: C.aurora.withValues(alpha: dark ? 0.20 : 0.12),
-                  border: Border.all(
-                    color: C.lavender.withValues(alpha: 0.35),
-                    width: 1.1,
-                  ),
-                ),
-                child: Center(
-                  child: Icon(
-                    LucideIcons.power,
-                    color: C.aurora,
-                    size: 24,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              // Title
-              Text(
-                tr('Exit {0}?', [appName]),
-                textAlign: TextAlign.center,
-                style: display(22, color: C.mist),
-              ),
-              const SizedBox(height: 10),
-              // Subtitle
-              Text(
-                tr('Are you sure you want to exit the application?'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.45,
-                  color: C.iconDefault,
-                ),
-              ),
-              const SizedBox(height: 24),
-              // Actions
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      style: OutlinedButton.styleFrom(
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16)),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        backgroundColor: dark
-                            ? C.nebula.withValues(alpha: 0.42)
-                            : C.midnight,
-                        side: BorderSide(color: C.border),
-                      ),
-                      child: Text(
-                        tr('Cancel'),
-                        style: TextStyle(
-                          color: C.mist,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      icon: const Icon(LucideIcons.logOut, size: 18),
-                      label: Text(
-                        tr('Exit'),
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w700, fontSize: 14),
-                      ),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: C.cloudWhite,
-                        foregroundColor: C.obsidianInk,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16)),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -906,6 +770,7 @@ class _CompactNavTile extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
+      excludeSemantics: true,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -938,7 +803,7 @@ class _CompactNavTile extends StatelessWidget {
                       label,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w500,
                         color: selected ? activeFg : inactiveFg,
@@ -1076,6 +941,7 @@ class _RailDestinationTile extends StatelessWidget {
         button: true,
         selected: selected,
         label: label,
+        excludeSemantics: true,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -1118,7 +984,7 @@ class _RailDestinationTile extends StatelessWidget {
                         label,
                         maxLines: 1,
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 11,
                           fontWeight:
                               selected ? FontWeight.w700 : FontWeight.w500,
                           color: selected ? activeFg : tokens.textSecondary,
@@ -1221,23 +1087,17 @@ class _DesktopSidebarChrome extends StatelessWidget {
                         children: [
                           const MoonLogo(size: 32),
                           const SizedBox(height: 10),
-                          Tooltip(
-                            message: toggleLabel,
-                            child: Semantics(
-                              button: true,
-                              label: toggleLabel,
-                              child: IconButton(
-                                onPressed: onToggleCollapse,
-                                icon: Icon(
-                                  LucideIcons.panelLeftOpen,
-                                  size: 18,
-                                  color: tokens.textSecondary,
-                                ),
-                                constraints: const BoxConstraints(
-                                  minWidth: 44,
-                                  minHeight: 44,
-                                ),
-                              ),
+                          IconButton(
+                            tooltip: toggleLabel,
+                            onPressed: onToggleCollapse,
+                            icon: Icon(
+                              LucideIcons.panelLeftOpen,
+                              size: 18,
+                              color: tokens.textSecondary,
+                            ),
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
                             ),
                           ),
                         ],
@@ -1268,23 +1128,17 @@ class _DesktopSidebarChrome extends StatelessWidget {
                               ),
                             ),
                           ),
-                          Tooltip(
-                            message: toggleLabel,
-                            child: Semantics(
-                              button: true,
-                              label: toggleLabel,
-                              child: IconButton(
-                                onPressed: onToggleCollapse,
-                                icon: Icon(
-                                  LucideIcons.panelLeftClose,
-                                  size: 18,
-                                  color: tokens.textSecondary,
-                                ),
-                                constraints: const BoxConstraints(
-                                  minWidth: 40,
-                                  minHeight: 40,
-                                ),
-                              ),
+                          IconButton(
+                            tooltip: toggleLabel,
+                            onPressed: onToggleCollapse,
+                            icon: Icon(
+                              LucideIcons.panelLeftClose,
+                              size: 18,
+                              color: tokens.textSecondary,
+                            ),
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
                             ),
                           ),
                         ],
@@ -1317,20 +1171,14 @@ class _DesktopSidebarChrome extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     if (collapsed)
-                      Tooltip(
-                        message: tr('Add therapy'),
-                        child: Semantics(
-                          button: true,
-                          label: tr('Add therapy'),
-                          child: IconButton.filledTonal(
-                            onPressed: onAddTherapy,
-                            icon: const Icon(LucideIcons.plus, size: 19),
-                            style: IconButton.styleFrom(
-                              backgroundColor: C.cloudWhite,
-                              foregroundColor: C.obsidianInk,
-                              minimumSize: const Size(48, 44),
-                            ),
-                          ),
+                      IconButton.filledTonal(
+                        tooltip: tr('Add therapy'),
+                        onPressed: onAddTherapy,
+                        icon: const Icon(LucideIcons.plus, size: 19),
+                        style: IconButton.styleFrom(
+                          backgroundColor: C.cloudWhite,
+                          foregroundColor: C.obsidianInk,
+                          minimumSize: const Size(48, 48),
                         ),
                       )
                     else
@@ -1359,7 +1207,7 @@ class _DesktopSidebarChrome extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 11,
-                          color: tokens.textSecondary.withValues(alpha: 0.65),
+                          color: tokens.textSecondary,
                           letterSpacing: 0.4,
                         ),
                       ),
@@ -1400,6 +1248,7 @@ class _SidebarDestinationTile extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
+      excludeSemantics: true,
       child: Material(
         color: Colors.transparent,
         child: InkWell(

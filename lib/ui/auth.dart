@@ -14,6 +14,7 @@ import '../theme.dart';
 import '../voice_pitch.dart';
 import '../widget_sync.dart';
 import '../l10n.dart';
+import 'responsive.dart';
 
 final _nameRe = RegExp(r'^[a-z0-9_.]{3,20}$');
 
@@ -183,6 +184,7 @@ class _AuthShell extends StatelessWidget {
                           Align(
                               alignment: Alignment.centerLeft,
                               child: IconButton(
+                                  tooltip: tr('Back'),
                                   onPressed: () => Navigator.pop(context),
                                   icon: const Icon(LucideIcons.arrowLeft)))
                         else
@@ -209,50 +211,112 @@ class _AuthShell extends StatelessWidget {
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
   @override
-  Widget build(BuildContext context) => Theme(
-        data: buildTheme(Brightness.dark),
-        child: Scaffold(
-          body: AuthScene(
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(32, 0, 32, 110),
-                child: Column(children: [
-                  const Align(
-                      alignment: Alignment.centerRight, child: _LangToggle()),
-                  const Spacer(flex: 2),
-                  const MoonLogo(size: 120),
-                  gap(18),
-                  Text(appName, style: wordmark(48, color: Colors.white)),
-                  gap(12),
-                  Text(tagline,
-                      style: TextStyle(
-                          color: Colors.white.withValues(alpha: .85),
-                          fontSize: 17)),
-                  const Spacer(flex: 3),
-                  SizedBox(
-                    width: double.infinity,
-                    child: pillButton(
-                        tr('Get started'),
-                        () => Navigator.of(context).push(MaterialPageRoute(
-                            builder: (_) => const SignUpPage()))),
+  Widget build(BuildContext context) {
+    final shortHeight = MediaQuery.sizeOf(context).height < kCompactMaxHeight;
+    return Theme(
+      data: buildTheme(Brightness.dark),
+      child: Scaffold(
+        body: AuthScene(
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  32,
+                  shortHeight ? 8 : 12,
+                  32,
+                  shortHeight ? 24 : 72,
+                ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: (constraints.maxHeight -
+                            (shortHeight ? 32 : 84))
+                        .clamp(0.0, double.infinity),
                   ),
-                  gap(8),
-                  Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                    Text(tr('Already have an account?'),
-                        style: TextStyle(
-                            color: Colors.white.withValues(alpha: .85))),
-                    TextButton(
-                        onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                                builder: (_) => const SignInPage())),
-                        child: Text(tr('Log in'))),
-                  ]),
-                ]),
+                  child: AdaptivePageFrame(
+                    maxWidth: 460,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Align(
+                          alignment: Alignment.centerRight,
+                          child: _LangToggle(),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            vertical: shortHeight ? 16 : 32,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              MoonLogo(size: shortHeight ? 72 : 120),
+                              gap(shortHeight ? 10 : 18),
+                              Text(
+                                appName,
+                                style: wordmark(
+                                  shortHeight ? 36 : 48,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              gap(shortHeight ? 6 : 12),
+                              Text(
+                                tagline,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: .85),
+                                  fontSize: shortHeight ? 15 : 17,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: double.infinity,
+                              child: pillButton(
+                                tr('Get started'),
+                                () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const SignUpPage(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            gap(8),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  tr('Already have an account?'),
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: .85),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const SignInPage(),
+                                    ),
+                                  ),
+                                  child: Text(tr('Log in')),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _PassField extends StatefulWidget {
@@ -274,6 +338,7 @@ class _PassFieldState extends State<_PassField> {
         decoration: InputDecoration(
           labelText: tr('Password'),
           suffixIcon: IconButton(
+            tooltip: hide ? tr('Show password') : tr('Hide password'),
             onPressed: () => setState(() => hide = !hide),
             icon: Icon(
                 hide ? LucideIcons.eye : LucideIcons.eyeOff),

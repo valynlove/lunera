@@ -377,7 +377,9 @@ class _SiteCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
             color: isSelected
@@ -503,7 +505,10 @@ class SiteRotationSheet extends ConsumerWidget {
                   color: C.iconDefault,
                   tooltip: tr('Site Rotation Guide'),
                 ),
-              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(LucideIcons.x)),
+              IconButton(
+                  tooltip: tr('Close'),
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(LucideIcons.x)),
             ],
           ),
           gap(14),

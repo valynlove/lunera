@@ -1,6 +1,6 @@
 // Lunera Dedicated Changelog Controller (/changelog/)
 // Supports instant search, era & category filters, milestone jumps,
-// Gentle Living (Light) & Gentle Night (Dark) sync, EN/ID bilingual UI,
+// Deep Twilight Lavender dark theme, EN/ID bilingual UI,
 // and offline file:// compatibility.
 
 const CL_I18N = {
@@ -11,8 +11,6 @@ const CL_I18N = {
     navMilestones: "Milestones",
     navTimeline: "All releases",
     navMenuLabel: "Menu",
-    themeBtnLight: "Light",
-    themeBtnNight: "Night",
     downloadApkShort: "Download APK",
     backToLanding: "Back to landing page",
     heroKicker: "Complete release archive · v{first} to v{latest}",
@@ -30,6 +28,7 @@ const CL_I18N = {
     ms21: "Arcane Astral",
     ms110: "Body & Sizing",
     ms10: "Initial Launch",
+    searchAria: "Search releases",
     searchPlaceholder: "Search version or feature (e.g. 3.0, biometric, widget, companion)...",
     highlightsOnly: "Major & Minor only",
     filterEraLabel: "Era",
@@ -88,8 +87,6 @@ const CL_I18N = {
     navMilestones: "Milestone",
     navTimeline: "Semua rilis",
     navMenuLabel: "Menu",
-    themeBtnLight: "Terang",
-    themeBtnNight: "Malam",
     downloadApkShort: "Unduh APK",
     backToLanding: "Kembali ke halaman utama",
     heroKicker: "Arsip rilis lengkap · v{first} hingga v{latest}",
@@ -107,6 +104,7 @@ const CL_I18N = {
     ms21: "Arcane Astral",
     ms110: "Ukuran Tubuh",
     ms10: "Rilis Perdana",
+    searchAria: "Cari rilis",
     searchPlaceholder: "Cari versi atau fitur (mis. 3.0, biometrik, widget, companion)...",
     highlightsOnly: "Hanya Major & Minor",
     filterEraLabel: "Era",
@@ -161,7 +159,7 @@ const CL_I18N = {
 };
 
 const DATA = window.LUNERA_CHANGELOG || {
-  latestVersion: "3.0.12",
+  latestVersion: "3.0.14",
   firstVersion: "1.0.0",
   totalReleases: 0,
   eraCounts: {},
@@ -170,7 +168,6 @@ const DATA = window.LUNERA_CHANGELOG || {
 
 const state = {
   lang: "en",
-  theme: "light",
   era: "all",
   type: "all",
   highlightsOnly: false,
@@ -191,36 +188,6 @@ function t(key, vars) {
     });
   }
   return val;
-}
-
-function syncThemeLabels() {
-  const labelEl = document.getElementById("theme-toggle-label");
-  if (labelEl) {
-    labelEl.textContent = state.theme === "night" ? t("themeBtnNight") : t("themeBtnLight");
-  }
-  const toggleBtn = document.getElementById("theme-toggle");
-  if (toggleBtn) {
-    toggleBtn.setAttribute("aria-pressed", state.theme === "night" ? "true" : "false");
-  }
-}
-
-function applyTheme(theme, persist = true) {
-  state.theme = theme === "night" ? "night" : "light";
-  document.documentElement.setAttribute("data-theme", state.theme);
-
-  const metaScheme = document.getElementById("meta-color-scheme");
-  if (metaScheme) metaScheme.setAttribute("content", state.theme === "night" ? "dark" : "light");
-
-  const metaTheme = document.getElementById("meta-theme-color");
-  if (metaTheme) metaTheme.setAttribute("content", state.theme === "night" ? "#20212D" : "#F8F8FC");
-
-  syncThemeLabels();
-
-  if (persist) {
-    try {
-      localStorage.setItem("lunera_theme", state.theme);
-    } catch (_) {}
-  }
 }
 
 function formatIsoDate(iso, lang) {
@@ -401,10 +368,10 @@ function buildReleaseCard(rel) {
   const titleRow = document.createElement("div");
   titleRow.className = "cl-card-title-row";
 
-  const h2 = document.createElement("h2");
-  h2.className = "cl-version-heading";
-  h2.textContent = "v" + rel.version;
-  titleRow.appendChild(h2);
+  const h3 = document.createElement("h3");
+  h3.className = "cl-version-heading";
+  h3.textContent = "v" + rel.version;
+  titleRow.appendChild(h3);
 
   if (isLatest) {
     const b = document.createElement("span");
@@ -436,7 +403,11 @@ function buildReleaseCard(rel) {
   ghLink.href = "https://github.com/valynlove/lunera/releases/tag/v" + rel.version;
   ghLink.target = "_blank";
   ghLink.rel = "noopener";
-  ghLink.textContent = t("githubTag");
+  ghLink.appendChild(document.createTextNode(t("githubTag")));
+  const srVer = document.createElement("span");
+  srVer.className = "sr-only";
+  srVer.textContent = " v" + rel.version;
+  ghLink.appendChild(srVer);
   const ico = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   ico.setAttribute("viewBox", "0 0 24 24");
   ico.setAttribute("fill", "none");
@@ -466,6 +437,7 @@ function buildReleaseCard(rel) {
       if (rel.en && rel.en.length > 0) {
         const details = document.createElement("details");
         details.className = "cl-tech-details";
+        details.lang = "en";
         const sum = document.createElement("summary");
         sum.textContent = t("techDetailsLabel");
         details.appendChild(sum);
@@ -614,8 +586,6 @@ function applyI18n() {
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-pressed", String(active));
   });
-
-  syncThemeLabels();
 }
 
 function resetFilters() {
@@ -735,23 +705,65 @@ function initFilterGlassLenses() {
   requestAnimationFrame(syncFilterLenses);
 }
 
-function bindGlassSheen(root = document) {
+let sheenDelegated = false;
+
+function bindGlassSheen() {
+  if (sheenDelegated) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  sheenDelegated = true;
 
-  root.querySelectorAll(".cl-stat-card, .cl-milestone-pill, .cl-card").forEach((el) => {
-    if (el.dataset.sheenBound === "1") return;
-    el.dataset.sheenBound = "1";
-    el.addEventListener("pointermove", (e) => {
-      const rect = el.getBoundingClientRect();
-      el.style.setProperty("--mx", `${Math.round(e.clientX - rect.left)}px`);
-      el.style.setProperty("--my", `${Math.round(e.clientY - rect.top)}px`);
-      el.style.setProperty("--sheen-o", "0.14");
-    }, { passive: true });
-    el.addEventListener("pointerleave", () => {
-      el.style.setProperty("--sheen-o", "0");
-    }, { passive: true });
-  });
+  const SHEEN_SELECTOR = ".cl-stat-card, .cl-milestone-pill, .cl-card";
+  let activeEl = null;
+  let activeRect = null;
+  let rafId = 0;
+  let lastClientX = 0;
+  let lastClientY = 0;
+
+  const invalidateRect = () => {
+    activeRect = null;
+  };
+  window.addEventListener("scroll", invalidateRect, { passive: true });
+  window.addEventListener("resize", invalidateRect, { passive: true });
+
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      const target = e.target && e.target.closest ? e.target.closest(SHEEN_SELECTOR) : null;
+      if (target !== activeEl) {
+        if (activeEl) activeEl.style.setProperty("--sheen-o", "0");
+        activeEl = target;
+        activeRect = null;
+      }
+      if (!activeEl) return;
+      lastClientX = e.clientX;
+      lastClientY = e.clientY;
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        if (!activeEl) return;
+        if (!activeRect) activeRect = activeEl.getBoundingClientRect();
+        activeEl.style.setProperty("--mx", `${Math.round(lastClientX - activeRect.left)}px`);
+        activeEl.style.setProperty("--my", `${Math.round(lastClientY - activeRect.top)}px`);
+        activeEl.style.setProperty("--sheen-o", "0.14");
+      });
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    "pointerout",
+    (e) => {
+      if (!activeEl) return;
+      const related = e.relatedTarget;
+      if (!related || !activeEl.contains(related)) {
+        activeEl.style.setProperty("--sheen-o", "0");
+        activeEl = null;
+        activeRect = null;
+      }
+    },
+    { passive: true }
+  );
 }
 
 function applyTimelineMotion(container) {
@@ -893,6 +905,11 @@ function initHeaderAndScroll() {
     navList.querySelectorAll("a").forEach((link) => {
       link.addEventListener("click", closeNav);
     });
+    document.addEventListener("click", (e) => {
+      if (navList.classList.contains("active") && header && !header.contains(e.target)) {
+        closeNav();
+      }
+    });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && navList.classList.contains("active")) {
         closeNav();
@@ -908,21 +925,12 @@ function init() {
   try {
     const savedLang = localStorage.getItem("lunera_lang");
     if (savedLang === "id" || savedLang === "en") state.lang = savedLang;
-    const savedTheme = localStorage.getItem("lunera_theme");
-    if (savedTheme === "night" || savedTheme === "light") state.theme = savedTheme;
   } catch (_) {}
-
-  applyTheme(state.theme, false);
-
-  const themeBtn = document.getElementById("theme-toggle");
-  if (themeBtn) {
-    themeBtn.addEventListener("click", () => {
-      applyTheme(state.theme === "night" ? "light" : "night", true);
-    });
-  }
 
   const headerVer = document.getElementById("cl-header-ver");
   if (headerVer) headerVer.textContent = "v" + DATA.latestVersion;
+  const mobileVer = document.getElementById("cl-mobile-ver");
+  if (mobileVer) mobileVer.textContent = "v" + DATA.latestVersion;
   const statTotal = document.getElementById("stat-total");
   if (statTotal) statTotal.textContent = String(DATA.totalReleases);
   const statLatest = document.getElementById("stat-latest");
@@ -954,17 +962,20 @@ function init() {
 
   const searchInput = document.getElementById("cl-search");
   const clearBtn = document.getElementById("cl-search-clear");
+  let searchTimer = 0;
   if (searchInput) {
     searchInput.addEventListener("input", () => {
       state.query = searchInput.value;
       state.visibleLimit = INITIAL_PAGE_SIZE;
       state.highlightedVersion = null;
       if (clearBtn) clearBtn.hidden = state.query.length === 0;
-      renderTimeline();
+      clearTimeout(searchTimer);
+      searchTimer = window.setTimeout(renderTimeline, 120);
     });
   }
   if (clearBtn && searchInput) {
     clearBtn.addEventListener("click", () => {
+      clearTimeout(searchTimer);
       searchInput.value = "";
       state.query = "";
       clearBtn.hidden = true;

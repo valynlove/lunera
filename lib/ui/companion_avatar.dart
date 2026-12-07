@@ -26,7 +26,7 @@ enum CompanionMood {
   shocked,
   shy;
 
-  String get assetPath => 'assets/images/companion/regular/$name.png';
+  String get assetPath => 'assets/images/companion/regular/$name.webp';
 }
 
 /// Renders the Lunera companion illustration for a given [mood] with an optional ambient glow.
@@ -52,10 +52,13 @@ class CompanionAvatar extends StatelessWidget {
         WidgetsBinding.instance.runtimeType.toString().contains('Test');
     final reduceMotion =
         (MediaQuery.maybeDisableAnimationsOf(context) ?? false) || isTestEnv;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final cachePx = (size * dpr).round().clamp(48, 512);
     final image = Image.asset(
       mood.assetPath,
       width: size,
       height: size,
+      cacheHeight: cachePx,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
       errorBuilder: (_, __, ___) => Icon(

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import '../theme.dart';
 
 bool _shouldPauseLoaderMotion(BuildContext context) {
@@ -251,7 +252,10 @@ class LuneraTimelineSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.lunera;
-    return ListView.separated(
+    return Semantics(
+      label: tr('Loading'),
+      excludeSemantics: true,
+      child: ListView.separated(
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(vertical: 4),
       itemCount: itemCount,
@@ -289,6 +293,7 @@ class LuneraTimelineSkeleton extends StatelessWidget {
           ),
         );
       },
+    ),
     );
   }
 }
@@ -299,7 +304,10 @@ class LuneraChatSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
+    return Semantics(
+      label: tr('Loading'),
+      excludeSemantics: true,
+      child: ListView(
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       children: const [
@@ -323,6 +331,7 @@ class LuneraChatSkeleton extends StatelessWidget {
           child: LuneraSkeletonBox(width: 230, height: 60, radius: 18),
         ),
       ],
+    ),
     );
   }
 }
@@ -412,7 +421,9 @@ class _LuneraProgressBarState extends State<LuneraProgressBar>
                   return Align(
                     alignment: Alignment.centerLeft,
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
+                      duration: _reducedMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
                       curve: Curves.easeOutCubic,
                       width: constraints.maxWidth * clamped,
                       decoration: BoxDecoration(
@@ -467,43 +478,53 @@ class _LuneraProgressBarState extends State<LuneraProgressBar>
       ),
     );
 
-    if (widget.label == null && pct == null) return track;
+    if (widget.label == null && pct == null) {
+      return Semantics(
+        label: tr('Loading'),
+        child: track,
+      );
+    }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            if (widget.label != null)
-              Expanded(
-                child: Text(
-                  widget.label!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.textSecondary,
+    return Semantics(
+      label: widget.label ?? tr('Progress'),
+      value: pct != null ? '$pct%' : tr('Loading'),
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              if (widget.label != null)
+                Expanded(
+                  child: Text(
+                    widget.label!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textSecondary,
+                    ),
                   ),
                 ),
-              ),
-            if (pct != null)
-              Text(
-                '$pct%',
-                style: tabular(
-                  TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: accent,
+              if (pct != null)
+                Text(
+                  '$pct%',
+                  style: tabular(
+                    TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: accent,
+                    ),
                   ),
                 ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        track,
-      ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          track,
+        ],
+      ),
     );
   }
 }
@@ -582,9 +603,17 @@ class _LuneraProgressRingState extends State<LuneraProgressRing>
     final endColor = widget.color ?? tokens.powderBlue;
     final trackColor = tokens.border.withValues(alpha: 0.72);
 
-    return SizedBox(
-      width: widget.size,
-      height: widget.size,
+    final pct = widget.value != null
+        ? (widget.value!.clamp(0.0, 1.0) * 100).round()
+        : null;
+
+    return Semantics(
+      label: tr('Loading'),
+      value: pct != null ? '$pct%' : null,
+      excludeSemantics: true,
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
       child: AnimatedBuilder(
         animation: _ctrl,
         builder: (context, _) {
@@ -620,6 +649,7 @@ class _LuneraProgressRingState extends State<LuneraProgressRing>
             ],
           );
         },
+      ),
       ),
     );
   }
@@ -747,8 +777,11 @@ class _LuneraTypingDotsState extends State<LuneraTypingDots>
     final base = widget.color ?? tokens.textPrimary;
     final accent = widget.accent ?? tokens.brandLavender;
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Semantics(
+      label: tr('Typing'),
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < 3; i++) ...[
           if (i > 0) SizedBox(width: widget.spacing),
@@ -782,6 +815,7 @@ class _LuneraTypingDotsState extends State<LuneraTypingDots>
           ),
         ],
       ],
+    ),
     );
   }
 }
@@ -836,8 +870,13 @@ class _LuneraShapeMorphState extends State<LuneraShapeMorph>
   @override
   Widget build(BuildContext context) {
     final tokens = context.lunera;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    return Semantics(
+      label: (widget.label != null && widget.label!.isNotEmpty)
+          ? widget.label!
+          : tr('Loading'),
+      excludeSemantics: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
       children: [
         AnimatedBuilder(
           animation: _ctrl,
@@ -899,6 +938,7 @@ class _LuneraShapeMorphState extends State<LuneraShapeMorph>
           ),
         ],
       ],
+    ),
     );
   }
 }

@@ -80,11 +80,11 @@ class _BodyPageState extends ConsumerState<BodyPage> {
             tab = 1;
           }),
           child: Container(
-            height: 48,
+            constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(color: C.peony.withValues(alpha: .10), borderRadius: BorderRadius.circular(16)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(tr(name), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+              Text(tr(name), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
               Text(l?.$1 ?? tr('No entries yet'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: fg.withValues(alpha: .65))),
             ]),
           ),
@@ -393,7 +393,7 @@ class _SizeTab extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Text(
                   '(US/UK • EU/ID)',
-                  style: TextStyle(fontSize: 12, color: C.mist.withValues(alpha: 0.5)),
+                  style: TextStyle(fontSize: 12, color: C.mist.withValues(alpha: 0.74)),
                 ),
               ],
             ),
@@ -570,6 +570,7 @@ class _SizeTab extends ConsumerWidget {
               ),
             ),
             trailing: IconButton(
+              tooltip: tr('Delete'),
               icon: const Icon(LucideIcons.trash2, size: 20),
               onPressed: () async {
                 if (!await confirm(context, tr('Delete this measurement entry?'))) return;
@@ -627,11 +628,11 @@ class _MetricTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
+        Text(title, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.78))),
         gap(4),
         Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         gap(2),
-        Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5))),
+        Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.74))),
       ]),
     );
   }
@@ -861,8 +862,9 @@ class _MeasurementTrendsCardState extends State<_MeasurementTrendsCard> {
           // Interactive FlChart
           SizedBox(
             height: 190,
-            child: LineChart(
-              LineChartData(
+            child: RepaintBoundary(
+              child: LineChart(
+                LineChartData(
                 minX: 0,
                 maxX: (filtered.length - 1).toDouble(),
                 minY: minY,
@@ -965,7 +967,8 @@ class _MeasurementTrendsCardState extends State<_MeasurementTrendsCard> {
                         color: secondaryColor.withValues(alpha: 0.08),
                       ),
                     ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -1041,13 +1044,13 @@ class _StatColumn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 10, color: fg.withValues(alpha: 0.6))),
+        Text(label, style: TextStyle(fontSize: 11, color: fg.withValues(alpha: 0.78))),
         const SizedBox(height: 2),
         Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
         const SizedBox(height: 1),
         Text(
           DateFormat('d MMM y', L10n.code).format(date),
-          style: TextStyle(fontSize: 9, color: fg.withValues(alpha: 0.45)),
+          style: TextStyle(fontSize: 11, color: fg.withValues(alpha: 0.72)),
         ),
       ],
     );
@@ -1543,10 +1546,19 @@ class _BodyCalloutPainter extends CustomPainter {
       o.color != color || o.avatarRect != avatarRect;
 }
 
+final Map<String, Uint8List> _bodyPhotoCache = <String, Uint8List>{};
+
 Uint8List? _tryDecodePhoto(String? b64) {
   if (b64 == null || b64.isEmpty) return null;
+  final cached = _bodyPhotoCache[b64];
+  if (cached != null) return cached;
   try {
-    return base64Decode(b64);
+    final bytes = base64Decode(b64);
+    if (_bodyPhotoCache.length >= 40) {
+      _bodyPhotoCache.remove(_bodyPhotoCache.keys.first);
+    }
+    _bodyPhotoCache[b64] = bytes;
+    return bytes;
   } catch (_) {
     return null;
   }
@@ -1585,6 +1597,7 @@ class _MilestonesTab extends StatelessWidget {
                   ),
                 ),
                 IconButton(
+                  tooltip: tr('Close'),
                   onPressed: () => Navigator.pop(d),
                   icon: const Icon(LucideIcons.x),
                 ),
@@ -1704,12 +1717,14 @@ class _MilestonesTab extends StatelessWidget {
                           ),
                         ),
                         IconButton(
+                          tooltip: tr('Edit'),
                           onPressed: () => onEdit(m),
                           icon: const Icon(LucideIcons.pencil, size: 16),
                           color: C.iconDefault,
                           visualDensity: VisualDensity.compact,
                         ),
                         IconButton(
+                          tooltip: tr('Delete'),
                           onPressed: () async {
                             if (await confirm(
                                 context, tr('Delete this milestone?'))) {

@@ -65,7 +65,6 @@ ${tr('Note')}: MOHON DITAHAN DI KANTOR AGEN UNTUK DIAMBIL SENDIRI (HOLD AT LOCAT
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(tr('Address template copied to clipboard!')),
-        backgroundColor: C.peony,
         duration: const Duration(seconds: 2),
       ),
     );
@@ -159,6 +158,7 @@ ${tr('Note')}: MOHON DITAHAN DI KANTOR AGEN UNTUK DIAMBIL SENDIRI (HOLD AT LOCAT
                   ),
                 ),
                 IconButton(
+                  tooltip: tr('Close'),
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(LucideIcons.x, size: 20),
                 ),
@@ -290,8 +290,8 @@ ${tr('Note')}: MOHON DITAHAN DI KANTOR AGEN UNTUK DIAMBIL SENDIRI (HOLD AT LOCAT
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               style: FilledButton.styleFrom(
-                backgroundColor: C.peony,
-                foregroundColor: Colors.white,
+                backgroundColor: C.cloudWhite,
+                foregroundColor: C.obsidianInk,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),

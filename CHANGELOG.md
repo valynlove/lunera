@@ -4,6 +4,20 @@ All notable changes to **Lunera**, a private offline-first personal wellness and
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.14] - 2026-12-07
+
+### Added
+- **5 Bilingual Companion Personality Presets & Live Sample Preview (`lib/companion_chat.dart`, `lib/ui/sanctuary/companion_chat_page.dart`, `lib/l10n_id.dart`, `test/companion_chat_test.dart`):** Expanded *Companion Profile & Personality* with 5 distinct presets (*Casual & Friendly* as the new default, *Warm & Gentle*, *Playful & Witty*, *Thoughtful & Deep*, and *Calm & Direct*) complete with a live bilingual (EN/ID) sample reply preview and doubled custom personality instruction capacity (`300` → `600` characters) while preserving 100% backward compatibility with existing backups and Firestore profiles.
+
+### Changed
+- **Natural Gemini-Like Conversational Flow & Roomier Generation Limits (`lib/companion_chat.dart`, `lib/companion_chat_controller.dart`, `cloudflare/lunera-chat-proxy/worker.js`):** Removed stiff counselor/scripted constraints and early closeness distance in `systemPromptFor`, added explicit bilingual ID/EN/mixed conversational fluency with app-language fallback (`L10n.code`), raised per-personality sampling `temperature` (`0.85`–`1.0`), and increased `maxOutputTokens` from `1024` to `2048` across both app backends and the Cloudflare proxy worker.
+- **Direct One-Tap Memory Auto-Save on Scan (`lib/ui/sanctuary/companion_chat_page.dart`, `lib/l10n_id.dart`):** Updated *Scan & save* (*Rangkum & simpan*) to persist newly extracted non-medical memories directly into *Saved Memories* highlighted with a **New / Baru** badge so users no longer need to approve each item one by one and can remove any unwanted item with a single tap.
+
+## [3.0.13] - 2026-12-07
+
+### Added
+- **Syringe & Needle Dead-Space Types & Auto-Presets (`lib/models.dart`, `lib/repo.dart`, `lib/ui/supplies.dart`, `lib/ui/sheets.dart`, `lib/ui/guided_injection.dart`, `lib/l10n_id.dart`, `test/models_test.dart`, `test/repo_test.dart`):** Added optional syringe (`standard`, `low_dead_space`, `fixed_needle`) and needle (`standard`, `low_dead_space`) dead-space classifications on equipment supplies with full backward-compatible JSON serialization and backup validation; replaced the manual dead-space input in injection logging/editing with one-tap `DeadSpacePreset` chips (*Standard 92 µL*, *LDS syringe 59 µL*, *LDS needle 17 µL*, *Fixed needle 3 µL*, *None*, and *Custom µL*) that auto-select the lowest matching preset from chosen syringe/needle supplies (and last injection history); and included dead-space loss (µL → mL) in medication vial stock deductions across both `DoseSheet` and `CalmInjectionSheet`.
+
 ## [3.0.12] - 2026-12-04
 
 ### Changed

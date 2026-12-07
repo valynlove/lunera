@@ -292,6 +292,106 @@ const genericSupplyTypes = <String, (String, IconData)>{
 };
 const genericTypes = genericSupplyTypes;
 
+/// Syringe tip / hub designs for dead-space estimation.
+const syringeTypes = <String, String>{
+  'standard': 'Standard syringe',
+  'low_dead_space': 'Low dead space syringe',
+  'fixed_needle': 'Fixed-needle syringe',
+};
+
+/// Detachable needle hub designs for dead-space estimation.
+const needleTypes = <String, String>{
+  'standard': 'Standard needle',
+  'low_dead_space': 'Low dead space needle',
+};
+
+/// Preset volume (in µL) trapped in syringe hub & needle after injection.
+enum DeadSpacePreset {
+  standard('standard', 'Standard', 92),
+  lowDeadSpaceSyringe('lds_syringe', 'LDS syringe', 59),
+  lowDeadSpaceNeedle('lds_needle', 'LDS needle', 17),
+  fixedNeedle('fixed_needle', 'Fixed needle', 3);
+
+  const DeadSpacePreset(this.id, this.label, this.microliters);
+  final String id;
+  final String label;
+  final int microliters; // µL
+
+  double get ml => microliters / 1000.0;
+
+  static DeadSpacePreset? fromMicroliters(double? ul) {
+    if (ul == null || !ul.isFinite) return null;
+    for (final p in values) {
+      if ((ul - p.microliters).abs() < 1e-6) return p;
+    }
+    return null;
+  }
+
+  static DeadSpacePreset? of(String? syringeType, String? needleType) {
+    return switch ((syringeType, needleType)) {
+      ('standard', 'standard') => standard,
+      ('low_dead_space', 'standard') => lowDeadSpaceSyringe,
+      ('standard' || 'low_dead_space', 'low_dead_space') => lowDeadSpaceNeedle,
+      ('fixed_needle', _) => fixedNeedle,
+      _ => null,
+    };
+  }
+}
+
+/// Suggests the lowest matching dead-space preset from selected equipment supplies.
+DeadSpacePreset? suggestDeadSpacePreset(Iterable<Supply> supplies) {
+  final syringes = supplies.where((s) => s.generic && s.gtype == 'syringe');
+  final needleTypeList = <String?>[
+    null,
+    for (final n in supplies.where((s) => s.generic && s.gtype == 'needle'))
+      n.needleType,
+  ];
+  DeadSpacePreset? best;
+  for (final syringe in syringes) {
+    for (final nt in needleTypeList) {
+      final preset = DeadSpacePreset.of(syringe.syringeType, nt);
+      if (preset != null &&
+          (best == null || preset.microliters < best.microliters)) {
+        best = preset;
+      }
+    }
+  }
+  return best;
+}
+
+/// Computes medication supply deduction for a logged dose, including optional
+/// wasted volume (mL) and syringe/needle dead space (µL) when tracked in mL.
+double computeMedicationConsumption({
+  required Supply supply,
+  required double doseAmount,
+  required String doseUnit,
+  double? wastedMl,
+  double? deadUl,
+}) {
+  final unit = doseUnit.trim().toLowerCase();
+  final mass = ['mg', 'mcg', 'µg', 'ug', 'g'].contains(unit);
+  final dpu = supply.dosePerUnit;
+  final extraWasted =
+      (wastedMl != null && wastedMl > 0 && wastedMl.isFinite) ? wastedMl : 0.0;
+  final extraDeadMl =
+      (deadUl != null && deadUl > 0 && deadUl.isFinite) ? deadUl / 1000.0 : 0.0;
+  final isMlSupply = supply.unitLabel.trim().toLowerCase() == 'ml';
+  if (dpu != null && dpu > 0 && mass) {
+    final doseMg = switch (unit) {
+      'mcg' || 'µg' || 'ug' => doseAmount / 1000.0,
+      'g' => doseAmount * 1000.0,
+      _ => doseAmount,
+    };
+    return doseMg / dpu +
+        extraWasted +
+        (isMlSupply ? extraDeadMl : 0.0);
+  }
+  if (isMlSupply) {
+    return supply.perDose + extraWasted + extraDeadMl;
+  }
+  return supply.perDose;
+}
+
 const defaultPlaces = [
   'Left thigh',
   'Right thigh',
@@ -636,6 +736,8 @@ class Supply {
     this.openedAt,
     this.beyondUseDays = 28,
     this.deadSpace,
+    this.syringeType,
+    this.needleType,
   });
   final String id;
   final String name;
@@ -652,8 +754,16 @@ class Supply {
   final int beyondUseDays; // batas aman pakai setelah dibuka (default 28 hari)
   final double?
       deadSpace; // kehilangan cairan di jarum/hub per dosis (unitLabel)
+  final String? syringeType; // standard | low_dead_space | fixed_needle
+  final String? needleType; // standard | low_dead_space
 
   bool get generic => kind == 'generic';
+  String? get equipmentTypeLabel {
+    if (!generic) return null;
+    if (gtype == 'syringe') return syringeTypes[syringeType];
+    if (gtype == 'needle') return needleTypes[needleType];
+    return null;
+  }
   double get effectivePerDose =>
       perDose +
       ((deadSpace != null && deadSpace! > 0 && deadSpace!.isFinite)
@@ -701,6 +811,10 @@ class Supply {
     int? beyondUseDays,
     double? deadSpace,
     bool clearDeadSpace = false,
+    String? syringeType,
+    bool clearSyringeType = false,
+    String? needleType,
+    bool clearNeedleType = false,
   }) =>
       Supply(
         id: id,
@@ -716,6 +830,9 @@ class Supply {
         openedAt: clearOpenedAt ? null : (openedAt ?? this.openedAt),
         beyondUseDays: beyondUseDays ?? this.beyondUseDays,
         deadSpace: clearDeadSpace ? null : (deadSpace ?? this.deadSpace),
+        syringeType:
+            clearSyringeType ? null : (syringeType ?? this.syringeType),
+        needleType: clearNeedleType ? null : (needleType ?? this.needleType),
       );
 
   Map<String, dynamic> toMap() => {
@@ -731,6 +848,8 @@ class Supply {
         if (openedAt != null) 'openedAt': _t(openedAt!),
         if (beyondUseDays != 28) 'beyondUseDays': beyondUseDays,
         if (deadSpace != null && deadSpace! > 0) 'deadSpace': deadSpace,
+        if (syringeType != null) 'syringeType': syringeType,
+        if (needleType != null) 'needleType': needleType,
       };
 
   factory Supply.from(String id, Map<String, dynamic> m) => Supply(
@@ -748,6 +867,14 @@ class Supply {
         beyondUseDays:
             ((m['beyondUseDays'] as num?)?.toInt() ?? 28).clamp(1, 365),
         deadSpace: (m['deadSpace'] as num?)?.toDouble(),
+        syringeType: m['syringeType'] is String &&
+                syringeTypes.containsKey(m['syringeType'])
+            ? m['syringeType'] as String
+            : null,
+        needleType: m['needleType'] is String &&
+                needleTypes.containsKey(m['needleType'])
+            ? m['needleType'] as String
+            : null,
       );
 }
 

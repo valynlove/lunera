@@ -29,8 +29,20 @@ class _MoonlightLanternPageState extends State<MoonlightLanternPage>
     _glowController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 4),
-    )..repeat(reverse: true);
+    );
     _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      if (_glowController.isAnimating) _glowController.stop();
+      _glowController.value = 0.5;
+    } else if (!_glowController.isAnimating) {
+      _glowController.repeat(reverse: true);
+    }
   }
 
   @override
@@ -115,13 +127,15 @@ class _MoonlightLanternPageState extends State<MoonlightLanternPage>
             gap(12),
             SizedBox(
               height: 230,
-              child: AnimatedBuilder(
-                animation: _glowController,
-                builder: (context, _) => CustomPaint(
-                  painter: _MoonlightLanternPainter(
-                    sparks: _state.sparks,
-                    stage: _state.stage,
-                    pulse: reduceMotion ? 0.5 : _glowController.value,
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _glowController,
+                  builder: (context, _) => CustomPaint(
+                    painter: _MoonlightLanternPainter(
+                      sparks: _state.sparks,
+                      stage: _state.stage,
+                      pulse: reduceMotion ? 0.5 : _glowController.value,
+                    ),
                   ),
                 ),
               ),

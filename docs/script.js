@@ -1,11 +1,11 @@
-// Lunera v3.0.12 - Deep Twilight Lavender Interactive Studio & Kinetic Controller
+// Lunera v3.0.14 - Deep Twilight Lavender Interactive Studio & Kinetic Controller
 // Powers V5 vertical sliding liquid-glass sidebar lens, Play/Pause Auto-Tour,
 // staggered blur-resolve panel transitions, SVG curve draw & numeric count-ups,
 // interactive Deep-Dive micro-apps, interactive Android widgets, pointer sheen,
 // EN/ID i18n, and offline file:// compatibility.
 
 const REPO_NAME = "valynlove/lunera";
-let APP_VERSION = "3.0.12";
+let APP_VERSION = "3.0.14";
 let activeLang = "en";
 let activeUnit = "pgml";
 let activeView = "today";
@@ -168,9 +168,9 @@ const I18N = {
     faq3Q: "How do I keep Lunera discreet on my phone?",
     faq3A:
       "Enable Biometric/PIN lock, turn on the Decoy Calculator camouflage, keep discreet notification wording enabled, and toggle widget privacy masking in Settings.",
-    faq4Q: "Will my older backup restore into v3.0.0?",
+    faq4Q: "Will my older backup restore into v3.x?",
     faq4A:
-      "Yes. The v3.0.0 redesign preserves the exact backup schema and validation pipeline so existing plain and encrypted backups restore cleanly.",
+      "Yes. The v3.x Deep Twilight Lavender redesign preserves the exact backup schema and validation pipeline so existing plain and encrypted backups restore cleanly.",
     ctaTitle: "Ready for a calmer daily companion?",
     ctaDesc:
       "Download the latest open-source Android APK directly from GitHub Releases or inspect every version in the changelog.",
@@ -327,9 +327,9 @@ const I18N = {
     faq3Q: "Bagaimana cara menjaga privasi Lunera di ponsel?",
     faq3A:
       "Aktifkan kunci Biometrik/PIN, nyalakan kamuflase Kalkulator Decoy, pertahankan teks notifikasi tersamar, dan aktifkan penyamaran widget di Pengaturan.",
-    faq4Q: "Apakah cadangan versi lama bisa dipulihkan di v3.0.0?",
+    faq4Q: "Apakah cadangan versi lama bisa dipulihkan di v3.x?",
     faq4A:
-      "Ya. Pembaruan v3.0.0 mempertahankan skema cadangan dan validasi yang sama sehingga file JSON biasa maupun terenkripsi lama pulih dengan aman.",
+      "Ya. Pembaruan v3.x Deep Twilight Lavender mempertahankan skema cadangan dan validasi yang sama sehingga file JSON biasa maupun terenkripsi lama pulih dengan aman.",
     ctaTitle: "Siap untuk pendamping harian yang lebih tenang?",
     ctaDesc:
       "Unduh APK Android open-source terbaru langsung dari GitHub Releases atau telusuri setiap versi di halaman changelog.",
@@ -498,7 +498,7 @@ const DOSE_MATH_DATA = {
 
 const COMPANION_POSES = {
   cheer: {
-    img: "images/companion/cheer.png",
+    img: "images/companion/cheer.webp",
     altEn: "Lunera companion cheering",
     altId: "Companion Lunera menyemangati",
     titleEn: "Calm & steady",
@@ -507,7 +507,7 @@ const COMPANION_POSES = {
     descId: "20 pose maskot companion dan 16 pose pelatih gerak yang mengikuti ritme siklus dan hari istirahatmu."
   },
   wave: {
-    img: "images/companion/wave.png",
+    img: "images/companion/wave.webp",
     altEn: "Lunera companion waving hello",
     altId: "Companion Lunera melambaikan tangan",
     titleEn: "Gentle check-in",
@@ -516,7 +516,7 @@ const COMPANION_POSES = {
     descId: "Menyapa saat dibuka dengan pengingat hidrasi halus dan konteks siklus tanpa popup berisik."
   },
   explain: {
-    img: "images/companion/explain.png",
+    img: "images/companion/explain.webp",
     altEn: "Lunera companion explaining care guide",
     altId: "Companion Lunera menjelaskan panduan",
     titleEn: "Clear care guides",
@@ -525,7 +525,7 @@ const COMPANION_POSES = {
     descId: "Memandu persiapan injeksi, ukuran jarum, dan waktu cek lab dengan bahasa tenang secara offline."
   },
   coach: {
-    img: "images/companion/coach_greet.png",
+    img: "images/companion/coach_greet.webp",
     altEn: "Lunera movement coach ready",
     altId: "Pelatih gerak Lunera siap",
     titleEn: "HRT-aware coach",
@@ -693,26 +693,57 @@ function setupStudioSidebarLens() {
 function setupPointerSheen() {
   if (prefersReducedMotion()) return;
   if (!window.matchMedia || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-  document.querySelectorAll(".glass-hover-sheen").forEach((el) => {
-    let rafId = 0;
-    let lastX = 0;
-    let lastY = 0;
-    el.addEventListener(
-      "pointermove",
-      (e) => {
-        const rect = el.getBoundingClientRect();
-        lastX = e.clientX - rect.left;
-        lastY = e.clientY - rect.top;
-        if (rafId) return;
-        rafId = requestAnimationFrame(() => {
-          rafId = 0;
-          el.style.setProperty("--mx", `${Math.round(lastX)}px`);
-          el.style.setProperty("--my", `${Math.round(lastY)}px`);
-        });
-      },
-      { passive: true }
-    );
-  });
+  let activeEl = null;
+  let activeRect = null;
+  let rafId = 0;
+  let lastClientX = 0;
+  let lastClientY = 0;
+
+  const invalidateRect = () => {
+    activeRect = null;
+  };
+  window.addEventListener("scroll", invalidateRect, { passive: true });
+  window.addEventListener("resize", invalidateRect, { passive: true });
+
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      const target = e.target && e.target.closest ? e.target.closest(".glass-hover-sheen") : null;
+      if (!target) {
+        activeEl = null;
+        activeRect = null;
+        return;
+      }
+      if (target !== activeEl) {
+        activeEl = target;
+        activeRect = null;
+      }
+      lastClientX = e.clientX;
+      lastClientY = e.clientY;
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        if (!activeEl) return;
+        if (!activeRect) activeRect = activeEl.getBoundingClientRect();
+        activeEl.style.setProperty("--mx", `${Math.round(lastClientX - activeRect.left)}px`);
+        activeEl.style.setProperty("--my", `${Math.round(lastClientY - activeRect.top)}px`);
+      });
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    "pointerout",
+    (e) => {
+      if (!activeEl) return;
+      const related = e.relatedTarget;
+      if (!related || !activeEl.contains(related)) {
+        activeEl = null;
+        activeRect = null;
+      }
+    },
+    { passive: true }
+  );
 }
 
 function updateTourButtonUI() {
@@ -863,6 +894,10 @@ function renderDynamicValues() {
   if (logLabel) {
     logLabel.textContent = demoLogged ? dict.logInjectionDone : dict.logInjectionBtn;
   }
+  const logBtnEl = document.getElementById("studio-log-btn");
+  if (logBtnEl) {
+    logBtnEl.setAttribute("aria-pressed", String(demoLogged));
+  }
   if (toastEl) {
     toastEl.textContent = demoLogged ? dict.toastLogged : "";
   }
@@ -948,7 +983,9 @@ function renderCalibrator(step, animateVal = false) {
 
   document.querySelectorAll(".curve-tick").forEach((btn) => {
     const s = parseInt(btn.getAttribute("data-step") || "0", 10);
-    btn.classList.toggle("active", s === idx);
+    const on = s === idx;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-pressed", String(on));
   });
 }
 
@@ -961,17 +998,21 @@ function renderSiteDetail(key) {
   const desc = document.getElementById("site-detail-desc");
   const pct = document.getElementById("site-detail-pct");
   const bar = document.getElementById("site-detail-bar");
+  const meter = document.getElementById("site-detail-meter");
 
   if (title) title.textContent = isId ? data.titleId : data.titleEn;
   if (desc) desc.textContent = isId ? data.descId : data.descEn;
   if (pct) pct.textContent = `${data.pct}%`;
+  if (meter) meter.setAttribute("aria-valuenow", String(data.pct));
   if (bar) {
     bar.style.transform = `scaleX(${data.pct / 100})`;
     bar.style.background = data.pct >= 90 ? "#7AC9A6" : "#E6B87A";
   }
 
   document.querySelectorAll(".site-item").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-site") === key);
+    const on = btn.getAttribute("data-site") === key;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-pressed", String(on));
   });
 }
 
@@ -986,7 +1027,9 @@ function renderBreath(key) {
   if (desc) desc.textContent = isId ? data.descId : data.descEn;
 
   document.querySelectorAll(".breath-pill").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-breath") === key);
+    const on = btn.getAttribute("data-breath") === key;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-pressed", String(on));
   });
 }
 
@@ -1074,6 +1117,7 @@ function renderWidgetStates() {
   const d1Tag = document.getElementById("aw-dose-1-tag");
   if (d1Row && d1Tag) {
     d1Row.classList.toggle("is-on", !widgetDose1Logged);
+    d1Row.setAttribute("aria-pressed", String(widgetDose1Logged));
     d1Tag.classList.toggle("is-mint", widgetDose1Logged);
     d1Tag.textContent = widgetDose1Logged ? (isId ? "Tercatat" : "Logged") : "4 mg";
   }
@@ -1082,6 +1126,7 @@ function renderWidgetStates() {
   const d2Tag = document.getElementById("aw-dose-2-tag");
   if (d2Row && d2Tag) {
     d2Row.classList.toggle("is-on", !widgetDose2Logged);
+    d2Row.setAttribute("aria-pressed", String(widgetDose2Logged));
     d2Tag.classList.toggle("is-mint", widgetDose2Logged);
     d2Tag.textContent = widgetDose2Logged ? (isId ? "Tercatat" : "Logged") : "100 mg";
   }
@@ -1090,6 +1135,7 @@ function renderWidgetStates() {
   const coachDesc = document.getElementById("aw-coach-desc");
   const coachBtn = document.getElementById("aw-coach-toggle");
   if (coachTitle && coachDesc && coachBtn) {
+    coachBtn.setAttribute("aria-pressed", String(widgetCoachResting));
     if (widgetCoachResting) {
       coachTitle.textContent = isId ? "Hari istirahat tercatat" : "Rest day logged";
       coachDesc.textContent = isId
@@ -1109,8 +1155,12 @@ function renderWidgetStates() {
 
   const waterTitle = document.getElementById("aw-water-title");
   const waterBar = document.getElementById("aw-water-bar");
+  const waterMeter = document.getElementById("aw-water-meter");
   if (waterTitle) {
     waterTitle.textContent = isId ? `Hidrasi ${widgetWaterCups}/8` : `Hydration ${widgetWaterCups}/8`;
+  }
+  if (waterMeter) {
+    waterMeter.setAttribute("aria-valuenow", String(widgetWaterCups));
   }
   if (waterBar) {
     waterBar.style.transform = `scaleX(${Math.max(0.08, Math.min(1, widgetWaterCups / 8))})`;
@@ -1135,6 +1185,7 @@ function selectStudioView(view, animate = true) {
     const on = btn.getAttribute("data-view") === activeView;
     btn.classList.toggle("active", on);
     btn.setAttribute("aria-selected", String(on));
+    btn.setAttribute("tabindex", on ? "0" : "-1");
   });
 
   valid.forEach((v) => {
@@ -1155,7 +1206,8 @@ function syncDownloadLabels() {
     el.textContent = label;
   });
   document.querySelectorAll(".app-version-tag").forEach((el) => {
-    el.textContent = `v${APP_VERSION}`;
+    const suffix = el.getAttribute("data-ver-suffix") || "";
+    el.textContent = `v${APP_VERSION}${suffix}`;
   });
 }
 
@@ -1210,10 +1262,39 @@ function setupStudioControls() {
     tourBtn.addEventListener("click", toggleStudioTour);
   }
 
-  document.querySelectorAll(".studio-nav-btn").forEach((btn) => {
+  const tabButtons = Array.from(document.querySelectorAll(".studio-nav-btn"));
+  const tabList = document.getElementById("studio-sb-group");
+  const syncTabOrientation = () => {
+    if (tabList) {
+      tabList.setAttribute("aria-orientation", window.innerWidth <= 1024 ? "horizontal" : "vertical");
+    }
+  };
+  syncTabOrientation();
+  window.addEventListener("resize", syncTabOrientation, { passive: true });
+
+  tabButtons.forEach((btn, idx) => {
     btn.addEventListener("click", () => {
       stopStudioTour();
       selectStudioView(btn.getAttribute("data-view"), true);
+    });
+    btn.addEventListener("keydown", (e) => {
+      let nextIdx = -1;
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+        nextIdx = (idx + 1) % tabButtons.length;
+      } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+        nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
+      } else if (e.key === "Home") {
+        nextIdx = 0;
+      } else if (e.key === "End") {
+        nextIdx = tabButtons.length - 1;
+      }
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        stopStudioTour();
+        const target = tabButtons[nextIdx];
+        selectStudioView(target.getAttribute("data-view"), true);
+        target.focus();
+      }
     });
   });
 
@@ -1356,14 +1437,19 @@ function setupScrollProgressFallback() {
     CSS.supports("animation-timeline: scroll()");
   if (supportsTimeline) return;
 
+  let rafId = 0;
   const update = () => {
+    rafId = 0;
     const doc = document.documentElement;
     const max = Math.max(1, doc.scrollHeight - window.innerHeight);
     const p = Math.max(0, Math.min(1, (window.scrollY || 0) / max));
     doc.style.setProperty("--scroll-p", p.toFixed(4));
   };
-  window.addEventListener("scroll", update, { passive: true });
-  window.addEventListener("resize", update, { passive: true });
+  const schedule = () => {
+    if (!rafId) rafId = requestAnimationFrame(update);
+  };
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule, { passive: true });
   update();
 }
 
@@ -1375,12 +1461,22 @@ function setupActiveNav() {
       const href = link.getAttribute("href") || "";
       const id = href.startsWith("#") ? href.slice(1) : "";
       const el = id ? document.getElementById(id) : null;
-      return el ? { id, el, link } : null;
+      return el ? { id, el, link, top: 0 } : null;
     })
     .filter(Boolean);
 
   if (!targets.length) return;
   let currentId = "";
+  let scrollRaf = 0;
+  let cachedDocHeight = 0;
+
+  const measureTargets = () => {
+    const y = window.scrollY || 0;
+    cachedDocHeight = document.documentElement.scrollHeight;
+    targets.forEach((t) => {
+      t.top = t.el.getBoundingClientRect().top + y;
+    });
+  };
 
   const setActive = (id) => {
     const changed = id !== currentId;
@@ -1394,8 +1490,11 @@ function setupActiveNav() {
     if (changed) requestAnimationFrame(syncNavGlassPill);
   };
 
-  const onScroll = () => {
+  const updateOnScroll = () => {
+    scrollRaf = 0;
     const y = window.scrollY || 0;
+    const docHeight = document.documentElement.scrollHeight;
+    if (docHeight !== cachedDocHeight) measureTargets();
     if (header) header.classList.toggle("scrolled", y > 24);
     if (y < 80) {
       setActive("studio");
@@ -1404,23 +1503,37 @@ function setupActiveNav() {
     const probe = y + Math.min(200, window.innerHeight * 0.3);
     let chosen = "studio";
     targets.forEach((t) => {
-      if (probe >= t.el.getBoundingClientRect().top + y) chosen = t.id;
+      if (probe >= t.top) chosen = t.id;
     });
-    if (window.innerHeight + y >= document.documentElement.scrollHeight - 24) {
+    if (window.innerHeight + y >= docHeight - 24) {
       chosen = targets[targets.length - 1].id;
     }
     setActive(chosen);
   };
 
+  const onScroll = () => {
+    if (!scrollRaf) scrollRaf = requestAnimationFrame(updateOnScroll);
+  };
+
+  const onResize = () => {
+    measureTargets();
+    onScroll();
+  };
+
   targets.forEach((t) => t.link.addEventListener("click", () => setActive(t.id)));
   window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onScroll, { passive: true });
-  onScroll();
+  window.addEventListener("resize", onResize, { passive: true });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(onResize);
+  }
+  measureTargets();
+  updateOnScroll();
 }
 
 function setupMobileNav() {
   const toggle = document.getElementById("mobile-toggle");
   const navList = document.querySelector(".nav-list");
+  const header = document.getElementById("site-header");
   if (!toggle || !navList) return;
   const close = () => {
     navList.classList.remove("active");
@@ -1431,6 +1544,11 @@ function setupMobileNav() {
     toggle.setAttribute("aria-expanded", String(open));
   });
   navList.querySelectorAll("a").forEach((a) => a.addEventListener("click", close));
+  document.addEventListener("click", (e) => {
+    if (navList.classList.contains("active") && header && !header.contains(e.target)) {
+      close();
+    }
+  });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && navList.classList.contains("active")) {
       close();
@@ -1467,9 +1585,12 @@ function setupScrollReveals() {
 
 async function fetchLatestReleaseVersion() {
   if (window.location.protocol === "file:") return;
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? window.setTimeout(() => controller.abort(), 4000) : 0;
   try {
     const res = await fetch(`https://api.github.com/repos/${REPO_NAME}/releases/latest`, {
-      headers: { Accept: "application/vnd.github+json" }
+      headers: { Accept: "application/vnd.github+json" },
+      signal: controller ? controller.signal : undefined
     });
     if (!res.ok) return;
     const data = await res.json();
@@ -1482,7 +1603,10 @@ async function fetchLatestReleaseVersion() {
       APP_VERSION = tag;
       syncDownloadLabels();
     }
-  } catch (_) {}
+  } catch (_) {
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 function setupIntroSplash() {
@@ -1536,6 +1660,13 @@ function setupIntroSplash() {
     if (e.key === "Escape") beginExit(true);
   };
 
+  const skipBtn = document.getElementById("v35-splash-skip");
+  if (skipBtn) {
+    skipBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      beginExit(true);
+    });
+  }
   splash.addEventListener("click", () => beginExit(true));
   document.addEventListener("keydown", onKey);
 

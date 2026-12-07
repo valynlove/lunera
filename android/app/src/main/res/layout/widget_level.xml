@@ -9,6 +9,7 @@
     <ImageView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:contentDescription="@null"
         android:scaleType="centerCrop"
         android:src="@drawable/widget_celestial_bg" />
 
@@ -62,6 +63,7 @@
             android:layout_marginTop="6dp"
             android:layout_weight="1"
             android:adjustViewBounds="true"
+            android:contentDescription="@string/widget_level_chart_desc"
             android:scaleType="fitCenter" />
 
         <TextView

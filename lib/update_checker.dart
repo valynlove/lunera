@@ -47,7 +47,7 @@ final availableUpdateProvider =
 
 class UpdateCheckerService {
   /// Versi aplikasi saat ini. Selalu disinkronkan dengan pubspec.yaml.
-  static const currentVersion = '3.0.12';
+  static const currentVersion = '3.0.14';
 
   static const MethodChannel _channel =
       MethodChannel('com.example.ritme/app_utils');
@@ -324,7 +324,10 @@ class UpdateCheckerService {
           insetPadding:
               const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
+            constraints: BoxConstraints(
+              maxWidth: 400,
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.88,
+            ),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: borderRadius,
@@ -385,7 +388,7 @@ class UpdateCheckerService {
                                 ),
                               ),
                             ),
-                            Padding(
+                            SingleChildScrollView(
                               padding:
                                   const EdgeInsets.fromLTRB(22, 22, 22, 20),
                               child: Column(

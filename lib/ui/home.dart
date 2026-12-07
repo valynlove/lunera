@@ -345,9 +345,11 @@ class HomePage extends ConsumerWidget {
                     HapticFeedback.lightImpact();
                     showSheet(context, TherapySheet(supplies: supplies));
                   },
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Container(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: tokens.brandLavender.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(999),
@@ -370,6 +372,7 @@ class HomePage extends ConsumerWidget {
                           ),
                         ),
                       ],
+                    ),
                     ),
                   ),
                 ),

@@ -367,6 +367,81 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('Repo validates syringeType, needleType, and dead space in backups', () {
+      final repo = Repo('dummy_uid');
+
+      expect(
+        repo.validate({
+          'metadata': {'app': 'lunera', 'version': 1},
+          'data': {
+            'supplies': [
+              {
+                'id': 'syr1',
+                'name': '1mL Syringe',
+                'qty': 20,
+                'kind': 'generic',
+                'gtype': 'syringe',
+                'syringeType': 'fixed_needle',
+              },
+              {
+                'id': 'ndl1',
+                'name': '25G Needle',
+                'qty': 20,
+                'kind': 'generic',
+                'gtype': 'needle',
+                'needleType': 'low_dead_space',
+              },
+            ],
+            'logs': [
+              {
+                'id': 'l1',
+                'therapyId': 't1',
+                'at': '2026-12-07T08:00:00.000Z',
+                'dead': 17,
+              }
+            ],
+          }
+        }),
+        equals(3),
+      );
+
+      // Rejects invalid syringeType
+      expect(
+        () => repo.validate({
+          'metadata': {'app': 'lunera'},
+          'data': {
+            'supplies': [
+              {
+                'id': 'syr_bad',
+                'name': 'Bad Syringe',
+                'qty': 5,
+                'syringeType': 'invalid_type',
+              }
+            ],
+          }
+        }),
+        throwsFormatException,
+      );
+
+      // Rejects negative dead space on logs
+      expect(
+        () => repo.validate({
+          'metadata': {'app': 'lunera'},
+          'data': {
+            'logs': [
+              {
+                'id': 'l_bad',
+                'therapyId': 't1',
+                'at': '2026-12-07T08:00:00.000Z',
+                'dead': -5,
+              }
+            ],
+          }
+        }),
+        throwsFormatException,
+      );
+    });
   });
 }
 

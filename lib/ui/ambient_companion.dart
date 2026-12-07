@@ -825,20 +825,20 @@ class _AmbientCompanionCardState extends ConsumerState<AmbientCompanionCard> {
                                 if (isInteractiveMode) ...[
                                   IconButton(
                                     icon: Icon(LucideIcons.rotateCcw,
-                                        size: 14, color: Pastel.lilac),
+                                        size: 16, color: Pastel.lilac),
                                     padding: EdgeInsets.zero,
                                     constraints: const BoxConstraints(
-                                        minWidth: 28, minHeight: 28),
+                                        minWidth: 48, minHeight: 48),
                                     tooltip: tr('Back to status'),
                                     onPressed: _resetToStatus,
                                   ),
                                 ],
                                 IconButton(
                                   icon: Icon(LucideIcons.x,
-                                      size: 15, color: C.iconDefault),
+                                      size: 16, color: C.iconDefault),
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(
-                                      minWidth: 28, minHeight: 28),
+                                      minWidth: 48, minHeight: 48),
                                   tooltip: tr('Hide for today'),
                                   onPressed: _dismissForToday,
                                 ),
@@ -962,7 +962,7 @@ class _AmbientCompanionCardState extends ConsumerState<AmbientCompanionCard> {
                           icon: LucideIcons.arrowUpRight,
                           label: tr('Open Breathing'),
                           selected: true,
-                          accent: C.aurora,
+                          accent: C.brandLavender,
                           onTap: () {
                             HapticFeedback.selectionClick();
                             Navigator.of(context).push(
@@ -1023,7 +1023,8 @@ class _CompanionTopicChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: selected
                 ? accent.withValues(alpha: dark ? 0.22 : 0.16)

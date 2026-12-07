@@ -10,6 +10,7 @@ import 'package:lunera/profile.dart';
 import 'package:lunera/repo.dart';
 import 'package:lunera/theme.dart';
 import 'package:lunera/widget_sync.dart';
+import 'package:lunera/ui/auth.dart';
 import 'package:lunera/ui/body.dart';
 import 'package:lunera/ui/calendar.dart';
 import 'package:lunera/ui/home.dart';
@@ -273,6 +274,46 @@ void main() {
       expect(find.byType(BodyPage), findsOneWidget);
       expect(find.text('Overview'), findsOneWidget);
       expect(find.text('Size & Measures'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'Landscape phone (844x390) uses Navigation Rail instead of desktop sidebar and WelcomePage renders without overflow',
+        (tester) async {
+      L10n.notifier.value = 'en';
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1.0;
+
+      final container = ProviderContainer(overrides: _baseOverrides(sharedPrefs));
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: buildTheme(),
+            home: const Shell(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('nav_rail')), findsOneWidget);
+      expect(find.byKey(const ValueKey('nav_sidebar')), findsNothing);
+      await tester.pump(const Duration(seconds: 4));
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(),
+          home: const WelcomePage(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(tr('Get started')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

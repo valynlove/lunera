@@ -213,6 +213,7 @@ class CompanionChatController extends ChangeNotifier
         image: image,
         profile: profile,
         bondLevel: bondLevel,
+        appLanguage: L10n.code,
       );
       await for (final chunk in stream) {
         buffer.write(chunk.delta);

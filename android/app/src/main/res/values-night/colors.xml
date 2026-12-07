@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Lunera Obsidian Graphite Smoked Glass (Dark) Splash & Widget Colors -->
-    <color name="lunera_midnight">#0C0D12</color>
-    <color name="splash_color">#0C0D12</color>
+    <!-- Lunera Deep Twilight Lavender Smoked Glass (Dark) Splash & Widget Colors -->
+    <color name="lunera_midnight">#100E1B</color>
+    <color name="splash_color">#100E1B</color>
 
-    <color name="widget_text_primary">#F2F1F7</color>
-    <color name="widget_text_secondary">#9B9EB0</color>
-    <color name="widget_accent_primary">#B8A9E5</color>
-    <color name="widget_accent_secondary">#93B3D0</color>
+    <color name="widget_text_primary">#F4F2FC</color>
+    <color name="widget_text_secondary">#A7A1C2</color>
+    <color name="widget_accent_primary">#BEA5FA</color>
+    <color name="widget_accent_secondary">#85C5FA</color>
     <color name="widget_accent_rose">#E594B8</color>
     <color name="widget_accent_mint">#7AC9A6</color>
     <color name="widget_accent_amber">#E6B87A</color>

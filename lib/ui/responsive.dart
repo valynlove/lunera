@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show DisplayFeatureType;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -10,15 +13,20 @@ enum WindowSizeClass { compact, medium, expanded }
 
 const double kCompactMaxWidth = 600.0;
 const double kMediumMaxWidth = 840.0;
+const double kCompactMaxHeight = 480.0;
 const double kSplitMinWidth = 880.0;
 
 extension ResponsiveContext on BuildContext {
   double get screenWidth => MediaQuery.sizeOf(this).width;
+  double get screenHeight => MediaQuery.sizeOf(this).height;
+  bool get isShortHeight => screenHeight < kCompactMaxHeight;
 
   WindowSizeClass get windowSizeClass {
-    final w = screenWidth;
-    if (w < kCompactMaxWidth) return WindowSizeClass.compact;
-    if (w < kMediumMaxWidth) return WindowSizeClass.medium;
+    final size = MediaQuery.sizeOf(this);
+    if (size.width < kCompactMaxWidth) return WindowSizeClass.compact;
+    if (size.width < kMediumMaxWidth || size.height < kCompactMaxHeight) {
+      return WindowSizeClass.medium;
+    }
     return WindowSizeClass.expanded;
   }
 
@@ -195,14 +203,27 @@ class AdaptiveSplitView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final features = MediaQuery.displayFeaturesOf(context);
+    double? verticalHingeWidth;
+    for (final f in features) {
+      if ((f.type == DisplayFeatureType.hinge ||
+              f.type == DisplayFeatureType.fold) &&
+          f.bounds.height > f.bounds.width) {
+        verticalHingeWidth = math.max(gap, f.bounds.width);
+        break;
+      }
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= minWidth) {
+        final effectiveMinWidth =
+            verticalHingeWidth != null ? kCompactMaxWidth : minWidth;
+        if (constraints.maxWidth >= effectiveMinWidth) {
           return Row(
             crossAxisAlignment: crossAxisAlignment,
             children: [
               Expanded(flex: primaryFlex, child: primary),
-              SizedBox(width: gap),
+              SizedBox(width: verticalHingeWidth ?? gap),
               Expanded(flex: secondaryFlex, child: secondary),
             ],
           );

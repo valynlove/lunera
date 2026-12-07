@@ -328,7 +328,12 @@ class R {
 TextStyle tabular(TextStyle base) =>
     base.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
-ThemeData buildTheme([Brightness b = Brightness.dark]) {
+ThemeData? _cachedDarkTheme;
+
+ThemeData buildTheme([Brightness b = Brightness.dark]) =>
+    _cachedDarkTheme ??= _createDarkTheme();
+
+ThemeData _createDarkTheme() {
   const tokens = LuneraColors.dark;
   final fg = tokens.textPrimary;
 
@@ -341,13 +346,19 @@ ThemeData buildTheme([Brightness b = Brightness.dark]) {
     secondary: tokens.secondary,
     onSecondary: C.obsidianInk,
     tertiary: tokens.warning,
+    onTertiary: C.obsidianInk,
     surface: tokens.surface,
-    surfaceContainerHighest: tokens.elevatedSurface,
+    surfaceContainerLowest: tokens.sectionBackground,
+    surfaceContainerLow: tokens.background,
+    surfaceContainer: tokens.surface,
+    surfaceContainerHigh: tokens.elevatedSurface,
+    surfaceContainerHighest: const Color(0xFF2D284A),
     onSurface: fg,
     onSurfaceVariant: tokens.textSecondary,
     outline: tokens.border,
     outlineVariant: tokens.border.withValues(alpha: 0.72),
     error: tokens.error,
+    onError: C.obsidianInk,
   );
 
   final base = ThemeData(
@@ -683,20 +694,15 @@ PreferredSizeWidget glassAppBar(
     scrolledUnderElevation: 0,
     iconTheme: IconThemeData(color: fg),
     actionsIconTheme: IconThemeData(color: fg),
-    flexibleSpace: ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                tokens.glassChrome,
-                tokens.background.withValues(alpha: tokens.isDark ? 0.78 : 0.84),
-              ],
-            ),
-          ),
+    flexibleSpace: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            tokens.glassChrome,
+            tokens.background.withValues(alpha: tokens.isDark ? 0.88 : 0.90),
+          ],
         ),
       ),
     ),
@@ -926,22 +932,24 @@ BoxDecoration cardBox(
           : tokens.border.withValues(alpha: isDark ? 0.65 : 0.90),
       width: highlight ? 1.2 : 1.0,
     ),
-    boxShadow: [
-      BoxShadow(
-        color: isDark
-            ? Colors.black.withValues(alpha: highlight ? 0.28 : 0.20)
-            : const Color(0xFF4A4468).withValues(alpha: highlight ? 0.08 : 0.05),
-        blurRadius: highlight ? 20 : 14,
-        offset: const Offset(0, 6),
-      ),
-    ],
+    boxShadow: solid && !highlight && isDark
+        ? null
+        : [
+            BoxShadow(
+              color: isDark
+                  ? Colors.black.withValues(alpha: highlight ? 0.22 : 0.14)
+                  : const Color(0xFF4A4468).withValues(alpha: highlight ? 0.08 : 0.05),
+              blurRadius: highlight ? 16 : 10,
+              offset: Offset(0, highlight ? 4 : 3),
+            ),
+          ],
   );
 }
 
 Widget pillButton(String label, VoidCallback onTap,
     {IconData? icon, Color? color}) {
   final bg = color ?? C.cloudWhite;
-  final fg = color == null ? C.obsidianInk : Colors.white;
+  final fg = bg.computeLuminance() > 0.30 ? C.obsidianInk : Colors.white;
   final style = FilledButton.styleFrom(
     backgroundColor: bg,
     foregroundColor: fg,
@@ -990,6 +998,7 @@ class PillTabs<T> extends StatelessWidget {
               button: true,
               selected: it.$1 == value,
               label: it.$2,
+              excludeSemantics: true,
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
@@ -998,7 +1007,7 @@ class PillTabs<T> extends StatelessWidget {
                   focusColor: tokens.brandLavender.withValues(alpha: 0.14),
                   onTap: () => onChanged(it.$1),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 44),
+                    constraints: const BoxConstraints(minHeight: 48),
                     child: AnimatedContainer(
                       duration: reduceMotion
                           ? Duration.zero
@@ -1043,18 +1052,24 @@ class MoonLogo extends StatelessWidget {
   const MoonLogo({super.key, this.size = 72});
   final double size;
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: size,
-        height: size,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(size * 0.24),
-          child: Image.asset(
-            'assets/images/lunera_mark.png',
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => CustomPaint(painter: _OrganicMarkPainter()),
-          ),
+  Widget build(BuildContext context) {
+    final cachePx =
+        (size * MediaQuery.devicePixelRatioOf(context)).round().clamp(48, 512);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.24),
+        child: Image.asset(
+          'assets/images/lunera_mark.png',
+          cacheWidth: cachePx,
+          cacheHeight: cachePx,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => CustomPaint(painter: _OrganicMarkPainter()),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class MoonLogoSmall extends StatelessWidget {
@@ -1173,7 +1188,7 @@ class CompassStarPainter extends CustomPainter {
       oldDelegate.color != color || oldDelegate.glow != glow;
 }
 
-/// Calm Obsidian Graphite backdrop for auth and lock screens.
+/// Calm Deep Twilight Lavender backdrop for auth and lock screens.
 class AuthScene extends StatelessWidget {
   const AuthScene({super.key, required this.child, this.darken = false});
 
@@ -1191,14 +1206,13 @@ class AuthScene extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                darken ? const Color(0xFF090A0E) : const Color(0xFF0C0D12),
-                const Color(0xFF10121A),
-                const Color(0xFF151824),
+                darken ? C.voidBg : C.midnight,
+                C.midnight,
+                C.surface,
               ],
             ),
           ),
         ),
-        const IgnorePointer(child: _ObsidianBackdropCanvas()),
         child,
       ],
     );
@@ -1221,6 +1235,7 @@ Future<T?> showSheet<T>(BuildContext c, Widget w) {
     return showModalBottomSheet<T>(
       context: c,
       isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
       builder: (b) => SafeArea(
         top: false,
@@ -1295,12 +1310,7 @@ Future<T?> showSheet<T>(BuildContext c, Widget w) {
                       ),
                       Flexible(
                         child: SingleChildScrollView(
-                          padding: EdgeInsets.fromLTRB(
-                            24,
-                            0,
-                            24,
-                            MediaQuery.of(b).viewInsets.bottom + 24,
-                          ),
+                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                           child: w,
                         ),
                       ),
@@ -1614,14 +1624,21 @@ class SectionHeader extends StatelessWidget {
             InkWell(
               onTap: onAction,
               borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: Text(
-                  actionLabel!,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.primary,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  widthFactor: 1.0,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      actionLabel!,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.brandLavender,
+                      ),
+                    ),
                   ),
                 ),
               ),

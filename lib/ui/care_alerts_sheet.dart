@@ -38,17 +38,22 @@ class CareAlertsBell extends ConsumerWidget {
         ? C.coral
         : (hasWarning ? C.amber : Pastel.mint);
 
+    final bellTooltip = alerts.isEmpty
+        ? tr('Care Reminders & Alerts')
+        : tr('Care Reminders & Alerts ({0})', [alerts.length]);
+
     return Stack(
       alignment: Alignment.center,
       children: [
         IconButton(
-          tooltip: tr('Care Reminders & Alerts'),
+          tooltip: bellTooltip,
           icon: Icon(LucideIcons.bell, size: 20, color: C.iconDefault),
           onPressed: () {
             HapticFeedback.lightImpact();
             showModalBottomSheet<void>(
               context: context,
               isScrollControlled: true,
+              useSafeArea: true,
               backgroundColor: Colors.transparent,
               builder: (_) => const CareAlertsSheet(),
             );
@@ -186,6 +191,7 @@ class CareAlertsSheet extends ConsumerWidget {
                 ),
               ),
               IconButton(
+                tooltip: tr('Close'),
                 icon: const Icon(LucideIcons.x, size: 18),
                 onPressed: () => Navigator.pop(context),
               ),

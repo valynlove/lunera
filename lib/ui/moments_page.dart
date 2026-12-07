@@ -20,6 +20,19 @@ import 'responsive.dart';
 
 const _appChannel = MethodChannel('com.example.ritme/app_utils');
 
+final Map<String, Uint8List> _momentPhotoCache = <String, Uint8List>{};
+
+Uint8List _decodeMomentPhoto(String b64) {
+  final cached = _momentPhotoCache[b64];
+  if (cached != null) return cached;
+  final bytes = base64Decode(b64);
+  if (_momentPhotoCache.length >= 60) {
+    _momentPhotoCache.remove(_momentPhotoCache.keys.first);
+  }
+  _momentPhotoCache[b64] = bytes;
+  return bytes;
+}
+
 /// Saves [m]'s photo to the device gallery (Android MediaStore) or hands off to share/download.
 /// Returns `true` if saved, `null` if handed to the share sheet, or `false` on failure.
 Future<bool?> _saveMomentPhoto(Moment m) async {
@@ -73,6 +86,7 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => _MomentEditorSheet(existing: existing),
     );
@@ -117,7 +131,7 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
                   borderRadius:
                       const BorderRadius.vertical(top: Radius.circular(23)),
                   child: Image.memory(
-                    base64Decode(m.photoBase64!),
+                    _decodeMomentPhoto(m.photoBase64!),
                     fit: BoxFit.contain,
                     cacheWidth: 1080,
                     errorBuilder: (_, __, ___) => const SizedBox.shrink(),
@@ -204,7 +218,10 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
             child: Text(tr('Cancel')),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: C.coral),
+            style: FilledButton.styleFrom(
+              backgroundColor: C.coral,
+              foregroundColor: C.obsidianInk,
+            ),
             onPressed: () {
               Navigator.pop(d);
               ref.read(momentsProvider.notifier).deleteMoment(m.id);
@@ -247,8 +264,10 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
           ),
         ],
       ),
-      body: ListView(
-        padding: context.pagePadding(top: 8, bottom: 48),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: context.pagePadding(top: 8, bottom: 48),
         children: [
           AdaptivePageFrame(
             child: Column(
@@ -324,7 +343,6 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
                           tr('Create First Moment'),
                           () => _openEditor(),
                           icon: LucideIcons.plus,
-                          color: C.peony,
                         ),
                       ],
                     ),
@@ -351,6 +369,7 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -395,7 +414,7 @@ class _MomentCard extends StatelessWidget {
                 child: AspectRatio(
                   aspectRatio: 16 / 10,
                   child: Image.memory(
-                    base64Decode(moment.photoBase64!),
+                    _decodeMomentPhoto(moment.photoBase64!),
                     fit: BoxFit.cover,
                     cacheWidth: 600,
                     errorBuilder: (_, __, ___) => Container(
@@ -669,8 +688,10 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomInset),
-      child: SingleChildScrollView(
-        child: Column(
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -700,6 +721,7 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
                   ),
                 ),
                 IconButton(
+                  tooltip: tr('Close'),
                   icon: const Icon(LucideIcons.x, size: 18),
                   onPressed: () => Navigator.pop(context),
                 ),
@@ -716,7 +738,7 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
                     child: AspectRatio(
                       aspectRatio: 16 / 9,
                       child: Image.memory(
-                        base64Decode(_photoBase64!),
+                        _decodeMomentPhoto(_photoBase64!),
                         fit: BoxFit.cover,
                         cacheWidth: 600,
                       ),
@@ -728,6 +750,7 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
                     child: CircleAvatar(
                       backgroundColor: Colors.black.withValues(alpha: 0.65),
                       child: IconButton(
+                        tooltip: tr('Remove photo'),
                         icon: Icon(LucideIcons.trash2,
                             size: 16, color: C.coral),
                         onPressed: () => setState(() => _photoBase64 = null),
@@ -859,9 +882,9 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
               widget.existing != null ? tr('Save Changes') : tr('Save Moment'),
               _save,
               icon: LucideIcons.check,
-              color: C.peony,
             ),
           ],
+        ),
         ),
       ),
     );

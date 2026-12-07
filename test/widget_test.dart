@@ -57,7 +57,7 @@ void main() {
   });
   group('Lunera App Metadata & Smoke Tests', () {
     test('UpdateCheckerService version check configuration', () {
-      expect(UpdateCheckerService.currentVersion, equals('3.0.12'));
+      expect(UpdateCheckerService.currentVersion, equals('3.0.14'));
       final s = UpdateCheckerService.summarizeReleaseNotes('''
 ### Added
 - **True Glassmorphism (`lib/theme.dart`, `docs/style.css`):** Upgraded cards with blurred smoked glass.
@@ -121,7 +121,7 @@ void main() {
 
     test('AppChangelog releases metadata is populated and ordered', () {
       expect(AppChangelog.releases, isNotEmpty);
-      expect(AppChangelog.releases.first.version, equals('3.0.12'));
+      expect(AppChangelog.releases.first.version, equals('3.0.14'));
       expect(AppChangelog.releases.first.isCurrent, isTrue);
       expect(AppChangelog.releases.first.changes, isNotEmpty);
     });
@@ -356,9 +356,9 @@ void main() {
       Navigator.of(tester.element(find.byType(SettingsPage))).pop();
       await tester.pumpAndSettle();
 
-      // Tap profile card in MorePage: opens ProfilePage with zero-duration transition
+      // Tap profile card in MorePage: opens ProfilePage with MaterialPageRoute
       await tester.tap(find.byType(UserAvatar));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.byType(ProfilePage), findsOneWidget);
     });
 
@@ -1790,6 +1790,128 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(tr('Count from last dose')), findsOneWidget);
       expect(find.text(tr('Save therapy')), findsOneWidget);
+    });
+
+    testWidgets(
+        'DoseSheet auto-selects dead space preset when choosing syringe and needle supplies',
+        (tester) async {
+      L10n.notifier.value = 'en';
+      final therapy = Therapy(
+        id: 't_inj',
+        name: 'Estradiol Valerate',
+        hormoneId: 'estradiol',
+        dose: 4,
+        doseUnit: 'mg',
+        route: 'inj',
+        start: DateTime(2026, 12, 1),
+      );
+      const supplies = [
+        Supply(
+          id: 'syr_std',
+          name: '1mL Standard Syringe',
+          qty: 20,
+          initial: 20,
+          kind: 'generic',
+          gtype: 'syringe',
+          syringeType: 'standard',
+        ),
+        Supply(
+          id: 'ndl_std',
+          name: '25G Standard Needle',
+          qty: 20,
+          initial: 20,
+          kind: 'generic',
+          gtype: 'needle',
+          needleType: 'standard',
+        ),
+        Supply(
+          id: 'syr_fixed',
+          name: '1mL Insulin Fixed',
+          qty: 20,
+          initial: 20,
+          kind: 'generic',
+          gtype: 'syringe',
+          syringeType: 'fixed_needle',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            logsProvider.overrideWith((ref) => Stream.value(const <DoseLog>[])),
+          ],
+          child: MaterialApp(
+            theme: buildTheme(Brightness.dark),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: DoseSheet(
+                  t: therapy,
+                  supplies: supplies,
+                  prefs: const Prefs(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(tr('Dead space')), findsOneWidget);
+      expect(find.text('Standard · 92 µL'), findsOneWidget);
+      expect(find.text('Fixed needle · 3 µL'), findsOneWidget);
+
+      // Selecting standard syringe + standard needle auto-picks 92 µL
+      await tester.ensureVisible(find.text('1mL Standard Syringe'));
+      await tester.tap(find.text('1mL Standard Syringe'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('25G Standard Needle'));
+      await tester.tap(find.text('25G Standard Needle'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(tr('Auto')), findsOneWidget);
+      expect(find.text('92 µL (0.092 mL)'), findsOneWidget);
+
+      // Adding a fixed-needle syringe switches to lowest matching preset (3 µL)
+      await tester.ensureVisible(find.text('1mL Insulin Fixed'));
+      await tester.tap(find.text('1mL Insulin Fixed'));
+      await tester.pumpAndSettle();
+      expect(find.text('3 µL (0.003 mL)'), findsOneWidget);
+
+      // Selecting Custom reveals the custom dead-space TextField
+      await tester.ensureVisible(find.text(tr('Custom')));
+      await tester.tap(find.text(tr('Custom')));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('Custom dead space (µL)')), findsOneWidget);
+    });
+
+    testWidgets('SupplySheet shows syringe and needle dead-space type pickers',
+        (tester) async {
+      L10n.notifier.value = 'en';
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: buildTheme(Brightness.dark),
+            home: const Scaffold(
+              body: SingleChildScrollView(
+                padding: EdgeInsets.all(16),
+                child: SupplySheet(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(tr('Equipment')));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('Syringe dead-space type (optional)')), findsOneWidget);
+      expect(find.text(tr('Fixed needle (3 µL)')), findsOneWidget);
+
+      await tester.tap(find.text(tr('Needle')));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('Needle dead-space type (optional)')), findsOneWidget);
+      expect(find.text(tr('Low dead space (17 µL)')), findsOneWidget);
     });
   });
 }

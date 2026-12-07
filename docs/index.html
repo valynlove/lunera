@@ -40,11 +40,11 @@
   <a class="skip-link" href="#main-content" data-i18n="skipLink">Skip to main content</a>
 
   <!-- First-Visit V35 Smoked-Glass Intro Splash (Once Per Browser Session) -->
-  <div class="v35-splash" id="v35-splash" role="presentation" aria-hidden="true">
+  <div class="v35-splash" id="v35-splash" role="region" aria-label="Lunera intro">
     <div class="v35-splash-aura" aria-hidden="true"></div>
     <div class="v35-splash-core">
       <div class="v35-splash-tile">
-        <img src="images/lunera_mark.png" alt="" width="56" height="56" fetchpriority="high">
+        <img src="images/lunera_mark.webp" alt="" width="56" height="56" decoding="async">
       </div>
       <div class="v35-splash-brand">Lunera</div>
       <div class="v35-splash-sub" data-i18n="splashTagline">A softer way to grow</div>
@@ -52,7 +52,7 @@
         <div class="v35-splash-fill"></div>
       </div>
     </div>
-    <span class="v35-splash-hint" data-i18n="splashSkipHint">Click or press Esc to skip</span>
+    <button type="button" class="v35-splash-hint" id="v35-splash-skip" data-i18n="splashSkipHint">Click or press Esc to skip</button>
   </div>
 
   <!-- Rich Dark Architectural Light Canvas (Refracts Through Smoked Glass on Scroll) -->
@@ -68,20 +68,20 @@
     <div class="nav-wrap">
       <div class="brand-cluster">
         <a class="logo" href="#studio" aria-label="Lunera home">
-          <img src="images/lunera_mark.png" alt="" class="logo-mark-img" width="26" height="26">
-          <img src="images/lunera_wordmark.png" alt="Lunera" class="logo-wordmark-img" width="92" height="24">
+          <img src="images/lunera_mark.webp" alt="" class="logo-mark-img" width="26" height="26" decoding="async">
+          <img src="images/lunera_wordmark.webp" alt="Lunera" class="logo-wordmark-img" width="93" height="24" decoding="async">
         </a>
-        <a class="app-version-tag" href="changelog/" data-changelog-link title="View release history">v3.0.12</a>
+        <a class="app-version-tag" href="changelog/" data-changelog-link title="View release history">v3.0.14</a>
       </div>
 
-      <nav aria-label="Primary Navigation">
+      <nav aria-label="Primary">
         <ul class="nav-list">
           <li><a class="nav-link on" href="#studio"><span data-i18n="navStudio">Studio</span></a></li>
           <li><a class="nav-link" href="#depth"><span data-i18n="navDepth">Overview</span></a></li>
           <li><a class="nav-link" href="#widgets"><span data-i18n="navWidgets">Widgets</span></a></li>
           <li><a class="nav-link" href="#privacy"><span data-i18n="navPrivacy">Privacy</span></a></li>
           <li class="nav-mobile-meta">
-            <a class="app-version-tag" href="changelog/" data-changelog-link>v3.0.12 · Changelog</a>
+            <a class="app-version-tag" href="changelog/" data-changelog-link data-ver-suffix=" · Changelog">v3.0.14 · Changelog</a>
             <a class="btn btn-primary btn-drawer-cta apk-download-btn" href="https://github.com/valynlove/lunera/releases/latest/download/Lunera.apk">
               <span data-i18n="downloadApkShort">Download APK</span>
             </a>
@@ -112,7 +112,7 @@
     </div>
   </header>
 
-  <main id="main-content">
+  <main id="main-content" tabindex="-1">
     <!-- Section 1: Editorial Hero + Interactive Deep Twilight Lavender Studio Window -->
     <section class="hero-stage wrap" id="studio">
       <div class="hero-copy">
@@ -130,7 +130,7 @@
               <polyline points="7 10 12 15 17 10"/>
               <line x1="12" y1="15" x2="12" y2="3"/>
             </svg>
-            <span class="apk-download-label">Download APK (v3.0.12)</span>
+            <span class="apk-download-label">Download APK (v3.0.14)</span>
           </a>
 
           <a class="btn btn-quiet btn-lg" href="changelog/" data-changelog-link>
@@ -152,12 +152,12 @@
         </div>
 
         <!-- Interactive Smoked-Glass Lunera Studio Window (V7 + V5 Collapsible Sidebar + V24 Spotlight) -->
-        <div class="studio-shell glass-hover-sheen" id="studio-shell" aria-label="Interactive Lunera workspace preview">
+        <div class="studio-shell glass-hover-sheen" id="studio-shell" role="region" aria-label="Interactive Lunera workspace preview">
           <!-- V5 Collapsible Liquid-Glass Sidebar with Vertical Sliding Lens Pill -->
-          <aside class="studio-sidebar" id="studio-sidebar" aria-label="Preview workspace navigation">
+          <aside class="studio-sidebar" id="studio-sidebar" aria-label="Preview workspace">
             <div class="studio-sb-top">
               <div class="studio-sb-brand">
-                <img src="images/lunera_mark.png" alt="" width="24" height="24" fetchpriority="high">
+                <img src="images/lunera_mark.webp" alt="" width="24" height="24" decoding="async">
                 <span class="studio-sb-name">Lunera</span>
               </div>
               <button type="button" class="studio-collapse-btn" id="studio-collapse-btn" aria-label="Collapse preview sidebar" aria-expanded="true" title="Collapse sidebar">
@@ -168,27 +168,27 @@
               </button>
             </div>
 
-            <div class="studio-sb-group" id="studio-sb-group" role="tablist" aria-label="Studio views">
+            <div class="studio-sb-group" id="studio-sb-group" role="tablist" aria-label="Studio views" aria-orientation="vertical">
               <span class="studio-sb-lens" id="studio-sb-lens" aria-hidden="true"></span>
-              <button type="button" class="studio-nav-btn active" role="tab" aria-selected="true" data-view="today" title="Today">
+              <button type="button" class="studio-nav-btn active" id="tab-today" role="tab" aria-selected="true" aria-controls="panel-today" tabindex="0" data-view="today" title="Today">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/>
                 </svg>
                 <span class="studio-nav-label" data-i18n="tabToday">Today</span>
               </button>
-              <button type="button" class="studio-nav-btn" role="tab" aria-selected="false" data-view="curve" title="Hormone Curve">
+              <button type="button" class="studio-nav-btn" id="tab-curve" role="tab" aria-selected="false" aria-controls="panel-curve" tabindex="-1" data-view="curve" title="Hormone Curve">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
                 </svg>
                 <span class="studio-nav-label" data-i18n="tabCurve">Hormone curve</span>
               </button>
-              <button type="button" class="studio-nav-btn" role="tab" aria-selected="false" data-view="sites" title="Site Rotation">
+              <button type="button" class="studio-nav-btn" id="tab-sites" role="tab" aria-selected="false" aria-controls="panel-sites" tabindex="-1" data-view="sites" title="Site Rotation">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>
                 </svg>
                 <span class="studio-nav-label" data-i18n="tabSites">Site rotation</span>
               </button>
-              <button type="button" class="studio-nav-btn" role="tab" aria-selected="false" data-view="calm" title="Calm Space">
+              <button type="button" class="studio-nav-btn" id="tab-calm" role="tab" aria-selected="false" aria-controls="panel-calm" tabindex="-1" data-view="calm" title="Calm Space">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
                 </svg>
@@ -214,7 +214,7 @@
               </div>
 
               <div class="studio-topbar-controls">
-                <button type="button" class="studio-tour-btn" id="studio-tour-btn">
+                <button type="button" class="studio-tour-btn" id="studio-tour-btn" aria-pressed="false">
                   <svg id="studio-tour-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <polygon points="6 4 20 12 6 20 6 4"/>
                   </svg>
@@ -234,7 +234,7 @@
             </div>
 
             <!-- View 1: Today (V24 Focal Cycle Spotlight + Smoked Glass Cards) -->
-            <div class="studio-panel active" id="panel-today" role="tabpanel">
+            <div class="studio-panel active" id="panel-today" role="tabpanel" aria-labelledby="tab-today" tabindex="0">
               <div class="studio-today-grid">
                 <div class="spotlight-card studio-anim-item glass-lift-card" style="--stagger: 0ms;">
                   <div class="spotlight-head">
@@ -274,7 +274,7 @@
                   </div>
 
                   <div class="spotlight-foot">
-                    <button type="button" class="btn btn-primary studio-log-btn" id="studio-log-btn">
+                    <button type="button" class="btn btn-primary studio-log-btn" id="studio-log-btn" aria-pressed="false">
                       <svg class="btn-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <polyline points="20 6 9 17 4 12"/>
                       </svg>
@@ -290,19 +290,19 @@
                       <span class="obs-kicker" data-i18n="weekLabel">This week</span>
                       <strong class="obs-stat" id="studio-adherence-val">100%</strong>
                     </div>
-                    <div class="week-dots" aria-label="Weekly adherence">
-                      <div class="week-day is-done"><span>M</span><i></i></div>
-                      <div class="week-day is-done"><span>T</span><i></i></div>
-                      <div class="week-day is-done"><span>W</span><i></i></div>
-                      <div class="week-day is-today"><span>T</span><i></i></div>
-                      <div class="week-day"><span>F</span><i></i></div>
-                      <div class="week-day"><span>S</span><i></i></div>
-                      <div class="week-day is-due"><span>S</span><i></i></div>
+                    <div class="week-dots" role="group" aria-label="Weekly adherence">
+                      <div class="week-day is-done"><span aria-hidden="true">M</span><i aria-hidden="true"></i><span class="sr-only">Monday: logged</span></div>
+                      <div class="week-day is-done"><span aria-hidden="true">T</span><i aria-hidden="true"></i><span class="sr-only">Tuesday: logged</span></div>
+                      <div class="week-day is-done"><span aria-hidden="true">W</span><i aria-hidden="true"></i><span class="sr-only">Wednesday: logged</span></div>
+                      <div class="week-day is-today"><span aria-hidden="true">T</span><i aria-hidden="true"></i><span class="sr-only">Thursday: today</span></div>
+                      <div class="week-day"><span aria-hidden="true">F</span><i aria-hidden="true"></i><span class="sr-only">Friday: rest day</span></div>
+                      <div class="week-day"><span aria-hidden="true">S</span><i aria-hidden="true"></i><span class="sr-only">Saturday: rest day</span></div>
+                      <div class="week-day is-due"><span aria-hidden="true">S</span><i aria-hidden="true"></i><span class="sr-only">Sunday: dose scheduled</span></div>
                     </div>
                   </div>
 
                   <div class="glass-sub-card companion-mini-card studio-anim-item glass-lift-card" style="--stagger: 125ms;">
-                    <img src="images/companion/wave.png" alt="Lunera companion greeting" class="companion-mini-img" width="76" height="114" fetchpriority="high" decoding="async">
+                    <img src="images/companion/wave.webp" alt="Lunera companion greeting" class="companion-mini-img" width="70" height="120" fetchpriority="high" decoding="async">
                     <div class="companion-mini-copy">
                       <span class="obs-kicker" data-i18n="companionLabel">Companion</span>
                       <strong data-i18n="companionNoteTitle">Steady mid-cycle</strong>
@@ -314,7 +314,7 @@
             </div>
 
             <!-- View 2: Live 7-Day Estradiol Curve Calibrator -->
-            <div class="studio-panel" id="panel-curve" role="tabpanel" hidden>
+            <div class="studio-panel" id="panel-curve" role="tabpanel" aria-labelledby="tab-curve" tabindex="0" hidden>
               <div class="curve-stage">
                 <div class="curve-readout-row studio-anim-item" style="--stagger: 0ms;">
                   <div class="curve-metric glass-lift-card">
@@ -332,16 +332,16 @@
                 </div>
 
                 <div class="curve-canvas-box studio-anim-item" style="--stagger: 65ms;">
-                  <svg class="curve-svg" viewBox="0 0 600 170" preserveAspectRatio="none" aria-label="Estradiol Valerate 7-day curve">
+                  <svg class="curve-svg" role="img" viewBox="0 0 600 170" preserveAspectRatio="none" aria-label="Estradiol Valerate 7-day curve">
                     <defs>
                       <linearGradient id="e2FillGrad" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stop-color="#E594B8" stop-opacity="0.34"/>
                         <stop offset="100%" stop-color="#E594B8" stop-opacity="0.0"/>
                       </linearGradient>
                     </defs>
-                    <rect x="0" y="56" width="600" height="58" fill="rgba(184, 169, 229, 0.08)"/>
-                    <line x1="0" y1="56" x2="600" y2="56" stroke="rgba(184, 169, 229, 0.24)" stroke-dasharray="4 4"/>
-                    <line x1="0" y1="114" x2="600" y2="114" stroke="rgba(184, 169, 229, 0.24)" stroke-dasharray="4 4"/>
+                    <rect x="0" y="56" width="600" height="58" fill="rgba(190, 165, 250, 0.09)"/>
+                    <line x1="0" y1="56" x2="600" y2="56" stroke="rgba(190, 165, 250, 0.26)" stroke-dasharray="4 4"/>
+                    <line x1="0" y1="114" x2="600" y2="114" stroke="rgba(190, 165, 250, 0.26)" stroke-dasharray="4 4"/>
                     <path d="M 20,136 C 72,58 118,24 185,32 C 260,42 350,74 445,104 C 505,122 548,132 580,138 L 580,170 L 20,170 Z" fill="url(#e2FillGrad)"/>
                     <path id="studio-e2-path" class="draw-curve-path" d="M 20,136 C 72,58 118,24 185,32 C 260,42 350,74 445,104 C 505,122 548,132 580,138" fill="none" stroke="#E594B8" stroke-width="2.6" stroke-linecap="round"/>
                     <line id="cal-guide-line" x1="310" y1="20" x2="310" y2="156" stroke="rgba(242, 241, 247, 0.30)" stroke-dasharray="3 3"/>
@@ -354,13 +354,13 @@
                   <label class="sr-only" for="cycle-scrubber-range" data-i18n="scrubberAria">Inspect cycle day</label>
                   <input id="cycle-scrubber-range" class="curve-range" type="range" min="0" max="6" step="1" value="3">
                   <div class="curve-ticks" role="group" aria-label="Cycle days">
-                    <button type="button" class="curve-tick" data-step="0">D0</button>
-                    <button type="button" class="curve-tick" data-step="1">D1</button>
-                    <button type="button" class="curve-tick" data-step="2">D2</button>
-                    <button type="button" class="curve-tick active" data-step="3">D3</button>
-                    <button type="button" class="curve-tick" data-step="4">D4</button>
-                    <button type="button" class="curve-tick" data-step="5">D5</button>
-                    <button type="button" class="curve-tick" data-step="6">D6</button>
+                    <button type="button" class="curve-tick" data-step="0" aria-pressed="false">D0</button>
+                    <button type="button" class="curve-tick" data-step="1" aria-pressed="false">D1</button>
+                    <button type="button" class="curve-tick" data-step="2" aria-pressed="false">D2</button>
+                    <button type="button" class="curve-tick active" data-step="3" aria-pressed="true">D3</button>
+                    <button type="button" class="curve-tick" data-step="4" aria-pressed="false">D4</button>
+                    <button type="button" class="curve-tick" data-step="5" aria-pressed="false">D5</button>
+                    <button type="button" class="curve-tick" data-step="6" aria-pressed="false">D6</button>
                   </div>
                   <p class="curve-note" id="cal-note-text">Day 3 sits near the calm midpoint of a 5-day Estradiol Valerate cycle. Bloodwork is most informative just before your next scheduled dose.</p>
                 </div>
@@ -368,31 +368,31 @@
             </div>
 
             <!-- View 3: Site Rotation Map -->
-            <div class="studio-panel" id="panel-sites" role="tabpanel" hidden>
+            <div class="studio-panel" id="panel-sites" role="tabpanel" aria-labelledby="tab-sites" tabindex="0" hidden>
               <div class="sites-stage">
                 <div class="sites-list studio-anim-item" style="--stagger: 0ms;" role="group" aria-label="Injection sites">
-                  <button type="button" class="site-item active" data-site="rthigh">
+                  <button type="button" class="site-item active" data-site="rthigh" aria-pressed="true">
                     <div>
                       <strong data-i18n="siteRThigh">Right Thigh</strong>
                       <span data-i18n="siteVastus">Vastus Lateralis</span>
                     </div>
                     <span class="site-badge is-ready" data-i18n="days14">14d rested</span>
                   </button>
-                  <button type="button" class="site-item" data-site="rglute">
+                  <button type="button" class="site-item" data-site="rglute" aria-pressed="false">
                     <div>
                       <strong data-i18n="siteRGlute">Right Ventrogluteal</strong>
                       <span data-i18n="siteHip">Upper outer hip</span>
                     </div>
                     <span class="site-badge is-ready" data-i18n="days21">21d rested</span>
                   </button>
-                  <button type="button" class="site-item" data-site="lthigh">
+                  <button type="button" class="site-item" data-site="lthigh" aria-pressed="false">
                     <div>
                       <strong data-i18n="siteLThigh">Left Thigh</strong>
                       <span data-i18n="siteVastus2">Vastus Lateralis</span>
                     </div>
                     <span class="site-badge is-wait" data-i18n="days7">7d resting</span>
                   </button>
-                  <button type="button" class="site-item" data-site="lglute">
+                  <button type="button" class="site-item" data-site="lglute" aria-pressed="false">
                     <div>
                       <strong data-i18n="siteLGlute">Left Ventrogluteal</strong>
                       <span data-i18n="siteHip2">Upper outer hip</span>
@@ -409,7 +409,7 @@
                     <span data-i18n="tissueRecovery">Tissue recovery</span>
                     <strong id="site-detail-pct">100%</strong>
                   </div>
-                  <div class="meter-track">
+                  <div class="meter-track" id="site-detail-meter" role="progressbar" aria-label="Tissue recovery" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
                     <div class="meter-fill" id="site-detail-bar" style="transform: scaleX(1);"></div>
                   </div>
                 </div>
@@ -417,21 +417,21 @@
             </div>
 
             <!-- View 4: Calm Space -->
-            <div class="studio-panel" id="panel-calm" role="tabpanel" hidden>
+            <div class="studio-panel" id="panel-calm" role="tabpanel" aria-labelledby="tab-calm" tabindex="0" hidden>
               <div class="calm-stage">
                 <div class="glass-sub-card studio-anim-item glass-lift-card" style="--stagger: 0ms;">
                   <span class="obs-kicker" data-i18n="calmBreathKicker">Gentle Breath</span>
                   <h3 id="breath-title">4-7-8 Sleep</h3>
                   <p id="breath-desc">Inhale 4s, hold 7s, exhale 8s with soft phase haptics and zero countdown pressure.</p>
                   <div class="breath-pills" role="group" aria-label="Breathing presets">
-                    <button type="button" class="breath-pill active" data-breath="sleep">4-7-8</button>
-                    <button type="button" class="breath-pill" data-breath="box">Box 4-4</button>
-                    <button type="button" class="breath-pill" data-breath="sigh">Calm Sigh</button>
+                    <button type="button" class="breath-pill active" data-breath="sleep" aria-pressed="true">4-7-8</button>
+                    <button type="button" class="breath-pill" data-breath="box" aria-pressed="false">Box 4-4</button>
+                    <button type="button" class="breath-pill" data-breath="sigh" aria-pressed="false">Calm Sigh</button>
                   </div>
                 </div>
 
                 <div class="glass-sub-card calm-coach-card studio-anim-item glass-lift-card" style="--stagger: 80ms;">
-                  <img src="images/companion/coach_greet.png" alt="Lunera Movement Coach" width="76" height="114" loading="lazy" decoding="async">
+                  <img src="images/companion/coach_greet.webp" alt="Lunera Movement Coach" width="78" height="103" loading="lazy" decoding="async">
                   <div>
                     <span class="obs-kicker" data-i18n="calmCoachKicker">Movement Coach</span>
                     <strong data-i18n="calmCoachTitle">Low-energy trough flow</strong>
@@ -560,7 +560,7 @@
         </div>
         <div class="depth-visual glass-card-surface glass-lift-card glass-hover-sheen dv-companion-visual">
           <button type="button" class="dv-mascot-trigger" id="dv-mascot-trigger" aria-label="Cycle companion pose">
-            <img id="dv-companion-img" src="images/companion/cheer.png" alt="Lunera companion cheering" width="150" height="225" loading="lazy" decoding="async">
+            <img id="dv-companion-img" src="images/companion/cheer.webp" alt="Lunera companion cheering" width="125" height="214" loading="lazy" decoding="async">
           </button>
           <div class="dv-companion-meta">
             <span class="obs-kicker" data-i18n="dv3Kicker">Interactive companion</span>
@@ -596,14 +596,14 @@
               <span class="aw-meta">4x2</span>
             </div>
             <div class="aw-list">
-              <button type="button" class="aw-row is-on" id="aw-dose-1">
+              <button type="button" class="aw-row is-on" id="aw-dose-1" aria-pressed="false">
                 <div>
                   <strong>Estradiol Valerate</strong>
                   <span>Sun · 20:00 · Right Thigh</span>
                 </div>
                 <span class="aw-tag" id="aw-dose-1-tag">4 mg</span>
               </button>
-              <button type="button" class="aw-row" id="aw-dose-2">
+              <button type="button" class="aw-row" id="aw-dose-2" aria-pressed="true">
                 <div>
                   <strong>Progesterone</strong>
                   <span>Tonight · 22:00 · Oral</span>
@@ -644,10 +644,10 @@
               <strong class="aw-mascot-title" id="aw-coach-title" data-i18n="wCoachTitle">15m Lower Body</strong>
               <p class="aw-mascot-desc" id="aw-coach-desc" data-i18n="wCoachDesc">Tap Start or mark Rest today directly from home.</p>
               <div class="aw-actions">
-                <button type="button" class="aw-mini-btn is-primary" id="aw-coach-toggle" data-i18n="wCoachRestBtn">Rest today</button>
+                <button type="button" class="aw-mini-btn is-primary" id="aw-coach-toggle" aria-pressed="false" data-i18n="wCoachRestBtn">Rest today</button>
               </div>
             </div>
-            <img src="images/companion/coach_greet.png" alt="Movement Coach widget" width="66" height="99" loading="lazy" decoding="async">
+            <img src="images/companion/coach_greet.webp" alt="Movement Coach widget" width="82" height="108" loading="lazy" decoding="async">
           </article>
 
           <article class="aw-card aw-mascot glass-lift-card glass-hover-sheen" style="--reveal-i: 4;">
@@ -656,15 +656,15 @@
                 <span class="aw-name" data-i18n="wCompanion">Interactive Companion</span>
                 <span class="aw-meta">2x2</span>
               </div>
-              <strong class="aw-mascot-title" id="aw-water-title">Hydration 6/8</strong>
-              <div class="meter-track aw-water-track">
+              <strong class="aw-mascot-title" id="aw-water-title" aria-live="polite" aria-atomic="true">Hydration 6/8</strong>
+              <div class="meter-track aw-water-track" id="aw-water-meter" role="progressbar" aria-label="Daily hydration cups" aria-valuemin="0" aria-valuemax="8" aria-valuenow="6">
                 <div class="meter-fill" id="aw-water-bar" style="transform: scaleX(0.75);"></div>
               </div>
               <div class="aw-actions">
                 <button type="button" class="aw-mini-btn is-primary" id="aw-water-btn" data-i18n="wWaterAddBtn">+1 cup</button>
               </div>
             </div>
-            <img src="images/companion/explain.png" alt="Companion widget" width="66" height="99" loading="lazy" decoding="async">
+            <img src="images/companion/explain.webp" alt="Companion widget" width="65" height="112" loading="lazy" decoding="async">
           </article>
         </div>
       </div>
@@ -701,7 +701,7 @@
         </div>
 
         <div class="faq-col" data-reveal>
-          <span class="section-label" data-i18n="faqEyebrow">Questions</span>
+          <h2 class="section-label faq-col-heading" data-i18n="faqEyebrow">Questions</h2>
           <div class="faq-list">
             <details class="faq-item" open>
               <summary data-i18n="faq1Q">Does Lunera require an account or internet?</summary>
@@ -716,8 +716,8 @@
               <p data-i18n="faq3A">Enable Biometric/PIN lock, turn on the Decoy Calculator camouflage, keep discreet notification wording enabled, and toggle widget privacy masking in Settings.</p>
             </details>
             <details class="faq-item">
-              <summary data-i18n="faq4Q">Will my older backup restore into v3.0.0?</summary>
-              <p data-i18n="faq4A">Yes. The v3.0.0 redesign preserves the exact backup schema and validation pipeline so existing plain and encrypted backups restore cleanly.</p>
+              <summary data-i18n="faq4Q">Will my older backup restore into v3.x?</summary>
+              <p data-i18n="faq4A">Yes. The v3.x Deep Twilight Lavender redesign preserves the exact backup schema and validation pipeline so existing plain and encrypted backups restore cleanly.</p>
             </details>
           </div>
         </div>
@@ -731,7 +731,7 @@
         </div>
         <div class="closing-actions">
           <a class="btn btn-primary btn-lg apk-download-btn" href="https://github.com/valynlove/lunera/releases/latest/download/Lunera.apk">
-            <span class="apk-download-label">Download APK (v3.0.12)</span>
+            <span class="apk-download-label">Download APK (v3.0.14)</span>
           </a>
           <a class="btn btn-quiet btn-lg" href="changelog/" data-changelog-link>
             <span data-i18n="ctaChangelogBtn">Browse changelog</span>
@@ -746,15 +746,15 @@
     <div class="footer-grid">
       <div class="footer-brand">
         <div class="footer-lockup">
-          <img src="images/lunera_mark.png" alt="" class="footer-mark-img" width="24" height="24" loading="lazy">
-          <img src="images/lunera_wordmark.png" alt="Lunera" class="footer-wordmark-img" width="90" height="24" loading="lazy">
+          <img src="images/lunera_mark.webp" alt="" class="footer-mark-img" width="24" height="24" loading="lazy" decoding="async">
+          <img src="images/lunera_wordmark.webp" alt="Lunera" class="footer-wordmark-img" width="93" height="24" loading="lazy" decoding="async">
         </div>
         <p class="footer-tagline" data-i18n="footerTagline">
           A softer way to grow. A private, offline-first personal wellness and daily rhythm sanctuary in Deep Twilight Lavender, protected by biometric and decoy privacy.
         </p>
       </div>
       <div class="footer-col">
-        <h4 data-i18n="footerNavTitle">Navigation</h4>
+        <h3 data-i18n="footerNavTitle">Navigation</h3>
         <ul>
           <li><a href="#studio" data-i18n="navStudio">Studio</a></li>
           <li><a href="#depth" data-i18n="navDepth">Overview</a></li>
@@ -763,7 +763,7 @@
         </ul>
       </div>
       <div class="footer-col">
-        <h4 data-i18n="footerCommunityTitle">Open source</h4>
+        <h3 data-i18n="footerCommunityTitle">Open source</h3>
         <ul>
           <li><a href="changelog/" data-changelog-link data-i18n="footerChangelog">Full changelog</a></li>
           <li><a href="https://github.com/valynlove/lunera" target="_blank" rel="noopener" data-i18n="footerGithub">GitHub repository</a></li>
@@ -773,7 +773,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <span class="footer-copy">&copy; 2026 Lunera &middot; Deep Twilight Lavender v3.0.12</span>
+      <span class="footer-copy">&copy; 2026 Lunera &middot; Deep Twilight Lavender v3.0.14</span>
       <span class="footer-copy" data-i18n="footerDisclaimer">Informational wellness tool, not medical advice.</span>
     </div>
   </footer>

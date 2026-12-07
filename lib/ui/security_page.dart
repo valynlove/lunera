@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../lock.dart';
 import '../theme.dart';
 import 'lock_screen.dart';
+import 'responsive.dart';
 import '../l10n.dart';
 
 class SecurityPage extends StatefulWidget {
@@ -96,9 +97,17 @@ class _SecurityPageState extends State<SecurityPage> with WidgetsBindingObserver
 
           return Scaffold(
             body: SafeArea(
-              child: ListView(padding: const EdgeInsets.all(20), children: [
+              child: ListView(padding: context.pagePadding(top: 16, bottom: 32), children: [
+                AdaptivePageFrame(
+                  reading: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                 Row(children: [
-                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(LucideIcons.arrowLeft)),
+                  IconButton(
+                      tooltip: tr('Back'),
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(LucideIcons.arrowLeft)),
                   Expanded(child: Text(tr('Security'), style: display(32))),
                 ]),
                 gap(16),
@@ -159,6 +168,9 @@ class _SecurityPageState extends State<SecurityPage> with WidgetsBindingObserver
                       ),
                     ],
                   ]),
+                ),
+                    ],
+                  ),
                 ),
               ]),
             ),

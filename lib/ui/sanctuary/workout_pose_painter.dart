@@ -1374,7 +1374,8 @@ class WorkoutPosePainter extends CustomPainter {
   }
 
   void _drawMuscleGlow(Canvas canvas, Offset center, double t, bool isHold) {
-    final pulse = isHold ? (0.88 + 0.22 * math.sin(t * math.pi)) : (0.75 + 0.35 * t);
+    final pulse =
+        isHold ? (0.88 + 0.22 * math.sin(t * math.pi)) : (0.75 + 0.35 * t);
     final radius = 24.0 * pulse;
     canvas.drawCircle(
       center,
@@ -1463,7 +1464,7 @@ class WorkoutPosePainter extends CustomPainter {
     const skinFront = Color(0xFFECEAF4);
     const skinBack = Color(0xFF7D7899);
     const shortsColor = Color(0xFF282B3E);
-    const shortsTrim = Color(0xFFB8A9E5);
+    const shortsTrim = C.brandLavender;
     const hairColor = Color(0xFF8E63C8);
     const sneakerFront = Color(0xFFF4F3F9);
     const sneakerBack = Color(0xFF948EB2);
@@ -1473,7 +1474,8 @@ class WorkoutPosePainter extends CustomPainter {
       _drawTaperedLimb(canvas, f.hip, f.kneeBack!, 6.4, 4.7, skinBack);
       _drawTaperedLimb(canvas, f.kneeBack!, f.ankleBack!, 4.6, 3.1, skinBack);
       if (f.toeBack != null) {
-        _drawSneaker(canvas, f.ankleBack!, f.toeBack!, sneakerBack, accent.withValues(alpha: 0.45));
+        _drawSneaker(canvas, f.ankleBack!, f.toeBack!, sneakerBack,
+            accent.withValues(alpha: 0.45));
       }
     }
     if (f.elbowBack != null && f.handBack != null) {
@@ -1590,7 +1592,8 @@ class WorkoutPosePainter extends CustomPainter {
     _drawHeadAndPonytail(canvas, f, t, skinFront, hairColor);
 
     // 5. Front upper limb (drawn over torso so elbow/hand read cleanly)
-    _drawTaperedLimb(canvas, f.shoulder, f.elbow, 4.8, 3.7, accent.withValues(alpha: 0.92));
+    _drawTaperedLimb(
+        canvas, f.shoulder, f.elbow, 4.8, 3.7, accent.withValues(alpha: 0.92));
     _drawTaperedLimb(canvas, f.elbow, f.hand, 3.6, 2.7, skinFront);
     canvas.drawCircle(f.hand, 3.5, Paint()..color = skinFront);
 
@@ -1628,7 +1631,8 @@ class WorkoutPosePainter extends CustomPainter {
       final sway = math.sin(t * math.pi) * 2.8;
 
       final anchor = head + backDir * (headR - 1.5) + const Offset(0, -1.0);
-      final rawTip = anchor + backDir * 12.5 + const Offset(0, 4.0) + perp * sway;
+      final rawTip =
+          anchor + backDir * 12.5 + const Offset(0, 4.0) + perp * sway;
       final tip = Offset(rawTip.dx, math.min(rawTip.dy, _kFloorY - 6.0));
       final ctrl = Offset.lerp(anchor, tip, 0.5)! +
           const Offset(0, -3.0) +
@@ -1648,7 +1652,7 @@ class WorkoutPosePainter extends CustomPainter {
       canvas.drawPath(
         tailPath,
         Paint()
-          ..color = const Color(0xFFE594B8).withValues(alpha: 0.52)
+          ..color = C.rose.withValues(alpha: 0.52)
           ..strokeWidth = 2.0
           ..strokeCap = StrokeCap.round
           ..style = PaintingStyle.stroke,
@@ -1691,8 +1695,10 @@ class WorkoutPosePainter extends CustomPainter {
       );
     } else {
       // Front-view balanced eyes
-      canvas.drawCircle(head + const Offset(-3.2, 0.5), 1.5, Paint()..color = C.obsidianInk);
-      canvas.drawCircle(head + const Offset(3.2, 0.5), 1.5, Paint()..color = C.obsidianInk);
+      canvas.drawCircle(
+          head + const Offset(-3.2, 0.5), 1.5, Paint()..color = C.obsidianInk);
+      canvas.drawCircle(
+          head + const Offset(3.2, 0.5), 1.5, Paint()..color = C.obsidianInk);
     }
   }
 
@@ -1746,7 +1752,7 @@ class WorkoutPosePainter extends CustomPainter {
   }
 
   void _drawDumbbell(Canvas canvas, Offset hand, {required bool horizontal}) {
-    final platePaint = Paint()..color = const Color(0xFF93B3D0);
+    final platePaint = Paint()..color = C.powderBlue;
     final barPaint = Paint()
       ..color = C.moonlight
       ..strokeWidth = 2.4
@@ -1759,14 +1765,16 @@ class WorkoutPosePainter extends CustomPainter {
       );
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromCenter(center: hand + const Offset(-7.5, 0), width: 4.5, height: 10),
+          Rect.fromCenter(
+              center: hand + const Offset(-7.5, 0), width: 4.5, height: 10),
           const Radius.circular(2),
         ),
         platePaint,
       );
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromCenter(center: hand + const Offset(7.5, 0), width: 4.5, height: 10),
+          Rect.fromCenter(
+              center: hand + const Offset(7.5, 0), width: 4.5, height: 10),
           const Radius.circular(2),
         ),
         platePaint,

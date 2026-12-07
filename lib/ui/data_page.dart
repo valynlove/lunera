@@ -14,6 +14,7 @@ import '../l10n.dart';
 import '../lock.dart';
 import 'backup_dialogs.dart';
 import 'loaders.dart';
+import 'responsive.dart';
 
 class DataPage extends ConsumerStatefulWidget {
   const DataPage({super.key});
@@ -111,9 +112,17 @@ class _DataPageState extends ConsumerState<DataPage> {
     final fmtDate = DateFormat('d MMM y, HH:mm', L10n.code);
     return Scaffold(
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(20), children: [
+        child: ListView(padding: context.pagePadding(top: 16, bottom: 32), children: [
+          AdaptivePageFrame(
+            reading: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
           Row(children: [
-            IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(LucideIcons.arrowLeft)),
+            IconButton(
+                tooltip: tr('Back'),
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(LucideIcons.arrowLeft)),
             Expanded(child: Text(tr('Data'), style: display(32))),
           ]),
           if (busy) ...[
@@ -237,6 +246,9 @@ class _DataPageState extends ConsumerState<DataPage> {
                 ),
               ]),
             ),
+              ],
+            ),
+          ),
         ]),
       ),
     );

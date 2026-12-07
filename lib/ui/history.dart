@@ -179,43 +179,38 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [importBtn, exportBtn, add],
     );
-    return ListView(
-      padding: context.pagePadding(top: 8, bottom: 32),
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AdaptivePageFrame(
-          maxWidth: 860,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.embedded)
-                Align(alignment: Alignment.centerRight, child: actions)
-              else
-                Row(children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(tr('History'), style: display(40)),
-                    ),
-                  ),
-                  actions
-                ]),
-              gap(14),
-              if (prefs.hrtCounter && starts.isNotEmpty)
-                GlassHeroCard(
-                  padding: const EdgeInsets.all(20),
-                  radius: R.card,
-                  child: Row(children: [
-                    Icon(LucideIcons.hourglass, color: C.peony, size: 36),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(hrtDuration(starts.first, DateTime.now()),
-                                style: tabular(display(24))),
-                            gap(6),
-                            Text(
-                              tr('{0} {0?dose|doses} logged', [taken.length]),
+        if (widget.embedded)
+          Align(alignment: Alignment.centerRight, child: actions)
+        else
+          Row(children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(tr('History'), style: display(40)),
+              ),
+            ),
+            actions
+          ]),
+        gap(14),
+        if (prefs.hrtCounter && starts.isNotEmpty)
+          GlassHeroCard(
+            padding: const EdgeInsets.all(20),
+            radius: R.card,
+            child: Row(children: [
+              Icon(LucideIcons.hourglass, color: C.peony, size: 36),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(hrtDuration(starts.first, DateTime.now()),
+                          style: tabular(display(24))),
+                      gap(6),
+                      Text(
+                        tr('{0} {0?dose|doses} logged', [taken.length]),
                               style: tabular(const TextStyle()),
                             ),
                           ]),
@@ -275,11 +270,15 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                         fontSize: 13),
                   ),
                 ),
-              ...rows,
-            ],
-          ),
-        ),
       ],
+    );
+    return ListView.builder(
+      padding: context.pagePadding(top: 8, bottom: 32),
+      itemCount: 1 + rows.length,
+      itemBuilder: (context, index) => AdaptivePageFrame(
+        maxWidth: 860,
+        child: index == 0 ? header : rows[index - 1],
+      ),
     );
   }
 }

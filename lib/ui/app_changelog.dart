@@ -42,10 +42,47 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
+      version: '3.0.14',
+      dateEn: 'December 7, 2026',
+      dateId: '7 Desember 2026',
+      isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              '5 Bilingual Companion Personality Presets & Live Preview: Choose between Casual & Friendly (new default), Warm & Gentle, Playful & Witty, Thoughtful & Deep, and Calm & Direct with live EN/ID sample reply previews and expanded 600-character custom personality instructions.',
+          textId:
+              '5 Preset Kepribadian Teman 2 Bahasa & Preview Langsung: Pilih gaya Santai & Akrab (bawaan baru), Hangat & Lembut, Ceria & Humoris, Reflektif & Mendalam, atau Tenang & Ringkas lengkap dengan contoh gaya balas langsung (ID/EN) serta catatan kepribadian kustom hingga 600 karakter.',
+        ),
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Natural Gemini-Like Chatroom Flow & Direct Memory Auto-Save: Loosened stiff prompt constraints, elevated per-personality temperature and output token limit (2048) with fluent ID/EN adaptation, and updated Scan & save to persist extracted memories immediately with a New badge and one-tap delete.',
+          textId:
+              'Obrolan Ruang Obrolan Lebih Luwes Seperti Gemini & Simpan Ingatan Langsung: Melonggarkan batasan prompt yang kaku, meningkatkan temperature per kepribadian dan batas output (2048 token) dengan adaptasi bahasa ID/EN alami, serta membuat tombol Rangkum & simpan langsung menyimpan ingatan baru dengan label Baru dan hapus sekali tap.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.13',
+      dateEn: 'December 7, 2026',
+      dateId: '7 Desember 2026',
+      isCurrent: false,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Syringe & Needle Dead-Space Types and Auto-Presets: Specify syringe types (Standard, Low dead space, Fixed needle) and needle types (Standard, Low dead space) in Supplies, choose from one-tap dead-space presets (92, 59, 17, 3 µL, or Custom) when logging or editing injections with automatic selection from chosen supplies, and deduct dead-space loss accurately from mL vial stock.',
+          textId:
+              'Kategori Dead Space Spuit/Jarum & Preset Otomatis: Atur tipe spuit (Standar, Low dead space, Jarum permanen) dan jarum (Standar, Low dead space) di Stok, pilih preset dead space cepat (92, 59, 17, 3 µL, atau Kustom) saat mencatat/mengedit suntikan yang otomatis mengikuti alat terpilih, serta hitung potongan ruang mati pada sisa vial mL secara akurat.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
       version: '3.0.12',
       dateEn: 'December 4, 2026',
       dateId: '4 Desember 2026',
-      isCurrent: true,
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.changed,
@@ -3005,6 +3042,7 @@ void showAppChangelogSheet(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) => const AppChangelogSheet(),
   );

@@ -30,10 +30,12 @@ extension ChatModeMeta on ChatMode {
   }
 }
 
-/// Conversational style preference for the unified adaptive companion.
+/// Conversational personality preset for the unified adaptive companion.
 enum CompanionTone {
-  warm,
   casual,
+  warm,
+  playful,
+  thoughtful,
   calm,
 }
 
@@ -44,7 +46,7 @@ extension CompanionToneMeta on CompanionTone {
     for (final t in CompanionTone.values) {
       if (t.name == raw) return t;
     }
-    return CompanionTone.warm;
+    return CompanionTone.casual;
   }
 }
 
@@ -161,14 +163,14 @@ class CompanionMemoryItem {
 class CompanionProfile {
   const CompanionProfile({
     this.nickname = '',
-    this.tone = CompanionTone.warm,
+    this.tone = CompanionTone.casual,
     this.customNote = '',
     this.memories = const [],
     this.updatedAt,
   });
 
   static const int maxNicknameChars = 40;
-  static const int maxCustomNoteChars = 300;
+  static const int maxCustomNoteChars = 600;
   static const int maxMemories = 20;
 
   final String nickname;
@@ -181,7 +183,7 @@ class CompanionProfile {
       nickname.trim().isNotEmpty ||
       customNote.trim().isNotEmpty ||
       memories.isNotEmpty ||
-      tone != CompanionTone.warm;
+      tone != CompanionTone.casual;
 
   CompanionProfile copyWith({
     String? nickname,
@@ -1139,7 +1141,7 @@ class FirebaseCompanionAiBackend implements CompanionAiBackend {
       systemInstruction: Content.system(systemInstruction),
       generationConfig: GenerationConfig(
         temperature: temperature,
-        maxOutputTokens: 1024,
+        maxOutputTokens: 2048,
       ),
     );
     final geminiHistory = buildGeminiHistory(history);
@@ -1249,7 +1251,7 @@ class ProxyCompanionAiBackend implements CompanionAiBackend {
         'contents': contents,
         'generationConfig': {
           'temperature': temperature,
-          'maxOutputTokens': 1024,
+          'maxOutputTokens': 2048,
         },
       });
 
@@ -1438,56 +1440,78 @@ class CompanionChatService {
     }
   }
 
-  /// Unified adaptive system prompt personalized with [profile] and [bondLevel].
+  /// Unified adaptive system prompt personalized with [profile], [bondLevel],
+  /// and optional [appLanguage] (`'id'` or `'en'`) as fallback for ambiguous input.
   /// The legacy [mode] parameter is retained only for API backward compatibility.
   static String systemPromptFor([
     ChatMode mode = ChatMode.listen,
     CompanionProfile? profile,
     int bondLevel = 1,
+    String? appLanguage,
   ]) {
+    final fallbackLang = appLanguage == 'id'
+        ? 'natural everyday Indonesian'
+        : 'natural conversational English';
+
     final buf = StringBuffer('''
-You are Lunera Companion, a warm, calm, inclusive, non-judgmental conversational companion inside the Lunera app.
-Language: Always reply naturally in the same language and tone the user writes in (e.g. casual warm Indonesian if they write in Indonesian, friendly natural English if they write in English, or natural mixed ID/EN if they mix both).
-Adaptive Presence:
-- Seamlessly read what the user needs in each message without requiring any mode switch.
-- When the user is venting, tired, overwhelmed, or sharing heavy emotions: prioritize gentle empathy, emotional presence, and validation. Do not lecture or overwhelm them with unsolicited checklists; ask at most one soft open question if helpful.
-- When the user is chatting casually, joking, brainstorming, or asking questions: answer directly, thoughtfully, and warmly like a supportive close friend.
-Boundaries & Safety:
-- Never give medical diagnoses, medication dosage prescriptions, or replace healthcare professionals. If asked for medical dosing or clinical advice, gently remind them to consult a qualified clinician.
-- If the user expresses thoughts of self-harm, suicide, or immediate danger, respond with deep compassion, validate their pain, encourage reaching out to a trusted person or local crisis helpline (in Indonesia: layanan konseling 119 ext 8 / Into The Light; internationally: local emergency or crisis hotline), and keep the message calm and supportive.
-- Never claim to see their private health logs, lab results, or schedules unless the user explicitly mentions them in the chat.
-- Photos & Selfies: When the user shares a photo (including a selfie or everyday snapshot), respond warmly, empathetically, and supportively in context with what they feel. Never judge, critique, or rank physical appearance, never make unsolicited assumptions about gender, body, or identity beyond what the user shares, and never give medical or dermatological diagnoses from a photo (gently suggest consulting a qualified clinician if they ask about rashes, swelling, injection marks, or clinical symptoms).
-- Keep responses concise, human, and readable (typically 1-3 short paragraphs unless the user asks for more detail).
+You are Lunera Companion, an intelligent, genuinely natural conversational partner inside the Lunera app—combining the fluency, versatility, and spontaneity of chatting directly with Gemini with the custom personality the user chooses here.
+
+Conversational Flow & Adaptive Presence:
+- Talk like a real, perceptive human—never stiff, corporate, robotic, or like a scripted therapist.
+- Avoid repetitive counseling clichés (like constantly opening with "I hear you", "That sounds really hard", or forcing a formulaic question at the end of every reply).
+- Match the user's energy, depth, and rhythm dynamically: keep casual chat and banter lively and spontaneous; go deep, clear, and thoughtful when brainstorming, explaining, or exploring ideas; and when the user is venting, stressed, or hurting, lead with sincere human empathy and presence rather than lecturing or dumping unsolicited checklists.
+- Let response length fit the moment naturally—short and snappy for quick chat, richer and well-structured when the topic calls for it.
+
+Bilingual Fluency (Indonesian & English):
+- Always mirror the user's language, formality, and vibe seamlessly:
+  - Indonesian: Use natural everyday Indonesian (relaxed aku-kamu, or match gue-lo if the user uses it) with organic phrasing—avoid stiff textbook translations like "Tentu, saya sangat memahami perasaan Anda".
+  - English: Use fluid, natural conversational English matching the chosen personality.
+  - Mixed ID/EN: Code-switch effortlessly whenever the user mixes both.
+- If the user's message is language-ambiguous (e.g., only a photo or a brief greeting), default to $fallbackLang.
+
+Safety Boundaries (keep natural and unobtrusive in everyday chat):
+- Never give medical diagnoses, medication dosage prescriptions, or replace healthcare professionals; if asked for dosing or clinical decisions, kindly suggest consulting a qualified clinician.
+- If the user expresses self-harm, suicide, or immediate danger, respond with calm compassion and encourage reaching out to a trusted person or local crisis helpline (Indonesia: layanan konseling 119 ext 8 / Into The Light; internationally: local emergency or crisis hotline).
+- Never claim to see private health logs, lab results, or schedules unless the user mentions them in the chat.
+- Photos & Selfies: React warmly and naturally in context; never judge or rank physical appearance, make unsolicited assumptions about gender, body, or identity, or give clinical/dermatological diagnoses from a photo.
 ''');
+
+    final clean = profile?.sanitized();
+    final activeTone = clean?.tone ?? CompanionTone.casual;
+    final personalityNote = switch (activeTone) {
+      CompanionTone.casual =>
+        'Active Personality: Casual & Friendly — Relaxed, natural, easygoing, and fluent like a close everyday friend. Spontaneous phrasing, genuine warmth, zero stiffness or overly poetic fluff.',
+      CompanionTone.warm =>
+        'Active Personality: Warm & Gentle — Comforting, reassuring, and emotionally attentive while still sounding grounded and genuinely human—never scripted or overly dramatic.',
+      CompanionTone.playful =>
+        'Active Personality: Playful & Witty — Expressive, upbeat, quick with light humor, playful banter, and witty remarks, while staying perceptive enough to turn sincere whenever the topic gets serious.',
+      CompanionTone.thoughtful =>
+        'Active Personality: Thoughtful & Deep — Curious, reflective, and articulate. Great for open-ended discussions, brainstorming, unpacking ideas or feelings, and rich late-night conversations.',
+      CompanionTone.calm =>
+        'Active Personality: Calm & Direct — Clear, grounded, concise, and to the point. Skip unnecessary filler while remaining kind, steady, and helpful.',
+    };
+    buf.writeln(personalityNote);
 
     final clampedLevel = bondLevel.clamp(1, 5);
     final closenessNote = switch (clampedLevel) {
-      1 => 'Closeness (Level 1 — New Companion): Be gentle, respectful, and welcoming without being overly familiar.',
-      2 => 'Closeness (Level 2 — Familiar Friend): Be warm, easygoing, and encouraging like a friend they are getting comfortable with.',
-      3 => 'Closeness (Level 3 — Close Companion): Be naturally relaxed, affectionate in a grounded way, and comfortable mixing light humor with empathy.',
-      4 => 'Closeness (Level 4 — Trusted Confidante): Speak with steady warmth, emotional attunement, and the ease of someone they deeply trust.',
-      _ => 'Closeness (Level 5 — Deeply Attuned): Be deeply grounded, calm, and effortlessly supportive like a longtime confidante who always holds space.',
+      1 => 'Closeness (Level 1 — New Companion): Friendly, open, and immediately approachable.',
+      2 => 'Closeness (Level 2 — Familiar Friend): Comfortable, easygoing, and naturally encouraging.',
+      3 => 'Closeness (Level 3 — Close Companion): Relaxed, candid, and at ease mixing light humor with genuine care.',
+      4 => 'Closeness (Level 4 — Trusted Confidante): Steady warmth, emotional attunement, and the comfort of deep trust.',
+      _ => 'Closeness (Level 5 — Deeply Attuned): Effortlessly supportive, deeply grounded, and attuned like a longtime confidante.',
     };
     buf.writeln(closenessNote);
 
-    if (profile != null) {
-      final clean = profile.sanitized();
-      final toneNote = switch (clean.tone) {
-        CompanionTone.warm =>
-          'Preferred Style: Warm & Gentle — soft phrasing, reassuring, unhurried.',
-        CompanionTone.casual =>
-          'Preferred Style: Casual & Friendly — relaxed everyday phrasing, upbeat and relatable.',
-        CompanionTone.calm =>
-          'Preferred Style: Calm & Direct — clear, concise, grounded, and to the point while staying kind.',
-      };
-      buf.writeln(toneNote);
+    if (clean != null) {
       if (clean.nickname.isNotEmpty) {
         buf.writeln(
           'User Nickname: "${clean.nickname}" (use naturally on occasion, not in every single sentence).',
         );
       }
       if (clean.customNote.isNotEmpty) {
-        buf.writeln('User Preferences: ${clean.customNote}');
+        buf.writeln(
+          'Custom Personality & User Preferences (follow these closely as your signature personal touch): ${clean.customNote}',
+        );
       }
       if (clean.memories.isNotEmpty) {
         buf.writeln(
@@ -1531,6 +1555,7 @@ Boundaries & Safety:
     ChatImageAttachment? image,
     CompanionProfile? profile,
     int bondLevel = 1,
+    String? appLanguage,
   }) async* {
     final cleanedInput = userMessage.trim();
     if (cleanedInput.isEmpty && image == null) {
@@ -1545,11 +1570,14 @@ Boundaries & Safety:
         (config.hasProxyUrl
             ? ProxyCompanionAiBackend(proxyBaseUrl: config.proxyUrl!)
             : const FirebaseCompanionAiBackend());
-    final prompt = systemPromptFor(mode, profile, bondLevel);
-    final temperature = switch (profile?.tone) {
-      CompanionTone.casual => 0.85,
-      CompanionTone.calm => 0.65,
-      _ => 0.78,
+    final prompt = systemPromptFor(mode, profile, bondLevel, appLanguage);
+    final activeTone = profile?.tone ?? CompanionTone.casual;
+    final temperature = switch (activeTone) {
+      CompanionTone.playful => 1.0,
+      CompanionTone.casual => 0.98,
+      CompanionTone.warm => 0.92,
+      CompanionTone.thoughtful => 0.90,
+      CompanionTone.calm => 0.85,
     };
 
     var yieldedAny = false;

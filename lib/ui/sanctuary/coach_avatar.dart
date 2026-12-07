@@ -5,7 +5,7 @@ import '../../workout_coach.dart';
 import '../companion_avatar.dart';
 
 extension CoachMoodAssets on CoachMood {
-  String get assetPath => 'assets/images/companion/coach/coach_$name.png';
+  String get assetPath => 'assets/images/companion/coach/coach_$name.webp';
 
   CompanionMood get fallbackCompanionMood => switch (this) {
         CoachMood.greet => CompanionMood.wave,
@@ -53,10 +53,13 @@ class CoachAvatar extends StatelessWidget {
     final reduceMotion =
         (MediaQuery.maybeDisableAnimationsOf(context) ?? false) || isTestEnv;
 
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final cachePx = (size * dpr).round().clamp(48, 512);
     final image = Image.asset(
       mood.assetPath,
       width: size,
       height: size,
+      cacheHeight: cachePx,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
       errorBuilder: (_, __, ___) => CompanionAvatar(
@@ -155,24 +158,32 @@ class _PulsingCoachGlowState extends State<_PulsingCoachGlow>
       child: Stack(
         alignment: Alignment.center,
         children: [
-          AnimatedBuilder(
-            animation: _ctrl,
-            builder: (context, _) {
-              final t = Curves.easeInOut.transform(_ctrl.value);
-              return Container(
-                width: widget.size * (0.84 + 0.1 * t),
-                height: widget.size * (0.84 + 0.1 * t),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      widget.glowColor.withValues(alpha: 0.16 + 0.14 * t),
-                      Colors.transparent,
-                    ],
+          RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _ctrl,
+              builder: (context, _) {
+                final t = Curves.easeInOut.transform(_ctrl.value);
+                return Transform.scale(
+                  scale: 0.84 + 0.1 * t,
+                  child: Opacity(
+                    opacity: (0.62 + 0.38 * t).clamp(0.0, 1.0),
+                    child: Container(
+                      width: widget.size,
+                      height: widget.size,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            widget.glowColor.withValues(alpha: 0.30),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
           widget.child,
         ],

@@ -966,7 +966,10 @@ class Repo {
             (_finiteNum(r['dose']) != null && _finiteNum(r['dose'])! >= 0);
         return r['name'] is String && r['hormoneId'] is String && doseOk;
       case 'logs':
-        return r['therapyId'] is String && _isValidDate(r['at']);
+        final dead = r['dead'];
+        final deadOk =
+            dead == null || (_finiteNum(dead) != null && _finiteNum(dead)! >= 0);
+        return r['therapyId'] is String && _isValidDate(r['at']) && deadOk;
       case 'labs':
         final val = _finiteNum(r['value']);
         final cmp = r['cmp'];
@@ -980,13 +983,21 @@ class Repo {
         final qty = _finiteNum(r['qty']);
         final dead = r['deadSpace'];
         final bud = r['beyondUseDays'];
+        final st = r['syringeType'];
+        final nt = r['needleType'];
+        final stOk =
+            st == null || (st is String && syringeTypes.containsKey(st));
+        final ntOk =
+            nt == null || (nt is String && needleTypes.containsKey(nt));
         return r['name'] is String &&
             qty != null &&
             qty >= 0 &&
             (r['openedAt'] == null || _isValidDate(r['openedAt'])) &&
             (dead == null ||
                 (_finiteNum(dead) != null && _finiteNum(dead)! >= 0)) &&
-            (bud == null || (_finiteNum(bud) != null && _finiteNum(bud)! >= 1));
+            (bud == null || (_finiteNum(bud) != null && _finiteNum(bud)! >= 1)) &&
+            stOk &&
+            ntOk;
       case 'prefs':
         return (r['nextLabDate'] == null || _isValidDate(r['nextLabDate'])) &&
             (r['careAllergies'] == null || r['careAllergies'] is String) &&

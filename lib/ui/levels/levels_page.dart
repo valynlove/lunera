@@ -32,8 +32,8 @@ class LevelsPage extends ConsumerWidget {
       label: Text(tr('Add Lab Result'),
           maxLines: 1, overflow: TextOverflow.ellipsis),
       style: FilledButton.styleFrom(
-        backgroundColor: C.peony,
-        foregroundColor: Colors.white,
+        backgroundColor: C.cloudWhite,
+        foregroundColor: C.obsidianInk,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),

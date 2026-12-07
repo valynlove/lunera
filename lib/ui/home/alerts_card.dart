@@ -260,6 +260,7 @@ void showOverdueSheet(
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) => DraggableScrollableSheet(
       initialChildSize: 0.65,

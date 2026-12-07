@@ -416,14 +416,16 @@ class _StarlightBreathPageState extends State<StarlightBreathPage>
                       return Stack(
                         fit: StackFit.expand,
                         children: [
-                          CustomPaint(
-                            painter: _StarlightCanvasPainter(
-                              ripples: _ripples,
-                              nowMs: nowMs,
-                              lifetimeMs: _rippleLifetimeMs,
-                              orbScale: orbScale,
-                              ambientPhase: _controller.value,
-                              reduceMotion: reduceMotion,
+                          RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _StarlightCanvasPainter(
+                                ripples: _ripples,
+                                nowMs: nowMs,
+                                lifetimeMs: _rippleLifetimeMs,
+                                orbScale: orbScale,
+                                ambientPhase: _controller.value,
+                                reduceMotion: reduceMotion,
+                              ),
                             ),
                           ),
                           Center(

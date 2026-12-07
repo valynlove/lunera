@@ -33,6 +33,8 @@ class _FakeAiBackend implements CompanionAiBackend {
   final Completer<void>? gate;
   final List<String> calledModels = [];
   final List<ChatImageAttachment?> receivedImages = [];
+  final List<double> receivedTemperatures = [];
+  final List<String> receivedSystemInstructions = [];
 
   @override
   Stream<String> streamReply({
@@ -45,6 +47,8 @@ class _FakeAiBackend implements CompanionAiBackend {
   }) async* {
     calledModels.add(modelName);
     receivedImages.add(image);
+    receivedTemperatures.add(temperature);
+    receivedSystemInstructions.add(systemInstruction);
     if (gate != null) {
       await gate!.future;
     }
@@ -392,10 +396,25 @@ void main() {
       expect(find.text('Listen & Vent'), findsNothing);
       expect(find.text('Casual Chat'), findsNothing);
 
-      // Open Companion Profile & Memory sheet, set nickname, and save.
+      // Open Companion Profile & Personality sheet, choose Playful & Witty, set nickname, and save.
       await tester.tap(find.byIcon(LucideIcons.slidersHorizontal));
       await tester.pumpAndSettle();
-      expect(find.text('Companion Profile & Memory'), findsOneWidget);
+      expect(find.text('Companion Profile & Personality'), findsOneWidget);
+      expect(find.text('Casual & Friendly'), findsOneWidget);
+      expect(find.text('Playful & Witty'), findsOneWidget);
+      expect(find.text('Thoughtful & Deep'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Playful & Witty'),
+        150,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Playful & Witty'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.widgetWithText(TextField, 'Nickname (optional)'),
+        150,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.enterText(
         find.widgetWithText(TextField, 'Nickname (optional)'),
         'Naurah',
@@ -425,6 +444,8 @@ void main() {
       expect(saved.first.messages.length, 2);
       final savedProfile = await CompanionProfileStore.loadProfile();
       expect(savedProfile.nickname, 'Naurah');
+      expect(savedProfile.tone, CompanionTone.playful);
+      expect(fake.receivedTemperatures.single, 1.0);
     });
   });
 
@@ -439,11 +460,18 @@ void main() {
       expect(companionChatBondInfo(120).titleKey, 'Deeply Attuned');
     });
 
-    test('systemPromptFor merges bond level, nickname, tone, note & memories',
+    test('systemPromptFor merges bond level, nickname, tone, note, memories & bilingual fallback',
         () {
+      expect(const CompanionProfile().tone, CompanionTone.casual);
+      expect(CompanionProfile.maxCustomNoteChars, 600);
+      expect(CompanionToneMeta.fromKey('warm'), CompanionTone.warm);
+      expect(CompanionToneMeta.fromKey('playful'), CompanionTone.playful);
+      expect(CompanionToneMeta.fromKey('thoughtful'), CompanionTone.thoughtful);
+      expect(CompanionToneMeta.fromKey('unknown'), CompanionTone.casual);
+
       final profile = CompanionProfile(
         nickname: 'Naurah',
-        tone: CompanionTone.casual,
+        tone: CompanionTone.thoughtful,
         customNote: 'Pakai aku-kamu santai',
         memories: [
           CompanionMemoryItem(
@@ -457,13 +485,108 @@ void main() {
         ChatMode.listen,
         profile,
         3,
+        'id',
       );
       expect(prompt, contains('Adaptive Presence'));
       expect(prompt, contains('Level 3'));
       expect(prompt, contains('Naurah'));
-      expect(prompt, contains('Casual & Friendly'));
+      expect(prompt, contains('Thoughtful & Deep'));
       expect(prompt, contains('Pakai aku-kamu santai'));
       expect(prompt, contains('Suka desain UI minimalis'));
+      expect(prompt, contains('natural everyday Indonesian'));
+
+      final lv1Prompt = CompanionChatService.systemPromptFor(
+        ChatMode.listen,
+        null,
+        1,
+        'en',
+      );
+      expect(lv1Prompt, contains('Casual & Friendly'));
+      expect(lv1Prompt, isNot(contains('without being overly familiar')));
+      expect(lv1Prompt, contains('natural conversational English'));
+    });
+
+    testWidgets(
+        'Scan & save immediately persists extracted memories with New badge and one-tap delete',
+        (tester) async {
+      final now = DateTime.utc(2026, 12, 7, 5, 0);
+      await CompanionChatStore.upsertSession(
+        ChatSessionRecord(
+          id: 'chat_mem_scan',
+          title: 'Evening chat',
+          mode: ChatMode.listen,
+          createdAt: now,
+          updatedAt: now,
+          messages: [
+            ChatMessage(
+              id: 'u1',
+              role: 'user',
+              text: 'Aku suka banget minum kopi susu dingin sambil kerja desain.',
+              at: now,
+            ),
+          ],
+        ),
+      );
+
+      final fake = _FakeAiBackend(
+        chunks: const [
+          '- Suka minum kopi susu dingin\n- Suka kerja desain\n',
+        ],
+      );
+      final service = CompanionChatService(
+        backend: fake,
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(
+            service: service,
+            initialSessionId: 'chat_mem_scan',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(LucideIcons.slidersHorizontal));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Scan & save'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Scan & save'));
+      await tester.pumpAndSettle();
+
+      // Saved immediately without a second approval button.
+      expect(find.text('Suka minum kopi susu dingin'), findsOneWidget);
+      expect(find.text('Suka kerja desain'), findsOneWidget);
+      expect(find.text('New'), findsNWidgets(2));
+
+      final stored = await CompanionProfileStore.loadProfile();
+      expect(stored.memories.map((m) => m.text).toList(), [
+        'Suka minum kopi susu dingin',
+        'Suka kerja desain',
+      ]);
+
+      // One-tap delete removes an unwanted memory immediately.
+      await tester.scrollUntilVisible(
+        find.text('Suka minum kopi susu dingin'),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.byTooltip('Delete').first);
+      await tester.pumpAndSettle();
+
+      final afterDelete = await CompanionProfileStore.loadProfile();
+      expect(afterDelete.memories.map((m) => m.text).toList(), [
+        'Suka kerja desain',
+      ]);
     });
 
     test('parseMemorySuggestions cleans bullets, skips NONE and deduplicates',
@@ -625,6 +748,10 @@ void main() {
           .toList();
 
       expect(out.join(), 'Wah hangat banget suasananya!');
+      expect(
+        (capturedBody?['generationConfig'] as Map)['maxOutputTokens'],
+        2048,
+      );
       final contents = capturedBody?['contents'] as List;
       final parts = (contents.last as Map)['parts'] as List;
       expect(parts.length, 2);

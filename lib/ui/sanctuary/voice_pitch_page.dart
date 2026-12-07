@@ -48,6 +48,7 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
   bool _listening = false;
   double? _liveHz;
   VoiceToneAnalysis? _latestTone;
+  int _lastUiUpdateMs = 0;
   String? _statusNote;
   String? _selectedContextTag;
 
@@ -266,10 +267,13 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
           weightScore: wSum / windowCount,
         );
       }
-      setState(() {
-        _liveHz = latestHz;
-        _latestTone = smoothedTone ?? _latestTone;
-      });
+      _liveHz = latestHz;
+      _latestTone = smoothedTone ?? _latestTone;
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      if (nowMs - _lastUiUpdateMs >= 80) {
+        _lastUiUpdateMs = nowMs;
+        setState(() {});
+      }
     }
   }
 
@@ -1297,7 +1301,9 @@ class _SelectableChip extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
             color: selected
@@ -1376,10 +1382,12 @@ class _LivePitchContourChart extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          CustomPaint(
-            painter: _PitchContourPainter(
-              points: snapshot,
-              target: target,
+          RepaintBoundary(
+            child: CustomPaint(
+              painter: _PitchContourPainter(
+                points: snapshot,
+                target: target,
+              ),
             ),
           ),
           if (snapshot.isEmpty)
@@ -1718,8 +1726,9 @@ class _VoiceTrendChartCardState extends State<_VoiceTrendChartCard> {
           gap(12),
           SizedBox(
             height: 168,
-            child: LineChart(
-              LineChartData(
+            child: RepaintBoundary(
+              child: LineChart(
+                LineChartData(
                 minX: 0,
                 maxX: totalX,
                 minY: minY,
@@ -1845,6 +1854,7 @@ class _VoiceTrendChartCardState extends State<_VoiceTrendChartCard> {
                 ],
               ),
             ),
+          ),
           ),
           gap(6),
           Text(

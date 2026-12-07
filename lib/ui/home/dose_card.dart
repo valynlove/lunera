@@ -219,6 +219,7 @@ class DoseCard extends ConsumerWidget {
                         showModalBottomSheet<void>(
                           context: context,
                           isScrollControlled: true,
+                          useSafeArea: true,
                           backgroundColor: Colors.transparent,
                           builder: (_) => CalmInjectionSheet(
                             t: t,
@@ -320,7 +321,7 @@ class DoseCard extends ConsumerWidget {
                                     Text(
                                       unitLabel,
                                       style: tabular(TextStyle(
-                                        fontSize: 10,
+                                        fontSize: 11,
                                         fontWeight: FontWeight.w600,
                                         color: tokens.textSecondary,
                                       )),
@@ -375,8 +376,8 @@ class DoseCard extends ConsumerWidget {
             const SizedBox(height: 16),
 
             // 3. Single Crisp Off-White Primary CTA
-            SizedBox(
-              height: 46,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
               child: FilledButton.icon(
                 onPressed: openDoseSheet,
                 style: FilledButton.styleFrom(

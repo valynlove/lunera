@@ -17,6 +17,7 @@ void showAboutLuneraSheet(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) => const AboutLuneraSheet(),
   );

@@ -63,8 +63,8 @@ class SuppliesPage extends ConsumerWidget {
       label: Text(tr('Add Supply'),
           maxLines: 1, overflow: TextOverflow.ellipsis),
       style: FilledButton.styleFrom(
-        backgroundColor: C.peony,
-        foregroundColor: Colors.white,
+        backgroundColor: C.cloudWhite,
+        foregroundColor: C.obsidianInk,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
@@ -76,6 +76,7 @@ class SuppliesPage extends ConsumerWidget {
       onPressed: () => showModalBottomSheet(
         context: context,
         isScrollControlled: true,
+        useSafeArea: true,
         backgroundColor: Colors.transparent,
         builder: (_) => const PickupAssistantSheet(),
       ),
@@ -175,6 +176,7 @@ class SuppliesPage extends ConsumerWidget {
                           onPressed: () => showModalBottomSheet(
                             context: context,
                             isScrollControlled: true,
+                            useSafeArea: true,
                             backgroundColor: Colors.transparent,
                             builder: (_) => const PickupAssistantSheet(),
                           ),
@@ -479,6 +481,18 @@ class _GenericCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(s.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              if (s.equipmentTypeLabel != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  s.syringeType == 'fixed_needle'
+                      ? '${tr(s.equipmentTypeLabel!)} · 3 µL'
+                      : tr(s.equipmentTypeLabel!),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: C.lavender.withValues(alpha: 0.9)),
+                ),
+              ],
               if (forecast != null) ...[
                 const SizedBox(height: 4),
                 _forecastChip(context, forecast),
@@ -514,6 +528,8 @@ class SupplySheet extends ConsumerStatefulWidget {
 class _SupplySheetState extends ConsumerState<SupplySheet> {
   late bool generic = widget.initial?.generic ?? false;
   late String gtype = widget.initial?.gtype ?? 'syringe';
+  late String? syringeType = widget.initial?.syringeType;
+  late String? needleType = widget.initial?.needleType;
   late final name = TextEditingController(text: widget.initial?.name ?? '');
   late final qty = TextEditingController(
       text: widget.initial == null ? '' : fmt(widget.initial!.qty));
@@ -561,6 +577,8 @@ class _SupplySheetState extends ConsumerState<SupplySheet> {
         initial: old == null ? q : (q > old.initial ? q : old.initial),
         kind: 'generic',
         gtype: gtype,
+        syringeType: gtype == 'syringe' ? syringeType : null,
+        needleType: gtype == 'needle' ? needleType : null,
       );
     } else {
       final p = parseNum(per.text);
@@ -631,6 +649,76 @@ class _SupplySheetState extends ConsumerState<SupplySheet> {
             controller: qty,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(labelText: tr('Quantity'))),
+        if (gtype == 'syringe') ...[
+          gap(12),
+          Text(
+            tr('Syringe dead-space type (optional)'),
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          ),
+          gap(6),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            ChoiceChip(
+              label: Text(tr('Unspecified')),
+              selected: syringeType == null,
+              onSelected: (_) => setState(() => syringeType = null),
+            ),
+            ChoiceChip(
+              label: Text(tr('Standard')),
+              selected: syringeType == 'standard',
+              onSelected: (_) => setState(() => syringeType = 'standard'),
+            ),
+            ChoiceChip(
+              label: Text(tr('Low dead space')),
+              selected: syringeType == 'low_dead_space',
+              onSelected: (_) => setState(() => syringeType = 'low_dead_space'),
+            ),
+            ChoiceChip(
+              label: Text(tr('Fixed needle (3 µL)')),
+              selected: syringeType == 'fixed_needle',
+              onSelected: (_) => setState(() => syringeType = 'fixed_needle'),
+            ),
+          ]),
+          gap(4),
+          Text(
+            tr('Automatically picks the matching dead space when logging an injection.'),
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: C.iconDefault),
+          ),
+        ] else if (gtype == 'needle') ...[
+          gap(12),
+          Text(
+            tr('Needle dead-space type (optional)'),
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+          ),
+          gap(6),
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            ChoiceChip(
+              label: Text(tr('Unspecified')),
+              selected: needleType == null,
+              onSelected: (_) => setState(() => needleType = null),
+            ),
+            ChoiceChip(
+              label: Text(tr('Standard')),
+              selected: needleType == 'standard',
+              onSelected: (_) => setState(() => needleType = 'standard'),
+            ),
+            ChoiceChip(
+              label: Text(tr('Low dead space (17 µL)')),
+              selected: needleType == 'low_dead_space',
+              onSelected: (_) => setState(() => needleType = 'low_dead_space'),
+            ),
+          ]),
+          gap(4),
+          Text(
+            tr('Automatically picks the matching dead space when paired with a syringe.'),
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: C.iconDefault),
+          ),
+        ],
       ] else ...[
         TextField(
             controller: name,

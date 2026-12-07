@@ -439,8 +439,9 @@ class _ExplanationBox extends StatelessWidget {
               label: Text(tr('Read related guide')),
               style: TextButton.styleFrom(
                 foregroundColor: C.lavender,
-                padding: EdgeInsets.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                tapTargetSize: MaterialTapTargetSize.padded,
               ),
             ),
           ],
