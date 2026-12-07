@@ -42,10 +42,32 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
-      version: '3.0.15',
+      version: '3.0.16',
       dateEn: 'December 7, 2026',
       dateId: '7 Desember 2026',
       isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Unified Chatroom Attach Sheet (+), Multi-Photo (up to 4) & On-Device Context: Share up to 4 photos in a single message and optionally attach 100% locally assembled Lunera summaries across 8 categories (Mood, Routine, Workout, Voice, Journey, plus collapsible Care & Tracking) with a verbatim preview before sending—scoped strictly to that message.',
+          textId:
+              'Menu Lampirkan (+) Terpadu, Multi-Foto (maks. 4) & Konteks Lunera Lokal: Kirim hingga 4 foto sekaligus dalam satu pesan dan lampirkan ringkasan lokal dari 8 kategori data Lunera (Mood, Rutinitas, Workout, Suara, Perjalanan, serta data Perawatan lipat) lengkap dengan pratinjau persis sebelum dikirim—hanya berlaku untuk pesan tersebut.',
+        ),
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Warmer Discreet Chatroom Copy: Softened remaining technical wording across Chatroom notices, personality descriptions, and status messages in both English and Indonesian.',
+          textId:
+              'Bahasa Ruang Obrolan Lebih Hangat & Privat: Memperhalus sisa istilah teknis di banner privasi, deskripsi kepribadian, dan pesan status Ruang Obrolan dalam bahasa Indonesia maupun Inggris.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.15',
+      dateEn: 'December 7, 2026',
+      dateId: '7 Desember 2026',
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.fixed,

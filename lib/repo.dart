@@ -1046,7 +1046,14 @@ class Repo {
                 m['text'] is String &&
                 (m['role'] == 'user' || m['role'] == 'model') &&
                 _isValidDate(m['at']) &&
-                (m['imageId'] == null || m['imageId'] is String));
+                (m['imageId'] == null || m['imageId'] is String) &&
+                (m['imageIds'] == null ||
+                    (m['imageIds'] is List &&
+                        (m['imageIds'] as List).every((id) => id is String))) &&
+                (m['contextTags'] == null ||
+                    (m['contextTags'] is List &&
+                        (m['contextTags'] as List)
+                            .every((tag) => tag is String))));
       case 'companionProfile':
         final mems = r['memories'];
         final memsOk = mems == null ||

@@ -2629,8 +2629,8 @@ const Map<String, String> idStrings = {
   'Playful & Witty': 'Ceria & Humoris',
   'Thoughtful & Deep': 'Reflektif & Mendalam',
   'Default': 'Bawaan',
-  'Natural, fluent Gemini-like flow with the ease of a close everyday friend.':
-      'Luwes seperti ngobrol dengan Gemini versi teman dekat—natural, tidak kaku.',
+  'Natural, fluent everyday flow with the ease of a close friend.':
+      'Luwes dan mengalir seperti ngobrol sehari-hari dengan teman dekat—natural, tidak kaku.',
   'Supportive and reassuring, still grounded and human—never scripted.':
       'Suportif dan menenangkan, tetap terasa seperti manusia biasa—bukan skrip konselor.',
   'Expressive, upbeat, light banter & humor, still perceptive when it matters.':
@@ -2664,4 +2664,26 @@ const Map<String, String> idStrings = {
   'New': 'Baru',
   'Saved directly to your account & removable anytime. Medical logs are never added automatically.':
       'Langsung tersimpan di akunmu & bisa dihapus kapan saja. Data medis tidak pernah ditambahkan otomatis.',
+
+  // v3.0.16 Unified Attach Sheet, Multi-Photo (4) & On-Device Lunera Context
+  'Attach': 'Lampirkan',
+  'Attach to this message': 'Lampirkan ke pesan ini',
+  'Attach ({0})': 'Lampirkan ({0})',
+  'Photos': 'Foto',
+  'Add up to 4 photos': 'Pilih hingga 4 foto',
+  '{0} of 4 photos selected': '{0} dari 4 foto dipilih',
+  '{0} {0?photo|photos}': '{0} foto',
+  'EXIF metadata is removed automatically.':
+      'Metadata EXIF dihapus secara otomatis.',
+  'Care & tracking data (3)': 'Data perawatan & pelacakan (3)',
+  'Preview shared summary': 'Lihat ringkasan yang dibagikan',
+  'Preview shared summary ({0})': 'Lihat ringkasan yang dibagikan ({0})',
+  'On-device': 'Disusun di perangkat',
+  'No Lunera context selected. Normal chats stay completely separate from your logs.':
+      'Belum ada konteks Lunera dipilih. Obrolan biasa tidak membawa data pribadimu.',
+  'Add a message (optional)...': 'Tambahkan pesan (opsional)...',
+  'Messages and attached photos are processed privately online. Photo EXIF metadata is stripped automatically, and your logs are never shared unless you attach them.':
+      'Pesan dan foto lampiran diproses secara privat secara online. Metadata EXIF foto dihapus otomatis, dan catatanmu tidak pernah dibagikan kecuali kamu melampirkannya.',
+  'Chatroom service is not enabled on this project yet. Please check your cloud configuration and try again.':
+      'Layanan Ruang Obrolan belum aktif di proyek ini. Periksa konfigurasi cloud lalu coba lagi.',
 };

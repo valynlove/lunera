@@ -10,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../companion_chat.dart';
 import '../../companion_chat_controller.dart';
+import '../../companion_context.dart';
 import '../../l10n.dart';
 import '../../lock.dart';
 import '../../models.dart';
@@ -18,9 +19,9 @@ import '../../theme.dart';
 import '../companion_avatar.dart';
 import '../loaders.dart';
 
-/// Moonlight Chat: a calm, empathetic AI companion space for venting or casual discussion.
-/// Powered by Gemini AI with offline-first local history, cross-device photo sync,
-/// and discreet reply notifications when the user steps away.
+/// Chatroom: a calm, empathetic companion space for venting or casual discussion
+/// with offline-first local history, cross-device multi-photo sync, optional
+/// on-device Lunera context summaries, and discreet reply notifications.
 class CompanionChatPage extends StatefulWidget {
   const CompanionChatPage({
     super.key,
@@ -29,6 +30,7 @@ class CompanionChatPage extends StatefulWidget {
     this.service,
     this.controller,
     this.photoPicker,
+    this.contextSnapshotLoader,
     this.onSaveJournal,
   });
 
@@ -37,6 +39,7 @@ class CompanionChatPage extends StatefulWidget {
   final CompanionChatService? service;
   final CompanionChatController? controller;
   final Future<Uint8List?> Function(ImageSource source)? photoPicker;
+  final Future<LuneraContextSnapshot> Function()? contextSnapshotLoader;
   final Future<void> Function(JournalEntry entry)? onSaveJournal;
 
   @override
@@ -62,8 +65,13 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
   bool _privacyDismissed = false;
   bool _enterToSend = false;
   bool _preparingPhoto = false;
-  ChatImageAttachment? _pendingPhoto;
+  List<ChatImageAttachment> _pendingPhotos = const [];
+  Set<CompanionContextKind> _pendingContexts = <CompanionContextKind>{};
+  LuneraContextSnapshot? _contextSnapshot;
   String? _lastSyncedCompletedId;
+
+  int get _attachmentCount => _pendingPhotos.length + _pendingContexts.length;
+  bool get _hasAttachments => _attachmentCount > 0;
 
   bool get _sending => _controller.isSending;
   bool get _sendingActive => _controller.isSendingFor(_active.id);
@@ -75,8 +83,17 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
       _controller.errorSessionId == _active.id ? _controller.errorDetail : null;
   String? get _retryPrompt =>
       _controller.errorSessionId == _active.id ? _controller.retryPrompt : null;
-  ChatImageAttachment? get _retryImage =>
-      _controller.errorSessionId == _active.id ? _controller.retryImage : null;
+  List<ChatImageAttachment> get _retryImages =>
+      _controller.errorSessionId == _active.id
+          ? _controller.retryImages
+          : const [];
+  String? get _retryAttachedContext => _controller.errorSessionId == _active.id
+      ? _controller.retryAttachedContext
+      : null;
+  List<String> get _retryContextTags =>
+      _controller.errorSessionId == _active.id
+          ? _controller.retryContextTags
+          : const [];
 
   @override
   void initState() {
@@ -372,7 +389,8 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
     _controller.clearError();
     setState(() {
       _active = _createEmptySession(mode ?? ChatMode.listen);
-      _pendingPhoto = null;
+      _pendingPhotos = const [];
+      _pendingContexts = <CompanionContextKind>{};
     });
   }
 
@@ -403,126 +421,108 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
-  Future<void> _openPhotoSourceSheet() async {
-    if (_sending || _preparingPhoto) return;
-    HapticFeedback.selectionClick();
-    if (!_supportsCamera) {
-      await _pickAndCompressPhoto(ImageSource.gallery);
-      return;
-    }
-
-    final tokens = context.lunera;
-    final source = await showSheet<ImageSource>(
-      context,
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Icon(LucideIcons.imagePlus,
-                  size: 18, color: tokens.brandLavender),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  tr('Attach a photo'),
-                  style: display(19, color: tokens.textPrimary),
-                ),
-              ),
-            ],
-          ),
-          gap(6),
-          Text(
-            tr('EXIF metadata (like GPS) is stripped automatically. Photos sync privately to your account and are deleted if you delete this chat.'),
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.45,
-              color: tokens.textSecondary,
-            ),
-          ),
-          gap(14),
-          ListTile(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: tokens.border),
-            ),
-            tileColor: tokens.surface,
-            leading: Icon(LucideIcons.camera, color: tokens.brandLavender),
-            title: Text(tr('Take a photo')),
-            subtitle: Text(
-              tr('Share a selfie or moment from your camera'),
-              style: TextStyle(fontSize: 12, color: tokens.textSecondary),
-            ),
-            onTap: () => Navigator.pop(context, ImageSource.camera),
-          ),
-          gap(8),
-          ListTile(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: tokens.border),
-            ),
-            tileColor: tokens.surface,
-            leading: Icon(LucideIcons.image, color: tokens.powderBlue),
-            title: Text(tr('Choose from gallery')),
-            subtitle: Text(
-              tr('Pick a photo from your device'),
-              style: TextStyle(fontSize: 12, color: tokens.textSecondary),
-            ),
-            onTap: () => Navigator.pop(context, ImageSource.gallery),
-          ),
-        ],
-      ),
-    );
-    if (source == null || !mounted) return;
-    await _pickAndCompressPhoto(source);
+  Future<LuneraContextSnapshot> _loadContextSnapshot() async {
+    final snap = widget.contextSnapshotLoader != null
+        ? await widget.contextSnapshotLoader!()
+        : await LuneraContextSnapshot.loadFromContext(
+            context,
+            uid: _repo?.uid,
+          );
+    _contextSnapshot = snap;
+    return snap;
   }
 
-  Future<void> _pickAndCompressPhoto(ImageSource source) async {
-    Uint8List? rawBytes;
-    String? fileName;
+  Future<void> _openAttachSheet({bool expandPhotos = false}) async {
+    if (_sending || _preparingPhoto) return;
+    HapticFeedback.selectionClick();
+    final snapshot = await _loadContextSnapshot();
+    if (!mounted) return;
 
+    await showSheet<void>(
+      context,
+      _CompanionAttachSheet(
+        snapshot: snapshot,
+        initialPhotos: _pendingPhotos,
+        initialContexts: _pendingContexts,
+        initialPhotosExpanded: expandPhotos,
+        supportsCamera: _supportsCamera,
+        onPickPhotos: (source, currentCount) =>
+            _pickAndCompressPhotos(source, currentCount: currentCount),
+        onChanged: (photos, contexts) {
+          if (!mounted) return;
+          setState(() {
+            _pendingPhotos = photos;
+            _pendingContexts = contexts;
+          });
+        },
+      ),
+    );
+  }
+
+  Future<List<ChatImageAttachment>> _pickAndCompressPhotos(
+    ImageSource source, {
+    required int currentCount,
+  }) async {
+    final remaining = kMaxChatPhotosPerMessage - currentCount;
+    if (remaining <= 0) return const [];
+
+    final rawFiles = <(Uint8List bytes, String? name)>[];
     try {
       if (widget.photoPicker != null) {
-        rawBytes = await widget.photoPicker!(source);
-        fileName = 'photo.jpg';
+        final raw = await widget.photoPicker!(source);
+        if (raw != null && raw.isNotEmpty) {
+          rawFiles.add((raw, 'photo.jpg'));
+        }
+      } else if (source == ImageSource.gallery) {
+        final pickedList = await Lock.instance.suppressLockDuring(() async {
+          final picker = ImagePicker();
+          return picker.pickMultiImage(
+            maxWidth: 1600,
+            maxHeight: 1600,
+            imageQuality: 90,
+            limit: remaining,
+          );
+        });
+        for (final picked in pickedList.take(remaining)) {
+          final bytes = await picked.readAsBytes();
+          if (bytes.isNotEmpty) rawFiles.add((bytes, picked.name));
+        }
       } else {
         final picked = await Lock.instance.suppressLockDuring(() async {
           final picker = ImagePicker();
           return picker.pickImage(
-            source: source,
+            source: ImageSource.camera,
             maxWidth: 1600,
             maxHeight: 1600,
             imageQuality: 90,
           );
         });
-        if (picked == null) return;
-        fileName = picked.name;
-        rawBytes = await picked.readAsBytes();
+        if (picked != null) {
+          final bytes = await picked.readAsBytes();
+          if (bytes.isNotEmpty) rawFiles.add((bytes, picked.name));
+        }
       }
     } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('Could not open photo picker.'))),
-      );
-      return;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr('Could not open photo picker.'))),
+        );
+      }
+      return const [];
     }
 
-    if (rawBytes == null || rawBytes.isEmpty || !mounted) return;
+    if (rawFiles.isEmpty || !mounted) return const [];
 
     setState(() => _preparingPhoto = true);
-    final compressed = await compressCompanionPhoto(
-      rawBytes,
-      fileName: fileName,
-    );
-    if (!mounted) return;
-    setState(() {
-      _preparingPhoto = false;
-      if (compressed != null) {
-        _pendingPhoto = compressed;
-      }
-    });
+    final compressed = <ChatImageAttachment>[];
+    for (final (bytes, name) in rawFiles) {
+      final item = await compressCompanionPhoto(bytes, fileName: name);
+      if (item != null) compressed.add(item);
+    }
+    if (!mounted) return compressed;
+    setState(() => _preparingPhoto = false);
 
-    if (compressed == null && mounted) {
+    if (compressed.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -530,32 +530,58 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
         ),
       );
     }
+    return compressed;
   }
 
   Future<void> _sendMessage([
     String? presetText,
-    ChatImageAttachment? presetImage,
+    List<ChatImageAttachment>? presetImages,
+    String? presetContext,
+    List<String>? presetContextTags,
   ]) async {
     if (_sending || _preparingPhoto) return;
     final raw = (presetText ?? _inputCtrl.text).trim();
-    final photo = presetImage ?? _pendingPhoto;
-    if (raw.isEmpty && photo == null) return;
+    final photos = presetImages ?? _pendingPhotos;
+    final selectedKinds = presetContext == null ? _pendingContexts : const <CompanionContextKind>{};
+
+    String? attachedContext = presetContext;
+    List<String> contextTags = presetContextTags ?? const [];
+    final prefs = maybePrefsFrom(context);
+    if (attachedContext == null && selectedKinds.isNotEmpty) {
+      final snap = _contextSnapshot ?? await _loadContextSnapshot();
+      if (!mounted) return;
+      final built = snap.buildAttachedBlock(selectedKinds, lang: L10n.code);
+      if (built.isNotEmpty) {
+        attachedContext = built;
+        contextTags = [
+          for (final k in CompanionContextKind.values)
+            if (selectedKinds.contains(k)) k.key,
+        ];
+      }
+    }
+
+    if (raw.isEmpty && photos.isEmpty && (attachedContext ?? '').isEmpty) return;
 
     HapticFeedback.lightImpact();
     if (presetText == null) {
       _inputCtrl.clear();
     }
-    if (presetImage == null && _pendingPhoto != null) {
-      setState(() => _pendingPhoto = null);
+    if (presetImages == null &&
+        (_pendingPhotos.isNotEmpty || _pendingContexts.isNotEmpty)) {
+      setState(() {
+        _pendingPhotos = const [];
+        _pendingContexts = <CompanionContextKind>{};
+      });
     }
 
-    final prefs = maybePrefsFrom(context);
     final bond = companionChatBondInfo(_bondPats);
     final completed = await _controller.sendMessage(
       service: _service,
       session: _active,
       text: raw,
-      image: photo,
+      images: photos,
+      attachedContext: attachedContext,
+      contextTags: contextTags,
       profile: _profile,
       bondLevel: bond.level,
       repo: _repo,
@@ -577,18 +603,20 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
 
   Future<void> _retryLastMessage() async {
     final prompt = _retryPrompt;
-    final retryImg = _retryImage;
-    if ((prompt == null && retryImg == null) || _sending) return;
+    final retryImgs = _retryImages;
+    final retryCtx = _retryAttachedContext;
+    final retryTags = _retryContextTags;
+    if ((prompt == null && retryImgs.isEmpty && retryCtx == null) || _sending) {
+      return;
+    }
     // Remove the trailing unanswered user message before retrying so it isn't duplicated.
     if (_active.messages.isNotEmpty && _active.messages.last.isUser) {
       final removed = _active.messages.last;
       if (removed.hasImage) {
-        await CompanionChatMediaStore.deleteLocal([removed.imageId!],
-            uid: _repo?.uid);
+        final ids = removed.allImageIds;
+        await CompanionChatMediaStore.deleteLocal(ids, uid: _repo?.uid);
         unawaited(
-          _repo
-              ?.deleteCompanionChatMedia([removed.imageId!])
-              .catchError((_) {}),
+          _repo?.deleteCompanionChatMedia(ids).catchError((_) {}),
         );
       }
       final trimmed = _active.copyWith(
@@ -596,7 +624,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
       );
       setState(() => _active = trimmed);
     }
-    await _sendMessage(prompt ?? '', retryImg);
+    await _sendMessage(prompt ?? '', retryImgs, retryCtx, retryTags);
   }
 
   void _openHistorySheet() {
@@ -678,7 +706,8 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                           _controller.clearError();
                           setState(() {
                             _active = s;
-                            _pendingPhoto = null;
+                            _pendingPhotos = const [];
+                            _pendingContexts = <CompanionContextKind>{};
                           });
                           _scrollToBottom();
                         },
@@ -1027,7 +1056,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                           const SizedBox(width: 9),
                           Expanded(
                             child: Text(
-                              tr('Replies and attached photos use Gemini AI (Free Tier). EXIF data is removed automatically, and your dose/lab logs are never auto-shared.'),
+                              tr('Messages and attached photos are processed privately online. Photo EXIF metadata is stripped automatically, and your logs are never shared unless you attach them.'),
                               style: TextStyle(
                                 fontSize: 11.5,
                                 height: 1.4,
@@ -1077,7 +1106,8 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                                 final msg = _active.messages[index];
                                 return _MessageBubble(
                                   text: msg.text,
-                                  imageId: msg.imageId,
+                                  imageIds: msg.allImageIds,
+                                  contextTags: msg.contextTags,
                                   isUser: msg.isUser,
                                   isStreaming: false,
                                   loadingLabel: loadingLabel,
@@ -1137,7 +1167,9 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                               ],
                             ),
                           ),
-                          if (_retryPrompt != null || _retryImage != null)
+                          if (_retryPrompt != null ||
+                              _retryImages.isNotEmpty ||
+                              _retryAttachedContext != null)
                             TextButton(
                               onPressed: _retryLastMessage,
                               child: Text(tr('Retry')),
@@ -1150,7 +1182,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                 // Quick Starter Chips (shown when chat is fresh)
                 if (_active.messages.isEmpty &&
                     !_sendingActive &&
-                    _pendingPhoto == null &&
+                    !_hasAttachments &&
                     !_preparingPhoto)
                   SizedBox(
                     height: 40,
@@ -1214,68 +1246,57 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                             ),
                           ),
                         )
-                      else if (_pendingPhoto != null)
+                      else if (_hasAttachments)
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Container(
-                            padding: const EdgeInsets.fromLTRB(8, 8, 6, 8),
-                            decoration: BoxDecoration(
-                              color: tokens.surface,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: accent.withValues(alpha: 0.4),
-                              ),
-                            ),
-                            child: Row(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: SizedBox(
+                            height: 34,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
                               children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(9),
-                                  child: Image.memory(
-                                    _pendingPhoto!.bytes,
-                                    width: 44,
-                                    height: 44,
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        tr('Photo ready to share'),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: tokens.textPrimary,
-                                        ),
+                                if (_pendingPhotos.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: _StagingPill(
+                                      icon: LucideIcons.image,
+                                      label: tr(
+                                        '{0} {0?photo|photos}',
+                                        [_pendingPhotos.length],
                                       ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        tr('{0} KB • EXIF removed', [
-                                          (_pendingPhoto!.byteLength / 1024)
-                                              .ceil()
-                                        ]),
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: tokens.textSecondary,
-                                        ),
-                                      ),
-                                    ],
+                                      accent: tokens.brandLavender,
+                                      onTap: _sending
+                                          ? null
+                                          : () => _openAttachSheet(
+                                                expandPhotos: true,
+                                              ),
+                                      onRemove: _sending
+                                          ? null
+                                          : () => setState(
+                                                () => _pendingPhotos = const [],
+                                              ),
+                                    ),
                                   ),
-                                ),
-                                IconButton(
-                                  tooltip: tr('Remove photo'),
-                                  onPressed: _sending
-                                      ? null
-                                      : () =>
-                                          setState(() => _pendingPhoto = null),
-                                  icon: Icon(LucideIcons.x,
-                                      size: 16, color: tokens.textSecondary),
-                                ),
+                                for (final kind in CompanionContextKind.values)
+                                  if (_pendingContexts.contains(kind))
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      child: _StagingPill(
+                                        label: kind.labelFor(L10n.code),
+                                        accent: kind.isCareDetail
+                                            ? tokens.warning
+                                            : tokens.brandLavender,
+                                        onTap: _sending
+                                            ? null
+                                            : () => _openAttachSheet(),
+                                        onRemove: _sending
+                                            ? null
+                                            : () => setState(() {
+                                                  _pendingContexts = {
+                                                    ..._pendingContexts
+                                                  }..remove(kind);
+                                                }),
+                                      ),
+                                    ),
                               ],
                             ),
                           ),
@@ -1286,28 +1307,69 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                           SizedBox(
                             width: 44,
                             height: 46,
-                            child: IconButton(
-                              tooltip: tr('Attach a photo'),
-                              style: IconButton.styleFrom(
-                                backgroundColor: _pendingPhoto != null
-                                    ? accent.withValues(alpha: 0.2)
-                                    : tokens.surface,
-                                foregroundColor: _pendingPhoto != null
-                                    ? accent
-                                    : tokens.textSecondary,
-                                side: BorderSide(
-                                  color: _pendingPhoto != null
-                                      ? accent.withValues(alpha: 0.5)
-                                      : tokens.border,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Positioned.fill(
+                                  child: IconButton(
+                                    tooltip: tr('Attach'),
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: _hasAttachments
+                                          ? accent.withValues(alpha: 0.2)
+                                          : tokens.surface,
+                                      foregroundColor: _hasAttachments
+                                          ? accent
+                                          : tokens.textSecondary,
+                                      side: BorderSide(
+                                        color: _hasAttachments
+                                            ? accent.withValues(alpha: 0.5)
+                                            : tokens.border,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    onPressed: (_sending || _preparingPhoto)
+                                        ? null
+                                        : () => _openAttachSheet(),
+                                    icon: const Icon(LucideIcons.plus, size: 19),
+                                  ),
                                 ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              onPressed: (_sending || _preparingPhoto)
-                                  ? null
-                                  : _openPhotoSourceSheet,
-                              icon: const Icon(LucideIcons.imagePlus, size: 19),
+                                if (_attachmentCount > 0)
+                                  Positioned(
+                                    top: -4,
+                                    right: -4,
+                                    child: IgnorePointer(
+                                      child: Container(
+                                        constraints: const BoxConstraints(
+                                          minWidth: 18,
+                                          minHeight: 18,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: tokens.primary,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                          border: Border.all(
+                                            color: tokens.sectionBackground,
+                                            width: 1.5,
+                                          ),
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          '$_attachmentCount',
+                                          style: const TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w800,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -1329,8 +1391,8 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                                   _enterToSend ? (_) => _sendMessage() : null,
                               decoration: InputDecoration(
                                 counterText: '',
-                                hintText: _pendingPhoto != null
-                                    ? tr('Add a note about this photo (optional)...')
+                                hintText: _hasAttachments
+                                    ? tr('Add a message (optional)...')
                                     : tr('Write whatever is on your mind...'),
                                 contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 14, vertical: 11),
@@ -1666,7 +1728,7 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
         CompanionTone.casual => (
             name: tr('Casual & Friendly'),
             desc: tr(
-                'Natural, fluent Gemini-like flow with the ease of a close everyday friend.'),
+                'Natural, fluent everyday flow with the ease of a close friend.'),
             sample: tr(
                 'Oof, rough one huh? Step away from the screen for a bit if you can. Do you want to vent about what drained you today, or talk about something totally random to reset?'),
             isDefault: true,
@@ -2226,10 +2288,603 @@ class _CompanionProfileSheetState extends State<_CompanionProfileSheet> {
   }
 }
 
+class _StagingPill extends StatelessWidget {
+  const _StagingPill({
+    this.icon,
+    required this.label,
+    required this.accent,
+    this.onTap,
+    this.onRemove,
+  });
+
+  final IconData? icon;
+  final String label;
+  final Color accent;
+  final VoidCallback? onTap;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    return Material(
+      color: tokens.elevatedSurface,
+      shape: StadiumBorder(
+        side: BorderSide(color: accent.withValues(alpha: 0.4)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 4, 4, 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 13.5, color: accent),
+                const SizedBox(width: 5),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 2),
+              InkResponse(
+                onTap: onRemove,
+                radius: 14,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(
+                    LucideIcons.x,
+                    size: 12.5,
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompanionAttachSheet extends StatefulWidget {
+  const _CompanionAttachSheet({
+    required this.snapshot,
+    required this.initialPhotos,
+    required this.initialContexts,
+    required this.initialPhotosExpanded,
+    required this.supportsCamera,
+    required this.onPickPhotos,
+    required this.onChanged,
+  });
+
+  final LuneraContextSnapshot snapshot;
+  final List<ChatImageAttachment> initialPhotos;
+  final Set<CompanionContextKind> initialContexts;
+  final bool initialPhotosExpanded;
+  final bool supportsCamera;
+  final Future<List<ChatImageAttachment>> Function(
+    ImageSource source,
+    int currentCount,
+  ) onPickPhotos;
+  final void Function(
+    List<ChatImageAttachment> photos,
+    Set<CompanionContextKind> contexts,
+  ) onChanged;
+
+  @override
+  State<_CompanionAttachSheet> createState() => _CompanionAttachSheetState();
+}
+
+class _CompanionAttachSheetState extends State<_CompanionAttachSheet> {
+  late List<ChatImageAttachment> _photos;
+  late Set<CompanionContextKind> _selected;
+  late bool _photosExpanded;
+  bool _careExpanded = false;
+  bool _previewExpanded = false;
+  bool _picking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _photos = List<ChatImageAttachment>.from(widget.initialPhotos);
+    _selected = Set<CompanionContextKind>.from(widget.initialContexts);
+    _photosExpanded = widget.initialPhotosExpanded || _photos.isNotEmpty;
+    _careExpanded = _selected.any((k) => k.isCareDetail);
+  }
+
+  void _emit() {
+    widget.onChanged(
+      List<ChatImageAttachment>.unmodifiable(_photos),
+      Set<CompanionContextKind>.from(_selected),
+    );
+  }
+
+  Future<void> _pick(ImageSource source) async {
+    if (_picking || _photos.length >= kMaxChatPhotosPerMessage) return;
+    setState(() => _picking = true);
+    try {
+      final added = await widget.onPickPhotos(source, _photos.length);
+      if (!mounted || added.isEmpty) return;
+      final remaining = kMaxChatPhotosPerMessage - _photos.length;
+      setState(() {
+        _photos = [..._photos, ...added.take(remaining)];
+        _photosExpanded = true;
+      });
+      _emit();
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  IconData _iconFor(CompanionContextKind kind) => switch (kind) {
+        CompanionContextKind.mood => LucideIcons.smile,
+        CompanionContextKind.routine => LucideIcons.clock,
+        CompanionContextKind.workout => LucideIcons.dumbbell,
+        CompanionContextKind.voice => LucideIcons.audioLines,
+        CompanionContextKind.journey => LucideIcons.sparkles,
+        CompanionContextKind.supplies => LucideIcons.package,
+        CompanionContextKind.body => LucideIcons.ruler,
+        CompanionContextKind.labs => LucideIcons.activity,
+      };
+
+  Widget _buildContextRow(
+    LuneraColors tokens,
+    CompanionContextItem item,
+  ) {
+    final isCare = item.kind.isCareDetail;
+    final selected = _selected.contains(item.kind);
+    final accent = isCare ? tokens.warning : tokens.brandLavender;
+    final enabled = item.hasData;
+
+    return InkWell(
+      onTap: enabled
+          ? () {
+              HapticFeedback.selectionClick();
+              setState(() {
+                if (selected) {
+                  _selected.remove(item.kind);
+                } else {
+                  _selected.add(item.kind);
+                }
+              });
+              _emit();
+            }
+          : null,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 50),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+        decoration: BoxDecoration(
+          color: selected ? accent.withValues(alpha: 0.10) : Colors.transparent,
+          border: Border(
+            bottom: BorderSide(color: tokens.border.withValues(alpha: 0.6)),
+          ),
+        ),
+        child: Opacity(
+          opacity: enabled ? 1.0 : 0.55,
+          child: Row(
+            children: [
+              Icon(
+                _iconFor(item.kind),
+                size: 17,
+                color: selected ? accent : tokens.textSecondary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            item.title,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: tokens.textPrimary,
+                            ),
+                          ),
+                        ),
+                        if (isCare) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: tokens.warning,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      item.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: tokens.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: selected ? accent : Colors.transparent,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: selected ? accent : tokens.border,
+                    width: 1.5,
+                  ),
+                ),
+                child: selected
+                    ? Icon(
+                        LucideIcons.check,
+                        size: 13,
+                        color: tokens.sectionBackground,
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    final lang = L10n.code;
+    final items = widget.snapshot.buildItems(lang: lang);
+    final dailyItems = items.where((i) => !i.kind.isCareDetail).toList();
+    final careItems = items.where((i) => i.kind.isCareDetail).toList();
+    final careSelectedCount =
+        careItems.where((i) => _selected.contains(i.kind)).length;
+    final previewText = widget.snapshot.buildAttachedBlock(_selected, lang: lang);
+    final total = _photos.length + _selected.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                tr('Attach to this message'),
+                style: display(18, color: tokens.textPrimary),
+              ),
+            ),
+            IconButton(
+              tooltip: tr('Dismiss'),
+              onPressed: () => Navigator.pop(context),
+              icon: Icon(LucideIcons.x, size: 18, color: tokens.textSecondary),
+            ),
+          ],
+        ),
+        Divider(height: 1, color: tokens.border.withValues(alpha: 0.7)),
+
+        // 1. Single Photo Row (expands inline strip on tap)
+        InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _photosExpanded = !_photosExpanded);
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 50),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+            decoration: BoxDecoration(
+              color: _photos.isNotEmpty
+                  ? tokens.brandLavender.withValues(alpha: 0.08)
+                  : Colors.transparent,
+              border: Border(
+                bottom: BorderSide(color: tokens.border.withValues(alpha: 0.6)),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  LucideIcons.image,
+                  size: 17,
+                  color: _photos.isNotEmpty
+                      ? tokens.brandLavender
+                      : tokens.textSecondary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tr('Photos'),
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        _photos.isEmpty
+                            ? tr('Add up to 4 photos')
+                            : tr('{0} of 4 photos selected', [_photos.length]),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: tokens.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  _photosExpanded
+                      ? LucideIcons.chevronUp
+                      : LucideIcons.chevronDown,
+                  size: 16,
+                  color: tokens.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_photosExpanded)
+          Container(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 12),
+            decoration: BoxDecoration(
+              color: tokens.background.withValues(alpha: 0.55),
+              border: Border(
+                bottom: BorderSide(color: tokens.border.withValues(alpha: 0.6)),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_photos.isNotEmpty) ...[
+                  SizedBox(
+                    height: 60,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _photos.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (_, i) {
+                        final photo = _photos[i];
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(11),
+                              child: Image.memory(
+                                photo.bytes,
+                                width: 58,
+                                height: 58,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            Positioned(
+                              top: 2,
+                              right: 2,
+                              child: GestureDetector(
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() {
+                                    _photos = [..._photos]..removeAt(i);
+                                  });
+                                  _emit();
+                                },
+                                child: Container(
+                                  width: 20,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                    color: tokens.sectionBackground
+                                        .withValues(alpha: 0.85),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    LucideIcons.x,
+                                    size: 12,
+                                    color: tokens.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  gap(8),
+                ],
+                if (_photos.length < kMaxChatPhotosPerMessage)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _picking
+                            ? null
+                            : () => _pick(ImageSource.gallery),
+                        icon: const Icon(LucideIcons.imagePlus, size: 15),
+                        label: Text(tr('Choose from gallery')),
+                      ),
+                      if (widget.supportsCamera)
+                        OutlinedButton.icon(
+                          onPressed: _picking
+                              ? null
+                              : () => _pick(ImageSource.camera),
+                          icon: const Icon(LucideIcons.camera, size: 15),
+                          label: Text(tr('Take a photo')),
+                        ),
+                    ],
+                  ),
+                const SizedBox(height: 5),
+                Text(
+                  tr('EXIF metadata is removed automatically.'),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+        // 2. Five Everyday Lunera Context Rows
+        for (final item in dailyItems) _buildContextRow(tokens, item),
+
+        // 3. Progressive Disclosure Accordion for Care & Tracking (3)
+        InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _careExpanded = !_careExpanded);
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 46),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+            decoration: BoxDecoration(
+              color: tokens.background.withValues(alpha: 0.35),
+              border: Border(
+                bottom: BorderSide(color: tokens.border.withValues(alpha: 0.6)),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: tokens.warning,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    careSelectedCount > 0
+                        ? '${tr('Care & tracking data (3)')} · $careSelectedCount'
+                        : tr('Care & tracking data (3)'),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: careSelectedCount > 0
+                          ? tokens.warning
+                          : tokens.textSecondary,
+                    ),
+                  ),
+                ),
+                Icon(
+                  _careExpanded
+                      ? LucideIcons.chevronUp
+                      : LucideIcons.chevronDown,
+                  size: 16,
+                  color: tokens.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_careExpanded)
+          for (final item in careItems) _buildContextRow(tokens, item),
+
+        gap(10),
+
+        // 4. Collapsible Verbatim Shared Summary Preview
+        InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _previewExpanded = !_previewExpanded);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _selected.isNotEmpty
+                        ? tr('Preview shared summary ({0})', [_selected.length])
+                        : tr('Preview shared summary'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ),
+                Text(
+                  tr('On-device'),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: tokens.success,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  _previewExpanded
+                      ? LucideIcons.chevronUp
+                      : LucideIcons.chevronDown,
+                  size: 15,
+                  color: tokens.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_previewExpanded) ...[
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: tokens.background,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: tokens.border),
+            ),
+            child: Text(
+              previewText.isNotEmpty
+                  ? previewText
+                  : tr('No Lunera context selected. Normal chats stay completely separate from your logs.'),
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.5,
+                fontStyle:
+                    previewText.isEmpty ? FontStyle.italic : FontStyle.normal,
+                color: previewText.isEmpty
+                    ? tokens.textSecondary
+                    : tokens.textPrimary,
+              ),
+            ),
+          ),
+        ],
+        gap(12),
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(
+            total > 0 ? tr('Attach ({0})', [total]) : tr('Done'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
     required this.text,
-    this.imageId,
+    this.imageIds = const [],
+    this.contextTags = const [],
     required this.isUser,
     required this.isStreaming,
     required this.loadingLabel,
@@ -2240,7 +2895,8 @@ class _MessageBubble extends StatelessWidget {
   });
 
   final String text;
-  final String? imageId;
+  final List<String> imageIds;
+  final List<String> contextTags;
   final bool isUser;
   final bool isStreaming;
   final String loadingLabel;
@@ -2253,6 +2909,12 @@ class _MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.lunera;
     final timeStr = DateFormat('HH:mm').format(timestamp);
+    final imgs = imageIds;
+    final tagLabels = [
+      for (final raw in contextTags)
+        if (CompanionContextKind.fromKey(raw) != null)
+          CompanionContextKind.fromKey(raw)!.labelFor(L10n.code),
+    ];
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -2298,13 +2960,47 @@ class _MessageBubble extends StatelessWidget {
             crossAxisAlignment:
                 isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
             children: [
-              if (imageId != null && imageId!.isNotEmpty) ...[
+              if (imgs.length == 1) ...[
                 _ChatPhotoPreview(
-                  imageId: imageId!,
+                  imageId: imgs.first,
                   uid: uid,
                   repo: repo,
                 ),
-                if (text.isNotEmpty) const SizedBox(height: 8),
+                if (tagLabels.isNotEmpty || text.isNotEmpty)
+                  const SizedBox(height: 8),
+              ] else if (imgs.length > 1) ...[
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 6,
+                    mainAxisSpacing: 6,
+                    childAspectRatio: 1.15,
+                  ),
+                  itemCount: imgs.length,
+                  itemBuilder: (_, i) => _ChatPhotoPreview(
+                    imageId: imgs[i],
+                    uid: uid,
+                    repo: repo,
+                    compact: true,
+                  ),
+                ),
+                if (tagLabels.isNotEmpty || text.isNotEmpty)
+                  const SizedBox(height: 8),
+              ],
+              if (tagLabels.isNotEmpty) ...[
+                Text(
+                  tagLabels.join(' · '),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: isUser
+                        ? Colors.white.withValues(alpha: 0.88)
+                        : tokens.brandLavender,
+                  ),
+                ),
+                if (text.isNotEmpty) const SizedBox(height: 5),
               ],
               if (isStreaming && text.isEmpty)
                 AiShimmerIndicator(
@@ -2343,11 +3039,13 @@ class _ChatPhotoPreview extends StatefulWidget {
     required this.imageId,
     required this.uid,
     required this.repo,
+    this.compact = false,
   });
 
   final String imageId;
   final String? uid;
   final Repo? repo;
+  final bool compact;
 
   @override
   State<_ChatPhotoPreview> createState() => _ChatPhotoPreviewState();
@@ -2439,28 +3137,36 @@ class _ChatPhotoPreviewState extends State<_ChatPhotoPreview> {
   Widget build(BuildContext context) {
     final tokens = context.lunera;
     if (_loading) {
-      return const LuneraSkeletonBox(width: 210, height: 150, radius: 13);
+      return widget.compact
+          ? const LuneraSkeletonBox(
+              width: double.infinity,
+              height: double.infinity,
+              radius: 11,
+            )
+          : const LuneraSkeletonBox(width: 210, height: 150, radius: 13);
     }
     final bytes = _bytes;
     if (bytes == null) {
       return Container(
-        width: 200,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        width: widget.compact ? double.infinity : 200,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: 0.22),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(11),
           border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(LucideIcons.imageOff, size: 16, color: Colors.white70),
-            const SizedBox(width: 8),
+            const Icon(LucideIcons.imageOff, size: 15, color: Colors.white70),
+            const SizedBox(width: 6),
             Flexible(
               child: Text(
                 tr('Photo unavailable offline'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11,
                   color: tokens.textPrimary.withValues(alpha: 0.88),
                 ),
               ),
@@ -2473,17 +3179,24 @@ class _ChatPhotoPreviewState extends State<_ChatPhotoPreview> {
     return GestureDetector(
       onTap: () => _openLightbox(context, bytes),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(13),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 230,
-            maxHeight: 240,
-          ),
-          child: Image.memory(
-            bytes,
-            fit: BoxFit.cover,
-          ),
-        ),
+        borderRadius: BorderRadius.circular(widget.compact ? 11 : 13),
+        child: widget.compact
+            ? Image.memory(
+                bytes,
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: double.infinity,
+              )
+            : ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: 230,
+                  maxHeight: 240,
+                ),
+                child: Image.memory(
+                  bytes,
+                  fit: BoxFit.cover,
+                ),
+              ),
       ),
     );
   }

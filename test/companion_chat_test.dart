@@ -11,12 +11,16 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:lunera/companion_chat.dart';
 import 'package:lunera/companion_chat_controller.dart';
+import 'package:lunera/companion_context.dart';
 import 'package:lunera/l10n.dart';
+import 'package:lunera/milestones.dart';
 import 'package:lunera/models.dart';
+import 'package:lunera/moments.dart';
 import 'package:lunera/repo.dart';
 import 'package:lunera/theme.dart';
 import 'package:lunera/ui/loaders.dart';
 import 'package:lunera/ui/sanctuary/companion_chat_page.dart';
+import 'package:lunera/voice_pitch.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeAiBackend implements CompanionAiBackend {
@@ -33,6 +37,8 @@ class _FakeAiBackend implements CompanionAiBackend {
   final Completer<void>? gate;
   final List<String> calledModels = [];
   final List<ChatImageAttachment?> receivedImages = [];
+  final List<List<ChatImageAttachment>> receivedImageLists = [];
+  final List<String> receivedUserMessages = [];
   final List<double> receivedTemperatures = [];
   final List<String> receivedSystemInstructions = [];
 
@@ -44,9 +50,12 @@ class _FakeAiBackend implements CompanionAiBackend {
     required String userMessage,
     required double temperature,
     ChatImageAttachment? image,
+    List<ChatImageAttachment> images = const [],
   }) async* {
     calledModels.add(modelName);
     receivedImages.add(image);
+    receivedImageLists.add(images);
+    receivedUserMessages.add(userMessage);
     receivedTemperatures.add(temperature);
     receivedSystemInstructions.add(systemInstruction);
     if (gate != null) {
@@ -1026,10 +1035,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Open photo source bottom sheet (Android test default) and choose gallery.
-      await tester.tap(find.byIcon(LucideIcons.imagePlus));
+      // Open unified Attach (+) sheet, expand Photos, pick from gallery, attach Mood context, and send.
+      await tester.tap(find.byIcon(LucideIcons.plus));
       await tester.pumpAndSettle();
-      expect(find.text('Attach a photo'), findsOneWidget);
+      expect(find.text('Attach to this message'), findsOneWidget);
+      expect(find.text('Photos'), findsOneWidget);
+      expect(find.textContaining('AI'), findsNothing);
+      expect(find.textContaining('Gemini'), findsNothing);
+
+      // Expand Photos row and pick 2 photos (testing multi-photo up to 4).
+      await tester.tap(find.text('Photos'));
+      await tester.pumpAndSettle();
       expect(find.text('Take a photo'), findsOneWidget);
       expect(find.text('Choose from gallery'), findsOneWidget);
 
@@ -1040,19 +1056,420 @@ void main() {
       });
       await tester.pumpAndSettle();
 
-      expect(find.text('Photo ready to share'), findsOneWidget);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Choose from gallery'));
+        await tester.pump();
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      });
+      await tester.pumpAndSettle();
 
-      // Send photo with caption via Send button.
+      expect(find.text('2 of 4 photos selected'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Attach (2)'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Attach (2)'));
+      await tester.pumpAndSettle();
+
+      // Compact single-line staging pill appears above composer.
+      expect(find.text('2 photos'), findsOneWidget);
+
+      // Send photos with caption via Send button.
       await tester.enterText(find.byType(TextField), 'Selfie habis jalan sore');
       await tester.tap(find.byIcon(LucideIcons.sendHorizontal));
       await tester.pumpAndSettle();
 
       expect(fake.receivedImages.length, 1);
-      expect(fake.receivedImages.first, isNotNull);
+      expect(fake.receivedImageLists.single.length, 2);
       expect(find.text('Selfie habis jalan sore'), findsOneWidget);
       expect(
           find.text('Kelihatannya hangat dan nyaman banget!'), findsOneWidget);
       expect(find.byType(Image), findsWidgets);
+    });
+
+    testWidgets(
+        'attaches on-device Lunera context for one turn only and keeps next turn private',
+        (tester) async {
+      final now = DateTime(2026, 12, 7, 13, 0);
+      final fake = _FakeAiBackend(
+        chunks: const ['Paham banget, istirahat dulu ya malam ini.'],
+      );
+      final service = CompanionChatService(
+        backend: fake,
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final ctrl = CompanionChatController(observeLifecycle: false);
+      final snapshot = LuneraContextSnapshot(
+        now: now,
+        journal: [
+          JournalEntry(
+            id: 'j1',
+            at: now.subtract(const Duration(days: 2)),
+            mood: 'low',
+            symptoms: const ['fatigue'],
+            text: 'SECRET PRIVATE DIARY TEXT NEVER SHARE',
+          ),
+          JournalEntry(
+            id: 'j2',
+            at: now.subtract(const Duration(hours: 3)),
+            mood: 'calm',
+            text: 'ANOTHER SECRET ENTRY',
+          ),
+        ],
+        therapies: [
+          Therapy(
+            id: 't1',
+            hormoneId: 'e2',
+            name: 'SECRET ESTRADIOL VALERATE 40MG',
+            dose: 4,
+            doseUnit: 'mg',
+            everyDays: 1,
+            start: now.subtract(const Duration(days: 30)),
+            route: 'oral',
+            times: const ['08:00', '20:00'],
+          ),
+        ],
+        logs: [
+          DoseLog(
+            id: 'l1',
+            therapyId: 't1',
+            at: DateTime(now.year, now.month, now.day, 8, 5),
+            slot: '${now.year}-12-07 08:00',
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(
+            service: service,
+            controller: ctrl,
+            contextSnapshotLoader: () async => snapshot,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open Attach sheet, pick Mood & Routine, inspect verbatim preview, and attach.
+      await tester.tap(find.byIcon(LucideIcons.plus));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mood & Check-in'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("Today's Routine"));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Preview shared summary (2)'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Preview shared summary (2)'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('low → calm'), findsWidgets);
+      expect(find.textContaining('SECRET PRIVATE DIARY'), findsNothing);
+      expect(find.textContaining('SECRET ESTRADIOL'), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text('Attach (2)'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Attach (2)'));
+      await tester.pumpAndSettle();
+
+      // Turn 1: sends with attached summary.
+      await tester.enterText(find.byType(TextField), 'Hari ini agak capek');
+      await tester.tap(find.byIcon(LucideIcons.sendHorizontal));
+      await tester.pumpAndSettle();
+
+      expect(fake.receivedUserMessages.length, 1);
+      expect(fake.receivedUserMessages.first, contains('[Shared Lunera Context'));
+      expect(fake.receivedUserMessages.first, contains('low → calm'));
+      expect(fake.receivedUserMessages.first, isNot(contains('SECRET PRIVATE DIARY')));
+      expect(fake.receivedUserMessages.first, isNot(contains('SECRET ESTRADIOL')));
+
+      // Saved chat message stores clean text + contextTags only (not raw summary block).
+      final sessions = await CompanionChatStore.loadSessions();
+      final userMsg = sessions.first.messages.first;
+      expect(userMsg.text, 'Hari ini agak capek');
+      expect(userMsg.contextTags, ['mood', 'routine']);
+
+      // Turn 2: normal message sends ZERO Lunera context.
+      await tester.enterText(find.byType(TextField), 'Makasih ya');
+      await tester.tap(find.byIcon(LucideIcons.sendHorizontal));
+      await tester.pumpAndSettle();
+
+      expect(fake.receivedUserMessages.length, 2);
+      expect(fake.receivedUserMessages.last, 'Makasih ya');
+      expect(fake.receivedUserMessages.last, isNot(contains('[Shared Lunera Context')));
+    });
+
+    test(
+        'LuneraContextSnapshot builds all 8 categories cleanly in ID/EN without leaking raw secrets',
+        () {
+      final now = DateTime(2026, 12, 7, 13, 0);
+      final snap = LuneraContextSnapshot(
+        now: now,
+        journal: [
+          JournalEntry(
+            id: 'j1',
+            at: now.subtract(const Duration(days: 1)),
+            mood: 'low',
+            symptoms: const ['headache'],
+            text: 'PRIVATE_DIARY_MUST_NOT_APPEAR',
+          ),
+          JournalEntry(
+            id: 'j2',
+            at: now,
+            mood: 'calm',
+            text: 'SECOND_PRIVATE_NOTE',
+          ),
+        ],
+        therapies: [
+          Therapy(
+            id: 't1',
+            hormoneId: 'e2',
+            name: 'PRIVATE_MED_NAME',
+            dose: 5,
+            doseUnit: 'mg',
+            everyDays: 7,
+            start: now.subtract(const Duration(days: 180)),
+            route: 'inj',
+            times: const ['09:00'],
+          ),
+        ],
+        logs: [
+          DoseLog(
+            id: 'l1',
+            therapyId: 't1',
+            at: now.subtract(const Duration(days: 5)),
+          ),
+        ],
+        workoutLogs: [
+          WorkoutSessionLog(
+            id: 'w1',
+            at: now.subtract(const Duration(days: 1)),
+            routineId: 'r1',
+            routineTitle: 'Gentle Lower Body',
+            durationSec: 1320,
+            note: 'PRIVATE_WORKOUT_NOTE',
+          ),
+        ],
+        voiceResults: [
+          VoiceTestResult(
+            id: 'v1',
+            at: now.subtract(const Duration(days: 2)),
+            avgHz: 182,
+            minHz: 165,
+            maxHz: 205,
+            category: VoicePitchCategory.softHigh,
+          ),
+          VoiceTestResult(
+            id: 'v2',
+            at: now.subtract(const Duration(days: 1)),
+            avgHz: 190,
+            minHz: 170,
+            maxHz: 215,
+            category: VoicePitchCategory.softHigh,
+          ),
+          VoiceTestResult(
+            id: 'v3',
+            at: now,
+            avgHz: 195,
+            minHz: 175,
+            maxHz: 220,
+            category: VoicePitchCategory.softHigh,
+          ),
+        ],
+        milestones: [
+          TransitionMilestone(
+            id: 'ms1',
+            at: now.subtract(const Duration(days: 180)),
+            title: 'Started journey',
+            note: 'PRIVATE_MILESTONE_NOTE',
+          ),
+        ],
+        moments: [
+          Moment(
+            id: 'mo1',
+            at: now.subtract(const Duration(days: 3)),
+            category: 'milestone',
+            title: 'Evening walk',
+          ),
+        ],
+        supplies: const [
+          Supply(
+            id: 's1',
+            name: 'PRIVATE_SUPPLY_BRAND',
+            qty: 0.2,
+            initial: 5.0,
+            perDose: 0.125,
+            unitLabel: 'mL',
+            kind: 'med',
+          ),
+        ],
+        measurements: [
+          BodyMeasurement(
+            id: 'b1',
+            at: now.subtract(const Duration(days: 60)),
+            waist: 76.0,
+            hips: 95.0,
+            note: 'PRIVATE_BODY_NOTE',
+          ),
+          BodyMeasurement(
+            id: 'b2',
+            at: now.subtract(const Duration(days: 2)),
+            waist: 74.5,
+            hips: 96.0,
+            note: 'PRIVATE_BODY_NOTE_2',
+          ),
+        ],
+        labs: [
+          Lab(
+            id: 'lab1',
+            hormoneId: 'e2',
+            at: now.subtract(const Duration(days: 21)),
+            value: 165,
+            unit: 'pg/mL',
+            note: 'PRIVATE_LAB_NOTE',
+          ),
+        ],
+      );
+
+      final enItems = snap.buildItems(lang: 'en');
+      final idItems = snap.buildItems(lang: 'id');
+      expect(enItems.length, 8);
+      expect(idItems.length, 8);
+      expect(enItems.every((i) => i.hasData), isTrue);
+      expect(idItems.every((i) => i.hasData), isTrue);
+
+      final fullEn = snap.buildAttachedBlock(
+        CompanionContextKind.values.toSet(),
+        lang: 'en',
+      );
+      final fullId = snap.buildAttachedBlock(
+        CompanionContextKind.values.toSet(),
+        lang: 'id',
+      );
+
+      for (final block in [fullEn, fullId]) {
+        expect(block, isNot(contains('PRIVATE_DIARY_MUST_NOT_APPEAR')));
+        expect(block, isNot(contains('PRIVATE_MED_NAME')));
+        expect(block, isNot(contains('PRIVATE_WORKOUT_NOTE')));
+        expect(block, isNot(contains('PRIVATE_MILESTONE_NOTE')));
+        expect(block, isNot(contains('PRIVATE_SUPPLY_BRAND')));
+        expect(block, isNot(contains('PRIVATE_BODY_NOTE')));
+        expect(block, isNot(contains('PRIVATE_LAB_NOTE')));
+      }
+      expect(fullEn, contains('Gentle Lower Body'));
+      expect(fullEn, contains('189 Hz'));
+      expect(fullEn, contains('165 pg/mL'));
+      expect(fullId, contains('Latihan Suara'));
+      expect(fullId, contains('Ritme & Lab'));
+    });
+
+    test(
+        'ChatMessage multi-photo imageIds & contextTags stay backward compatible with Repo.validate',
+        () {
+      final now = DateTime.utc(2026, 12, 7, 13, 0);
+      final multi = ChatMessage(
+        id: 'u_multi',
+        role: 'user',
+        text: 'Check these out',
+        at: now,
+        imageIds: const ['img_1', 'img_2', 'img_3', 'img_4', 'img_5_dropped'],
+        contextTags: const ['mood', 'workout'],
+      );
+      expect(multi.allImageIds, ['img_1', 'img_2', 'img_3', 'img_4']);
+      final map = multi.toMap();
+      expect(map['imageId'], 'img_1');
+      expect(map['imageIds'], ['img_1', 'img_2', 'img_3', 'img_4']);
+      expect(map['contextTags'], ['mood', 'workout']);
+
+      final restored = ChatMessage.fromMap(map);
+      expect(restored.allImageIds, ['img_1', 'img_2', 'img_3', 'img_4']);
+      expect(restored.contextTags, ['mood', 'workout']);
+
+      // Legacy single-image backup format still parses & validates cleanly.
+      final legacy = ChatMessage.fromMap({
+        'id': 'u_old',
+        'role': 'user',
+        'text': 'Legacy photo',
+        'at': now.toIso8601String(),
+        'imageId': 'img_legacy',
+      });
+      expect(legacy.allImageIds, ['img_legacy']);
+      expect(legacy.imageId, 'img_legacy');
+      expect(legacy.contextTags, isEmpty);
+
+      final repo = Repo('u_multi_test');
+      final validBackup = {
+        'metadata': {'app': 'lunera', 'version': 1},
+        'data': {
+          'companionChats': [
+            {
+              'id': 'c1',
+              'title': 'Multi test',
+              'updatedAt': now.toIso8601String(),
+              'messages': [map],
+            },
+          ],
+        },
+      };
+      expect(repo.validate(validBackup), 1);
+
+      // Corrupted imageIds (non-string element) must be rejected.
+      final badImageIds = {
+        'metadata': {'app': 'lunera', 'version': 1},
+        'data': {
+          'companionChats': [
+            {
+              'id': 'c1',
+              'title': 'Bad multi',
+              'updatedAt': now.toIso8601String(),
+              'messages': [
+                {
+                  'id': 'u1',
+                  'role': 'user',
+                  'text': 'hi',
+                  'at': now.toIso8601String(),
+                  'imageIds': [123],
+                },
+              ],
+            },
+          ],
+        },
+      };
+      expect(() => repo.validate(badImageIds), throwsFormatException);
+
+      // Corrupted contextTags (non-list) must be rejected.
+      final badTags = {
+        'metadata': {'app': 'lunera', 'version': 1},
+        'data': {
+          'companionChats': [
+            {
+              'id': 'c1',
+              'title': 'Bad tags',
+              'updatedAt': now.toIso8601String(),
+              'messages': [
+                {
+                  'id': 'u1',
+                  'role': 'user',
+                  'text': 'hi',
+                  'at': now.toIso8601String(),
+                  'contextTags': 'mood',
+                },
+              ],
+            },
+          ],
+        },
+      };
+      expect(() => repo.validate(badTags), throwsFormatException);
     });
 
     test('parseJournalSummaryResponse and buildOfflineJournalSummary work cleanly',

@@ -62,7 +62,9 @@ class CompanionChatController extends ChangeNotifier
   String? _errorBanner;
   String? _errorDetail;
   String? _retryPrompt;
-  ChatImageAttachment? _retryImage;
+  List<ChatImageAttachment> _retryImages = const [];
+  String? _retryAttachedContext;
+  List<String> _retryContextTags = const [];
   CompanionReplyNotice? _unreadReplyNotice;
 
   bool get isChatPageVisible => _visiblePageCount > 0;
@@ -77,7 +79,11 @@ class CompanionChatController extends ChangeNotifier
   String? get errorBanner => _errorBanner;
   String? get errorDetail => _errorDetail;
   String? get retryPrompt => _retryPrompt;
-  ChatImageAttachment? get retryImage => _retryImage;
+  ChatImageAttachment? get retryImage =>
+      _retryImages.isNotEmpty ? _retryImages.first : null;
+  List<ChatImageAttachment> get retryImages => _retryImages;
+  String? get retryAttachedContext => _retryAttachedContext;
+  List<String> get retryContextTags => _retryContextTags;
   CompanionReplyNotice? get unreadReplyNotice => _unreadReplyNotice;
 
   bool isSendingFor(String sessionId) =>
@@ -117,24 +123,30 @@ class CompanionChatController extends ChangeNotifier
     if (_errorBanner == null &&
         _errorDetail == null &&
         _retryPrompt == null &&
-        _retryImage == null) {
+        _retryImages.isEmpty &&
+        _retryAttachedContext == null) {
       return;
     }
     _errorSessionId = null;
     _errorBanner = null;
     _errorDetail = null;
     _retryPrompt = null;
-    _retryImage = null;
+    _retryImages = const [];
+    _retryAttachedContext = null;
+    _retryContextTags = const [];
     notifyListeners();
   }
 
-  /// Sends [text] and/or [image] on [session], persisting locally + to cloud
-  /// and surviving navigation away from the chat page.
+  /// Sends [text], [images] (up to 4), and/or ephemeral [attachedContext] on [session],
+  /// persisting locally + to cloud and surviving navigation away from the chat page.
   Future<ChatSessionRecord?> sendMessage({
     required CompanionChatService service,
     required ChatSessionRecord session,
     required String text,
     ChatImageAttachment? image,
+    List<ChatImageAttachment> images = const [],
+    String? attachedContext,
+    List<String> contextTags = const [],
     CompanionProfile? profile,
     int bondLevel = 1,
     Repo? repo,
@@ -142,26 +154,34 @@ class CompanionChatController extends ChangeNotifier
   }) async {
     if (isSending) return null;
     final raw = text.trim();
-    if (raw.isEmpty && image == null) return null;
+    final cleanContext = (attachedContext ?? '').trim();
+    final allImages = (images.isNotEmpty
+            ? images
+            : (image != null ? [image] : const <ChatImageAttachment>[]))
+        .take(kMaxChatPhotosPerMessage)
+        .toList();
+    if (raw.isEmpty && allImages.isEmpty && cleanContext.isEmpty) return null;
 
     final now = DateTime.now();
     final historyBefore = List<ChatMessage>.from(session.messages);
 
-    String? imageId;
-    if (image != null) {
-      imageId = ChatSessionRecord.generateImageId();
+    final savedImageIds = <String>[];
+    for (var i = 0; i < allImages.length; i++) {
+      final imgAttachment = allImages[i];
+      final id = '${ChatSessionRecord.generateImageId()}_$i';
+      savedImageIds.add(id);
       await CompanionChatMediaStore.saveLocal(
-        imageId,
-        image.base64Data,
+        id,
+        imgAttachment.base64Data,
         uid: repo?.uid,
-        predecodedBytes: image.bytes,
+        predecodedBytes: imgAttachment.bytes,
       );
       if (repo != null) {
         unawaited(
           repo
               .saveCompanionChatMedia(
-                imageId,
-                image.base64Data,
+                id,
+                imgAttachment.base64Data,
                 sessionId: session.id,
               )
               .catchError((_) {}),
@@ -178,7 +198,9 @@ class CompanionChatController extends ChangeNotifier
       role: 'user',
       text: cappedText,
       at: now,
-      imageId: imageId,
+      imageId: savedImageIds.isEmpty ? null : savedImageIds.first,
+      imageIds: savedImageIds,
+      contextTags: List<String>.unmodifiable(contextTags),
     );
 
     final withUser = session.copyWith(
@@ -190,14 +212,16 @@ class CompanionChatController extends ChangeNotifier
     );
 
     _sendingSessionId = withUser.id;
-    _sendingHasImage = image != null;
+    _sendingHasImage = allImages.isNotEmpty;
     _streamingText = '';
     _inFlightSession = withUser;
     _errorSessionId = null;
     _errorBanner = null;
     _errorDetail = null;
     _retryPrompt = null;
-    _retryImage = null;
+    _retryImages = const [];
+    _retryAttachedContext = null;
+    _retryContextTags = const [];
     notifyListeners();
 
     await _persistSession(withUser, repo: repo);
@@ -210,7 +234,9 @@ class CompanionChatController extends ChangeNotifier
         mode: withUser.mode,
         history: historyBefore,
         userMessage: userMsg.text,
-        image: image,
+        image: allImages.isNotEmpty ? allImages.first : null,
+        images: allImages,
+        attachedContext: cleanContext.isEmpty ? null : cleanContext,
         profile: profile,
         bondLevel: bondLevel,
         appLanguage: L10n.code,
@@ -279,7 +305,9 @@ class CompanionChatController extends ChangeNotifier
           ? '${rawDetail.substring(0, 179)}…'
           : rawDetail;
       _retryPrompt = userMsg.text;
-      _retryImage = image;
+      _retryImages = allImages;
+      _retryAttachedContext = cleanContext.isEmpty ? null : cleanContext;
+      _retryContextTags = List<String>.unmodifiable(contextTags);
       notifyListeners();
       return null;
     }
@@ -320,7 +348,7 @@ class CompanionChatController extends ChangeNotifier
         s.contains('not enabled') ||
         s.contains('unauthenticated')) {
       return tr(
-          'Firebase AI Logic is not enabled on this project yet. Enable Gemini Developer API in Firebase Console and try again.');
+          'Chatroom service is not enabled on this project yet. Please check your cloud configuration and try again.');
     }
     return tr('Could not reach your companion right now. Please try again.');
   }
@@ -338,7 +366,9 @@ class CompanionChatController extends ChangeNotifier
     _errorBanner = null;
     _errorDetail = null;
     _retryPrompt = null;
-    _retryImage = null;
+    _retryImages = const [];
+    _retryAttachedContext = null;
+    _retryContextTags = const [];
     _unreadReplyNotice = null;
   }
 }

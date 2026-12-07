@@ -399,6 +399,9 @@ List<String> parseMemorySuggestions(
 /// Maximum base64 length (~210 KB binary JPEG) for a compressed chat photo.
 const int kMaxChatPhotoBase64Chars = 280000;
 
+/// Maximum number of photos that can be attached to a single Chatroom message.
+const int kMaxChatPhotosPerMessage = 4;
+
 /// A compressed, EXIF-stripped JPEG photo ready to send to Gemini & store locally/cloud.
 class ChatImageAttachment {
   const ChatImageAttachment({
@@ -464,7 +467,7 @@ Future<ChatImageAttachment?> compressCompanionPhoto(
   );
 }
 
-/// A single turn in a Moonlight Chat conversation.
+/// A single turn in a Chatroom conversation.
 class ChatMessage {
   const ChatMessage({
     required this.id,
@@ -473,6 +476,8 @@ class ChatMessage {
     required this.at,
     this.modelUsed,
     this.imageId,
+    this.imageIds = const [],
+    this.contextTags = const [],
   });
 
   final String id;
@@ -483,12 +488,41 @@ class ChatMessage {
   final DateTime at;
   final String? modelUsed;
 
-  /// Optional reference to a synced photo document (`companionChatMedia/{imageId}`).
+  /// Primary synced photo document (`companionChatMedia/{imageId}`), retained for
+  /// full backward compatibility with earlier backups and Firestore records.
   final String? imageId;
+
+  /// Optional list of up to [kMaxChatPhotosPerMessage] synced photo IDs attached
+  /// to this message.
+  final List<String> imageIds;
+
+  /// Optional category keys (e.g. `['mood', 'routine']`) indicating which local
+  /// Lunera summaries were attached when sending this message. Never stores raw
+  /// health logs.
+  final List<String> contextTags;
 
   bool get isUser => role == 'user';
   bool get isModel => role == 'model';
-  bool get hasImage => imageId != null && imageId!.isNotEmpty;
+
+  /// Normalized, deduplicated photo IDs attached to this message (max 4).
+  List<String> get allImageIds {
+    final out = <String>[];
+    final seen = <String>{};
+    void addIfValid(String? raw) {
+      final clean = raw?.trim() ?? '';
+      if (clean.isEmpty || out.length >= kMaxChatPhotosPerMessage) return;
+      if (seen.add(clean)) out.add(clean);
+    }
+
+    for (final id in imageIds) {
+      addIfValid(id);
+    }
+    addIfValid(imageId);
+    return out;
+  }
+
+  bool get hasImage => allImageIds.isNotEmpty;
+  bool get hasContextTags => contextTags.isNotEmpty;
 
   ChatMessage copyWith({
     String? id,
@@ -497,6 +531,8 @@ class ChatMessage {
     DateTime? at,
     String? modelUsed,
     String? imageId,
+    List<String>? imageIds,
+    List<String>? contextTags,
     bool clearImage = false,
   }) =>
       ChatMessage(
@@ -506,21 +542,49 @@ class ChatMessage {
         at: at ?? this.at,
         modelUsed: modelUsed ?? this.modelUsed,
         imageId: clearImage ? null : (imageId ?? this.imageId),
+        imageIds: clearImage ? const [] : (imageIds ?? this.imageIds),
+        contextTags: contextTags ?? this.contextTags,
       );
 
-  Map<String, dynamic> toMap() => {
-        'id': id,
-        'role': role,
-        'text': text,
-        'at': at.toUtc().toIso8601String(),
-        if (modelUsed != null) 'modelUsed': modelUsed,
-        if (imageId != null && imageId!.isNotEmpty) 'imageId': imageId,
-      };
+  Map<String, dynamic> toMap() {
+    final ids = allImageIds;
+    return {
+      'id': id,
+      'role': role,
+      'text': text,
+      'at': at.toUtc().toIso8601String(),
+      if (modelUsed != null) 'modelUsed': modelUsed,
+      if (ids.isNotEmpty) 'imageId': ids.first,
+      if (ids.length > 1) 'imageIds': ids,
+      if (contextTags.isNotEmpty) 'contextTags': contextTags,
+    };
+  }
 
   static ChatMessage fromMap(Map<String, dynamic> m) {
     final rawRole = m['role'] as String?;
     final role = rawRole == 'user' ? 'user' : 'model';
-    final rawImageId = (m['imageId'] as String?)?.trim();
+    final mergedIds = <String>[];
+    final seen = <String>{};
+    void addId(dynamic raw) {
+      if (raw is! String) return;
+      final clean = raw.trim();
+      if (clean.isEmpty || mergedIds.length >= kMaxChatPhotosPerMessage) return;
+      if (seen.add(clean)) mergedIds.add(clean);
+    }
+
+    if (m['imageIds'] is List) {
+      for (final item in m['imageIds'] as List) {
+        addId(item);
+      }
+    }
+    addId(m['imageId']);
+
+    final parsedTags = <String>[
+      if (m['contextTags'] is List)
+        for (final t in m['contextTags'] as List)
+          if (t is String && t.trim().isNotEmpty) t.trim(),
+    ];
+
     return ChatMessage(
       id: (m['id'] as String?)?.trim().isNotEmpty == true
           ? (m['id'] as String).trim()
@@ -529,9 +593,9 @@ class ChatMessage {
       text: (m['text'] as String?) ?? '',
       at: _parseDate(m['at']) ?? DateTime.now(),
       modelUsed: m['modelUsed'] as String?,
-      imageId: (rawImageId != null && rawImageId.isNotEmpty)
-          ? rawImageId
-          : null,
+      imageId: mergedIds.isEmpty ? null : mergedIds.first,
+      imageIds: mergedIds,
+      contextTags: parsedTags,
     );
   }
 }
@@ -562,8 +626,7 @@ class ChatSessionRecord {
 
   /// All photo attachment IDs referenced by messages in this session.
   List<String> get imageIds => [
-        for (final m in messages)
-          if (m.hasImage) m.imageId!,
+        for (final m in messages) ...m.allImageIds,
       ];
 
   ChatSessionRecord copyWith({
@@ -1110,7 +1173,7 @@ class CompanionStreamChunk {
   final String modelUsed;
 }
 
-/// Abstract client so AI streaming & fallback logic can be unit-tested cleanly.
+/// Abstract client so streaming & fallback logic can be unit-tested cleanly.
 abstract interface class CompanionAiBackend {
   Stream<String> streamReply({
     required String modelName,
@@ -1119,6 +1182,7 @@ abstract interface class CompanionAiBackend {
     required String userMessage,
     required double temperature,
     ChatImageAttachment? image,
+    List<ChatImageAttachment> images = const [],
   });
 }
 
@@ -1165,6 +1229,7 @@ class FirebaseCompanionAiBackend implements CompanionAiBackend {
     required String userMessage,
     required double temperature,
     ChatImageAttachment? image,
+    List<ChatImageAttachment> images = const [],
   }) async* {
     final ai = FirebaseAI.googleAI();
     final model = ai.generativeModel(
@@ -1178,12 +1243,19 @@ class FirebaseCompanionAiBackend implements CompanionAiBackend {
     );
     final geminiHistory = buildGeminiHistory(history);
     final session = model.startChat(history: geminiHistory);
+    final allImages = (images.isNotEmpty
+            ? images
+            : (image != null ? [image] : const <ChatImageAttachment>[]))
+        .take(kMaxChatPhotosPerMessage)
+        .toList();
     final promptText = userMessage.trim().isNotEmpty
         ? userMessage
-        : 'The user shared this photo with you.';
-    final content = image != null
+        : (allImages.length > 1
+            ? 'The user shared these photos with you.'
+            : 'The user shared this photo with you.');
+    final content = allImages.isNotEmpty
         ? Content.multi([
-            InlineDataPart(image.mimeType, image.bytes),
+            for (final img in allImages) InlineDataPart(img.mimeType, img.bytes),
             TextPart(promptText),
           ])
         : Content.text(promptText);
@@ -1234,6 +1306,7 @@ class ProxyCompanionAiBackend implements CompanionAiBackend {
     required String userMessage,
     required double temperature,
     ChatImageAttachment? image,
+    List<ChatImageAttachment> images = const [],
   }) async* {
     final idToken = await _idTokenProvider();
     if (idToken == null || idToken.trim().isEmpty) {
@@ -1243,15 +1316,22 @@ class ProxyCompanionAiBackend implements CompanionAiBackend {
     }
 
     final cleanHistory = normalizeHistoryMessages(history);
+    final allImages = (images.isNotEmpty
+            ? images
+            : (image != null ? [image] : const <ChatImageAttachment>[]))
+        .take(kMaxChatPhotosPerMessage)
+        .toList();
     final promptText = userMessage.trim().isNotEmpty
         ? userMessage
-        : 'The user shared this photo with you.';
+        : (allImages.length > 1
+            ? 'The user shared these photos with you.'
+            : 'The user shared this photo with you.');
     final userParts = <Map<String, dynamic>>[
-      if (image != null)
+      for (final img in allImages)
         {
           'inlineData': {
-            'mimeType': image.mimeType,
-            'data': image.base64Data,
+            'mimeType': img.mimeType,
+            'data': img.base64Data,
           },
         },
       {'text': promptText},
@@ -1384,7 +1464,11 @@ List<ChatMessage> normalizeHistoryMessages(
     final rawTrimmed = m.text.trim();
     final trimmed = rawTrimmed.isNotEmpty
         ? rawTrimmed
-        : (m.hasImage ? '[Shared a photo]' : '');
+        : (m.hasImage
+            ? (m.allImageIds.length > 1
+                ? '[Shared ${m.allImageIds.length} photos]'
+                : '[Shared a photo]')
+            : '');
     if (trimmed.isEmpty) continue;
     // Gemini history should start with a user turn.
     if (cleaned.isEmpty && !m.isUser) continue;
@@ -1506,7 +1590,7 @@ Bilingual Fluency (Indonesian & English):
 Safety Boundaries (keep natural and unobtrusive in everyday chat):
 - Never give medical diagnoses, medication dosage prescriptions, or replace healthcare professionals; if asked for dosing or clinical decisions, kindly suggest consulting a qualified clinician.
 - If the user expresses self-harm, suicide, or immediate danger, respond with calm compassion and encourage reaching out to a trusted person or local crisis helpline (Indonesia: layanan konseling 119 ext 8 / Into The Light; internationally: local emergency or crisis hotline).
-- Never claim to see private health logs, lab results, or schedules unless the user mentions them in the chat.
+- Never claim to see private health logs, lab results, or schedules unless the user mentions them or explicitly attaches a "[Shared Lunera Context]" summary inside a message. When the user does attach a summary, weave it naturally into your reply without sounding robotic or clinical, and still never give medical diagnoses or dosing prescriptions.
 - Photos & Selfies: React warmly and naturally in context; never judge or rank physical appearance, make unsolicited assumptions about gender, body, or identity, or give clinical/dermatological diagnoses from a photo.
 ''');
 
@@ -1587,17 +1671,30 @@ Safety Boundaries (keep natural and unobtrusive in everyday chat):
     required List<ChatMessage> history,
     required String userMessage,
     ChatImageAttachment? image,
+    List<ChatImageAttachment> images = const [],
+    String? attachedContext,
     CompanionProfile? profile,
     int bondLevel = 1,
     String? appLanguage,
   }) async* {
     final cleanedInput = userMessage.trim();
-    if (cleanedInput.isEmpty && image == null) {
+    final cleanContext = (attachedContext ?? '').trim();
+    final allImages = (images.isNotEmpty
+            ? images
+            : (image != null ? [image] : const <ChatImageAttachment>[]))
+        .take(kMaxChatPhotosPerMessage)
+        .toList();
+    if (cleanedInput.isEmpty && allImages.isEmpty && cleanContext.isEmpty) {
       throw ArgumentError('Message cannot be empty.');
     }
     final cappedInput = cleanedInput.length > ChatSessionRecord.maxMessageChars
         ? cleanedInput.substring(0, ChatSessionRecord.maxMessageChars)
         : cleanedInput;
+    final outboundInput = cleanContext.isNotEmpty
+        ? '[Shared Lunera Context — on-device summary attached for this message only]\n'
+            '$cleanContext\n\n'
+            '${cappedInput.isNotEmpty ? cappedInput : (allImages.isNotEmpty ? 'The user shared photos along with this Lunera summary.' : 'The user shared this Lunera summary with you.')}'
+        : cappedInput;
 
     final config = await _configLoader();
     final backend = _injectedBackend ??
@@ -1620,9 +1717,10 @@ Safety Boundaries (keep natural and unobtrusive in everyday chat):
         modelName: config.primaryModel,
         systemInstruction: prompt,
         history: history,
-        userMessage: cappedInput,
+        userMessage: outboundInput,
         temperature: temperature,
-        image: image,
+        image: allImages.isNotEmpty ? allImages.first : null,
+        images: allImages,
       )) {
         yieldedAny = true;
         yield CompanionStreamChunk(
@@ -1647,9 +1745,10 @@ Safety Boundaries (keep natural and unobtrusive in everyday chat):
       modelName: config.fallbackModel,
       systemInstruction: prompt,
       history: history,
-      userMessage: cappedInput,
+      userMessage: outboundInput,
       temperature: temperature,
-      image: image,
+      image: allImages.isNotEmpty ? allImages.first : null,
+      images: allImages,
     )) {
       yield CompanionStreamChunk(
         delta: delta,

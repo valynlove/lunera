@@ -4,6 +4,14 @@ All notable changes to **Lunera**, a private offline-first personal wellness and
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.16] - 2026-12-07
+
+### Added
+- **Unified Distilled Attach Sheet (`+`), Multi-Photo (up to 4) & On-Device Lunera Context (`lib/companion_context.dart`, `lib/companion_chat.dart`, `lib/companion_chat_controller.dart`, `lib/ui/sanctuary/companion_chat_page.dart`, `lib/repo.dart`, `lib/l10n_id.dart`, `test/companion_chat_test.dart`):** Replaced the single-photo composer button with a compact `+` Attach sheet featuring a quiet hairline list: attach up to **4 photos** per message (rendered in a responsive 2-column grid with lightbox preview, backward-compatible `imageIds` + legacy `imageId` serialization, and validated in `Repo.validate()`) alongside **8 optional on-device Lunera context categories** (*Mood & Check-in*, *Today's Routine*, *Workout & Movement*, *Voice Practice*, *Journey & Milestones*, plus collapsible *Care & Tracking* for *Supplies & Stock*, *Body & Sizes*, and *Hormone Rhythm & Labs*) built 100% locally with a verbatim *Preview shared summary* drawer before sending—strictly excluding raw journal entries, medication names/doses in routine status, and private notes, and scoped strictly to the single attached message.
+
+### Changed
+- **Warm Discreet Chatroom Copy (`lib/ui/sanctuary/companion_chat_page.dart`, `lib/companion_chat_controller.dart`, `lib/l10n_id.dart`):** Removed technical "AI" and "Gemini" wording across visible Chatroom copy, privacy banners, personality descriptions, and service errors in both English and Indonesian to preserve Lunera's calm, human personal-sanctuary voice.
+
 ## [3.0.15] - 2026-12-07
 
 ### Fixed
