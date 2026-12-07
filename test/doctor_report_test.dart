@@ -160,5 +160,31 @@ void main() {
       expect(pdfBytes.length, greaterThan(500));
       expect(String.fromCharCodes(pdfBytes.take(5)), equals('%PDF-'));
     });
+
+    test('buildDoctorReport neutralizes Markdown/HTML injection in user-supplied fields', () {
+      L10n.notifier.value = 'en';
+      final now = DateTime(2026, 12, 7, 12, 0);
+      final craftedTherapy = Therapy(
+        id: 't_xss',
+        hormoneId: 'estradiol',
+        name: 'EV ![track](https://evil.test)\n<script>alert(1)</script>',
+        dose: 4.0,
+        doseUnit: 'mg',
+        start: DateTime(2026, 11, 1),
+      );
+      final report = buildDoctorReport(
+        therapies: [craftedTherapy],
+        logs: const [],
+        labs: const [],
+        targets: const {},
+        prefs: const Prefs(),
+        now: now,
+        consultationQuestions: const ['Check [link](https://evil.test) & <b>html</b>'],
+      );
+      expect(report, isNot(contains('![track](')));
+      expect(report, isNot(contains('<script>')));
+      expect(report, isNot(contains('[link](')));
+      expect(report, isNot(contains('<b>')));
+    });
   });
 }

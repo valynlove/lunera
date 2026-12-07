@@ -47,15 +47,13 @@ final availableUpdateProvider =
 
 class UpdateCheckerService {
   /// Versi aplikasi saat ini. Selalu disinkronkan dengan pubspec.yaml.
-  static const currentVersion = '3.0.16';
+  static const currentVersion = '3.0.17';
 
   static const MethodChannel _channel =
       MethodChannel('com.example.ritme/app_utils');
 
   static const String _primaryApi =
       'https://api.github.com/repos/valynlove/lunera/releases/latest';
-  static const String _fallbackApi =
-      'https://api.github.com/repos/hyenavia/lunera/releases/latest';
 
   static const String _directDownloadUrl =
       'https://github.com/valynlove/lunera/releases/latest/download/Lunera.apk';
@@ -63,22 +61,32 @@ class UpdateCheckerService {
   static String? _promptedVersion;
   static bool _isShowingDialog = false;
 
-  /// Memastikan URL eksternal menggunakan HTTPS dan berasal dari domain GitHub terpercaya.
+  static final RegExp _unsafeUrlChars = RegExp(r'''[\s\x00-\x1F&|^%<>;`"']''');
+
+  /// Memastikan URL eksternal menggunakan HTTPS, bebas metakarakter shell,
+  /// dan berasal khusus dari repositori resmi Lunera di GitHub.
   static bool isTrustedExternalUrl(String rawUrl) {
-    final uri = Uri.tryParse(rawUrl.trim());
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty || _unsafeUrlChars.hasMatch(trimmed)) {
+      return false;
+    }
+    final uri = Uri.tryParse(trimmed);
     if (uri == null ||
         uri.scheme.toLowerCase() != 'https' ||
         !uri.hasAuthority) {
       return false;
     }
     final host = uri.host.toLowerCase();
-    return host == 'github.com' ||
-        host.endsWith('.github.com') ||
-        host == 'githubusercontent.com' ||
-        host.endsWith('.githubusercontent.com');
+    final path = uri.path.toLowerCase();
+    if (host == 'github.com') {
+      return path == '/valynlove/lunera' ||
+          path.startsWith('/valynlove/lunera/');
+    }
+    return host == 'objects.githubusercontent.com' ||
+        host == 'release-assets.githubusercontent.com';
   }
 
-  /// Membuka URL di browser atau installer eksternal.
+  /// Membuka URL di browser atau installer eksternal tanpa melalui shell interpreter.
   static Future<void> openUrl(String url) async {
     if (kIsWeb) return;
     final clean = url.trim();
@@ -90,7 +98,7 @@ class UpdateCheckerService {
       if (defaultTargetPlatform == TargetPlatform.android) {
         await _channel.invokeMethod('openUrl', {'url': clean});
       } else if (defaultTargetPlatform == TargetPlatform.windows) {
-        await Process.run('cmd', ['/c', 'start', '', clean]);
+        await Process.run('rundll32', ['url.dll,FileProtocolHandler', clean]);
       }
     } catch (e) {
       debugPrint('Failed to open URL via native: $e');
@@ -122,8 +130,7 @@ class UpdateCheckerService {
   static Future<AppUpdateInfo?> checkForUpdate() async {
     if (kIsWeb) return null;
     try {
-      final data = await _fetchReleaseData(_primaryApi) ??
-          await _fetchReleaseData(_fallbackApi);
+      final data = await _fetchReleaseData(_primaryApi);
       if (data == null) return null;
 
       final rawTag = (data['tag_name'] as String? ?? '').trim();

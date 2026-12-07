@@ -1,3 +1,5 @@
+import 'dart:io' show File;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'dart:math';
 import 'dart:ui' as ui;
@@ -54,7 +56,19 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  Future<void> _deleteTempPickerFile(String path) async {
+    if (kIsWeb || path.trim().isEmpty) return;
+    try {
+      final f = File(path);
+      if (await f.exists()) {
+        await f.delete();
+      }
+    } catch (_) {}
+  }
+
   Future<void> _pickPhoto(ImageSource source) async {
+    Uint8List? pickedBytes;
+    String? pickError;
     await Lock.instance.suppressLockDuring(() async {
       try {
         final picker = ImagePicker();
@@ -65,9 +79,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           imageQuality: 90,
         );
         if (picked == null) return;
-        final bytes = await picked.readAsBytes();
-        if (!mounted) return;
-        await _startCrop(bytes);
+        try {
+          pickedBytes = await picked.readAsBytes();
+        } finally {
+          await _deleteTempPickerFile(picked.path);
+        }
       } catch (_) {
         // Fallback untuk platform desktop / file selector
         try {
@@ -75,14 +91,20 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               label: 'images', extensions: ['jpg', 'png', 'jpeg', 'webp']);
           final file = await openFile(acceptedTypeGroups: [typeGroup]);
           if (file == null) return;
-          final bytes = await file.readAsBytes();
-          if (!mounted) return;
-          await _startCrop(bytes);
+          pickedBytes = await file.readAsBytes();
         } catch (e) {
-          if (mounted) _toast(tr('Could not pick a photo: {0}', [e]));
+          pickError = '$e';
         }
       }
     });
+    if (!mounted) return;
+    if (pickError != null) {
+      _toast(tr('Could not pick a photo: {0}', [pickError!]));
+      return;
+    }
+    if (pickedBytes != null) {
+      await _startCrop(pickedBytes!);
+    }
   }
 
   Future<void> _startCrop(Uint8List bytes) async {
@@ -523,7 +545,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 ),
               gap(8),
               Text(
-                tr('Username and email are used for login authentication and cannot be changed.'),
+                tr('Your email is used for login authentication and cannot be changed.'),
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: fg.withValues(alpha: 0.6)),
               ),
@@ -1107,6 +1129,8 @@ class ProfilePhotoViewPage extends ConsumerWidget {
 
   Future<void> _pickAndCrop(
       BuildContext context, WidgetRef ref, ImageSource source) async {
+    Uint8List? pickedBytes;
+    String? pickError;
     await Lock.instance.suppressLockDuring(() async {
       try {
         final picker = ImagePicker();
@@ -1117,21 +1141,15 @@ class ProfilePhotoViewPage extends ConsumerWidget {
           imageQuality: 90,
         );
         if (picked == null) return;
-        final bytes = await picked.readAsBytes();
-        if (!context.mounted) return;
-
-        final cropped = await Navigator.of(context).push<Uint8List>(
-          MaterialPageRoute(
-            builder: (_) => ProfilePhotoCropPage(imageBytes: bytes),
-          ),
-        );
-        if (cropped == null) return;
-        await ref.read(profileProvider.notifier).setPhoto(cropped);
-        if (context.mounted) {
-          HapticFeedback.mediumImpact();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(tr('Profile photo updated.'))),
-          );
+        try {
+          pickedBytes = await picked.readAsBytes();
+        } finally {
+          if (!kIsWeb && picked.path.trim().isNotEmpty) {
+            try {
+              final f = File(picked.path);
+              if (await f.exists()) await f.delete();
+            } catch (_) {}
+          }
         }
       } catch (_) {
         try {
@@ -1139,31 +1157,34 @@ class ProfilePhotoViewPage extends ConsumerWidget {
               label: 'images', extensions: ['jpg', 'png', 'jpeg', 'webp']);
           final file = await openFile(acceptedTypeGroups: [typeGroup]);
           if (file == null) return;
-          final bytes = await file.readAsBytes();
-          if (!context.mounted) return;
-
-          final cropped = await Navigator.of(context).push<Uint8List>(
-            MaterialPageRoute(
-              builder: (_) => ProfilePhotoCropPage(imageBytes: bytes),
-            ),
-          );
-          if (cropped == null) return;
-          await ref.read(profileProvider.notifier).setPhoto(cropped);
-          if (context.mounted) {
-            HapticFeedback.mediumImpact();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(tr('Profile photo updated.'))),
-            );
-          }
+          pickedBytes = await file.readAsBytes();
         } catch (e) {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(tr('Could not pick a photo: {0}', [e]))),
-            );
-          }
+          pickError = '$e';
         }
       }
     });
+    if (!context.mounted) return;
+    if (pickError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('Could not pick a photo: {0}', [pickError!]))),
+      );
+      return;
+    }
+    if (pickedBytes == null) return;
+
+    final cropped = await Navigator.of(context).push<Uint8List>(
+      MaterialPageRoute(
+        builder: (_) => ProfilePhotoCropPage(imageBytes: pickedBytes!),
+      ),
+    );
+    if (cropped == null) return;
+    await ref.read(profileProvider.notifier).setPhoto(cropped);
+    if (context.mounted) {
+      HapticFeedback.mediumImpact();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('Profile photo updated.'))),
+      );
+    }
   }
 
   Future<void> _confirmRemove(BuildContext context, WidgetRef ref) async {

@@ -9,6 +9,15 @@ import 'models.dart';
 import 'schedule.dart';
 import 'sim.dart';
 
+String _mdInlineSafe(String raw) => raw
+    .replaceAll(RegExp(r'[\r\n]+'), ' ')
+    .replaceAll('[', r'\[')
+    .replaceAll(']', r'\]')
+    .replaceAll('<', r'\<')
+    .replaceAll('>', r'\>')
+    .replaceAll('`', r'\`')
+    .trim();
+
 class _DoctorReportData {
   const _DoctorReportData({
     required this.generatedText,
@@ -47,7 +56,7 @@ _DoctorReportData _collectDoctorReportData({
       ? <String>[tr('None')]
       : <String>[
           for (final t in therapies)
-            '${t.name} — ${fmt(t.dose)} ${t.doseUnit}${(t.secondaryHormoneId != null && t.secondaryDose != null) ? ' + ${fmt(t.secondaryDose!)} ${t.secondaryDoseUnit ?? 'mg'} (${presetOf(t.secondaryHormoneId!).name})' : ''}, ${routeOf(t.route).label}, ${scheduleText(t)}',
+            '${_mdInlineSafe(t.name)} — ${fmt(t.dose)} ${_mdInlineSafe(t.doseUnit)}${(t.secondaryHormoneId != null && t.secondaryDose != null) ? ' + ${fmt(t.secondaryDose!)} ${_mdInlineSafe(t.secondaryDoseUnit ?? 'mg')} (${presetOf(t.secondaryHormoneId!).name})' : ''}, ${routeOf(t.route).label}, ${scheduleText(t)}',
         ];
 
   final scheduled = therapies.where((t) => !t.asNeeded).toList();
@@ -70,7 +79,7 @@ _DoctorReportData _collectDoctorReportData({
     final skipped = ts.where((s) => s.skipped).length;
     final pct = (taken * 100 / ts.length).round();
     final skipPart = skipped > 0 ? ', ${tr('{0} skipped', [skipped])}' : '';
-    adherenceLines.add('${t.name}: $taken / ${ts.length} ($pct%)$skipPart');
+    adherenceLines.add('${_mdInlineSafe(t.name)}: $taken / ${ts.length} ($pct%)$skipPart');
   }
   if (adherenceLines.isEmpty) {
     adherenceLines.add(tr('No scheduled doses in this period'));
@@ -103,7 +112,7 @@ _DoctorReportData _collectDoctorReportData({
         status = ' ($label)';
       }
       rows.add(
-          '${df.format(l.at)} — ${l.prefix}${fmt(l.value)} ${l.unit}$status');
+          '${df.format(l.at)} — ${l.prefix}${fmt(l.value)} ${_mdInlineSafe(l.unit)}$status');
     }
     labSections.add((p.name, targetLine, rows));
   }
@@ -244,7 +253,7 @@ String buildDoctorReport({
       ..writeln()
       ..writeln('## ${tr('Prepared Consultation Questions')}');
     for (final q in consultationQuestions) {
-      buf.writeln('- $q');
+      buf.writeln('- ${_mdInlineSafe(q)}');
     }
   }
   buf

@@ -14,14 +14,18 @@ import 'models.dart';
 import 'repo.dart';
 import 'theme.dart';
 
-const _formulaPrefixes = {'=', '+', '-', '@', '\t', '\r'};
+const _formulaPrefixes = {'=', '+', '-', '@', '\t', '\r', '\n'};
+const _formulaLeadingChars = {'=', '+', '-', '@'};
 
 String _csvCell(String raw, {bool sanitizeFormula = true}) {
   var value = raw;
-  if (sanitizeFormula &&
-      value.isNotEmpty &&
-      _formulaPrefixes.contains(value[0])) {
-    value = "'$value";
+  if (sanitizeFormula && value.isNotEmpty) {
+    final trimmedLeft = value.trimLeft();
+    if (_formulaPrefixes.contains(value[0]) ||
+        (trimmedLeft.isNotEmpty &&
+            _formulaLeadingChars.contains(trimmedLeft[0]))) {
+      value = "'$value";
+    }
   }
   if (value.contains(',') ||
       value.contains('"') ||
@@ -33,10 +37,14 @@ String _csvCell(String raw, {bool sanitizeFormula = true}) {
 }
 
 String _unescapeFormula(String cell) {
-  if (cell.length >= 2 &&
-      cell.startsWith("'") &&
-      _formulaPrefixes.contains(cell[1])) {
-    return cell.substring(1);
+  if (cell.length >= 2 && cell.startsWith("'")) {
+    final rest = cell.substring(1);
+    final trimmedLeft = rest.trimLeft();
+    if (_formulaPrefixes.contains(rest[0]) ||
+        (trimmedLeft.isNotEmpty &&
+            _formulaLeadingChars.contains(trimmedLeft[0]))) {
+      return rest;
+    }
   }
   return cell;
 }
@@ -384,7 +392,7 @@ List<_RawHistoryEntry> _parseDoseHistoryJson(String content) {
     }
 
     final idVal = item['id'];
-    if (idVal != null && idVal is! String) {
+    if (idVal != null && !Repo.isValidDocId(idVal)) {
       throw FormatException(tr('Invalid dose history file.'));
     }
 
@@ -595,7 +603,11 @@ Future<void> importDoseHistoryFile(BuildContext context, WidgetRef ref) async {
     );
     if (f == null || !context.mounted) return;
 
-    final rawContent = utf8.decode(await f.readAsBytes());
+    final bytes = await f.readAsBytes();
+    if (bytes.length > Repo.maxImportBytes) {
+      throw FormatException(tr('This file is too large to import.'));
+    }
+    final rawContent = utf8.decode(bytes);
     final res = parseDoseHistoryImport(
       rawContent,
       therapies: ref.read(therapiesProvider).value ?? const [],

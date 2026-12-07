@@ -10,7 +10,7 @@ Offline-first, private personal wellness and daily rhythm sanctuary built with F
 Keep your personal care routines, mindful movement, voice practice, calm rituals, and private reflections in one quiet vault behind biometric and decoy lock.
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v3.0.16-7A5CE0?style=flat-square&labelColor=1B182E" alt="Version v3.0.16" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-v3.0.17-7A5CE0?style=flat-square&labelColor=1B182E" alt="Version v3.0.17" /></a>
   <a href="https://flutter.dev"><img src="https://img.shields.io/badge/flutter-3.22+-BEA5FA?style=flat-square&labelColor=1B182E&logo=flutter&logoColor=BEA5FA" alt="Flutter 3.22+" /></a>
   <a href="https://dart.dev"><img src="https://img.shields.io/badge/dart-3.3+-85C5FA?style=flat-square&labelColor=1B182E&logo=dart&logoColor=85C5FA" alt="Dart 3.3+" /></a>
   <img src="https://img.shields.io/badge/storage-offline--first-7AC9A6?style=flat-square&labelColor=1B182E" alt="Offline-First" />

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show File;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
@@ -16,11 +17,20 @@ import 'theme.dart';
 import 'l10n.dart';
 import 'workout_coach.dart';
 
+Future<bool> _isWidgetHidden() async {
+  try {
+    return (await HomeWidget.getWidgetData<String>('widget_hidden')) == '1';
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Background callback triggered by interactive Android Home Screen widgets
 /// (WorkoutWidget "Rest / Resume" and CompanionWidget "Poke / Pat / Chat").
 @pragma('vm:entry-point')
 Future<void> workoutWidgetBackgroundCallback(Uri? uri) async {
   if (uri == null) return;
+  if (await _isWidgetHidden()) return;
   if (uri.host == 'companion') {
     await _handleCompanionWidgetAction(uri.path);
     return;
@@ -205,6 +215,32 @@ class WidgetSync {
   ];
   static Timer? _timer;
 
+  /// Clears in-memory pending widget deep-link actions on sign-out.
+  static void clearPendingState() {
+    pendingWorkoutAction.value = null;
+    pendingCompanionAction.value = null;
+  }
+
+  static Future<void> _deleteRenderedChartImage() async {
+    if (kIsWeb) return;
+    try {
+      final path = await HomeWidget.getWidgetData<String>('lvl_image');
+      if (path != null && path.trim().isNotEmpty) {
+        final f = File(path);
+        if (await f.exists()) {
+          await f.delete();
+        }
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> _wipeSensitiveKeys() async {
+    await _deleteRenderedChartImage();
+    for (final k in _keys) {
+      await HomeWidget.saveWidgetData<String>(k, '');
+    }
+  }
+
   /// Dijadwalkan dengan jeda 2 detik supaya perubahan beruntun hanya memicu satu pembaruan.
   static void sync(List<Therapy> ths, List<DoseLog> logs, List<Lab> labs, Map<String, List<double>> targets, Prefs prefs, {WorkoutState? workout}) {
     if (!supported) return;
@@ -214,14 +250,13 @@ class WidgetSync {
     });
   }
 
-  /// Kosongkan semua widget (saat keluar dari akun).
+  /// Kosongkan semua widget dan hapus file grafik dari disk (saat keluar dari akun).
   static Future<void> clear() async {
     if (!supported) return;
     _timer?.cancel();
     try {
-      for (final k in _keys) {
-        await HomeWidget.saveWidgetData<String>(k, '');
-      }
+      await HomeWidget.saveWidgetData<String>('widget_hidden', '1');
+      await _wipeSensitiveKeys();
       await _refresh();
     } catch (e) {
       debugPrint(tr('Widget clear failed: {0}', [e]));
@@ -238,6 +273,7 @@ class WidgetSync {
     await HomeWidget.saveWidgetData<String>('lang', L10n.code); // dibaca kode Kotlin widget
     await HomeWidget.saveWidgetData<String>('widget_hidden', prefs.widgetHide ? '1' : '0');
     if (prefs.widgetHide) {
+      await _wipeSensitiveKeys();
       await _refresh();
       return;
     }

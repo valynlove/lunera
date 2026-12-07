@@ -61,16 +61,38 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
-            signingConfig = if (releaseStoreFile != null) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            val allowDebugReleaseSigning =
+                (findProperty("luneraAllowDebugReleaseSigning")?.toString()?.toBoolean() == true) ||
+                (System.getenv("LUNERA_ALLOW_DEBUG_RELEASE_SIGNING")?.toBoolean() == true)
+            signingConfig = when {
+                releaseStoreFile != null -> signingConfigs.getByName("release")
+                allowDebugReleaseSigning -> signingConfigs.getByName("debug")
+                else -> signingConfigs.getByName("release")
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
         }
+    }
+}
+
+gradle.taskGraph.whenReady {
+    val buildingRelease = allTasks.any {
+        val n = it.name
+        (n.startsWith("assemble") || n.startsWith("bundle") || n.startsWith("package")) &&
+            n.contains("Release")
+    }
+    val allowDebugReleaseSigning =
+        (findProperty("luneraAllowDebugReleaseSigning")?.toString()?.toBoolean() == true) ||
+        (System.getenv("LUNERA_ALLOW_DEBUG_RELEASE_SIGNING")?.toBoolean() == true)
+    val keyFile = keystoreProperties.getProperty("storeFile") ?: System.getenv("ANDROID_STORE_FILE")
+    val hasReleaseStore = !keyFile.isNullOrBlank() &&
+        (file(keyFile).exists() || rootProject.file(keyFile).exists())
+    if (buildingRelease && !hasReleaseStore && !allowDebugReleaseSigning) {
+        throw GradleException(
+            "Release signing keystore not configured. Provide android/key.properties or ANDROID_STORE_FILE/ANDROID_KEY_* env vars (or set LUNERA_ALLOW_DEBUG_RELEASE_SIGNING=true for local unsigned testing)."
+        )
     }
 }
 

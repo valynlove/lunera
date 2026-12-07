@@ -442,6 +442,58 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('Repo.validate rejects stringified numbers, malformed timestamps, invalid base64, and traversal IDs', () {
+      final repo = Repo('dummy_uid');
+      // Stringified numeric field rejected
+      expect(
+        () => repo.validate({
+          'metadata': {'app': 'lunera'},
+          'data': {
+            'supplies': [
+              {'id': 's1', 'name': 'Vial', 'qty': '10'}
+            ],
+          }
+        }),
+        throwsFormatException,
+      );
+      // Backslash or embedded .. doc IDs rejected
+      expect(Repo.isValidDocId(r'a\b'), isFalse);
+      expect(Repo.isValidDocId('foo..bar'), isFalse);
+      // Malformed nested $ts map rejected
+      expect(
+        () => repo.validate({
+          'metadata': {'app': 'lunera'},
+          'data': {
+            'journal': [
+              {
+                'id': 'j1',
+                'at': '2026-12-07T08:00:00.000Z',
+                'extra': {r'$ts': 'not-a-date'},
+              }
+            ],
+          }
+        }),
+        throwsFormatException,
+      );
+      // Invalid base64 in moments rejected
+      expect(
+        () => repo.validate({
+          'metadata': {'app': 'lunera'},
+          'data': {
+            'moments': [
+              {
+                'id': 'm1',
+                'title': 'Bad photo',
+                'at': '2026-12-07T08:00:00.000Z',
+                'photoBase64': '!!!not-base64!!!',
+              }
+            ],
+          }
+        }),
+        throwsFormatException,
+      );
+    });
   });
 }
 

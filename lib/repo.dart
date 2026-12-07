@@ -85,6 +85,28 @@ class Repo {
   CollectionReference<Map<String, dynamic>> _c(String n) =>
       FirebaseFirestore.instance.collection('users/$uid/$n');
 
+  /// Maximum allowed byte size for imported backup or dose history files (25 MB).
+  static const int maxImportBytes = 25 * 1024 * 1024;
+
+  /// Maximum allowed total records in a single backup import.
+  static const int maxImportRecords = 50000;
+
+  /// Validates a Firestore document ID (blocks empty, oversized, slashes, backslashes, and dot traversal).
+  static bool isValidDocId(dynamic id) {
+    if (id is! String) return false;
+    final s = id.trim();
+    if (s.isEmpty ||
+        s.length > 128 ||
+        s == '.' ||
+        s == '..' ||
+        s.contains('/') ||
+        s.contains('\\') ||
+        s.contains('..')) {
+      return false;
+    }
+    return true;
+  }
+
   /// Notifier status sinkronisasi real-time yang dapat diakses secara global.
   static final syncStateNotifier = ValueNotifier<SyncState>(const SyncState());
   static const Duration writeTimeout = Duration(seconds: 4);
@@ -305,9 +327,17 @@ class Repo {
 
   Stream<List<T>> _watch<T>(
           String n, T Function(String, Map<String, dynamic>) f) =>
-      _c(n)
-          .snapshots()
-          .map((s) => s.docs.map((d) => f(d.id, d.data())).toList());
+      _c(n).snapshots().map((s) {
+        final out = <T>[];
+        for (final d in s.docs) {
+          try {
+            out.add(f(d.id, d.data()));
+          } catch (e) {
+            debugPrint('[Repo] Skipped malformed doc $n/${d.id}: $e');
+          }
+        }
+        return out;
+      });
 
   Stream<List<Therapy>> therapies() => _watch('therapies', Therapy.from);
   Stream<List<DoseLog>> logs() => _watch('logs', DoseLog.from);
@@ -923,29 +953,47 @@ class Repo {
     });
   }
 
-  static bool _isValidDocId(dynamic id) {
-    if (id is! String) return false;
-    final s = id.trim();
-    if (s.isEmpty ||
-        s.length > 128 ||
-        s == '.' ||
-        s == '..' ||
-        s.contains('/')) {
-      return false;
-    }
-    return true;
-  }
+  static bool _isValidDocId(dynamic id) => isValidDocId(id);
 
   static double? _finiteNum(dynamic v) {
     if (v is num) {
       final d = v.toDouble();
       return d.isFinite ? d : null;
     }
-    if (v is String) {
-      final d = double.tryParse(v);
-      return (d != null && d.isFinite) ? d : null;
-    }
     return null;
+  }
+
+  static bool _hasValidTimestamps(dynamic v) {
+    if (v is Map) {
+      if (v.length == 1 && v.containsKey(r'$ts')) {
+        final ts = v[r'$ts'];
+        return ts is String && DateTime.tryParse(ts) != null;
+      }
+      for (final e in v.entries) {
+        if (e.key is! String || !_hasValidTimestamps(e.value)) return false;
+      }
+      return true;
+    }
+    if (v is List) {
+      for (final x in v) {
+        if (!_hasValidTimestamps(x)) return false;
+      }
+      return true;
+    }
+    return true;
+  }
+
+  static bool _isValidBase64OrNull(dynamic v, {int maxChars = 6000000}) {
+    if (v == null) return true;
+    if (v is! String) return false;
+    if (v.isEmpty) return true;
+    if (v.length > maxChars) return false;
+    try {
+      base64Decode(v);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   static bool _isValidDate(dynamic d) {
@@ -960,16 +1008,46 @@ class Repo {
   }
 
   static bool _isValidRow(String col, Map r) {
+    if (!_hasValidTimestamps(r)) return false;
     switch (col) {
       case 'therapies':
         final doseOk = r['dose'] == null ||
             (_finiteNum(r['dose']) != null && _finiteNum(r['dose'])! >= 0);
-        return r['name'] is String && r['hormoneId'] is String && doseOk;
+        final timesOk = r['times'] == null ||
+            (r['times'] is List &&
+                (r['times'] as List).every((x) => x is String));
+        final weekdaysOk = r['weekdays'] == null ||
+            (r['weekdays'] is List &&
+                (r['weekdays'] as List).every((x) => _finiteNum(x) != null));
+        final startOk = r['start'] == null || _isValidDate(r['start']);
+        return r['name'] is String &&
+            r['hormoneId'] is String &&
+            doseOk &&
+            startOk &&
+            timesOk &&
+            weekdaysOk &&
+            (r['route'] == null || r['route'] is String) &&
+            (r['doseUnit'] == null || r['doseUnit'] is String) &&
+            (r['rolling'] == null || r['rolling'] is bool);
       case 'logs':
         final dead = r['dead'];
         final deadOk =
             dead == null || (_finiteNum(dead) != null && _finiteNum(dead)! >= 0);
-        return r['therapyId'] is String && _isValidDate(r['at']) && deadOk;
+        final placesOk = r['places'] == null ||
+            (r['places'] is List &&
+                (r['places'] as List).every((x) => x is String));
+        final usedOk = r['usedSupplies'] == null ||
+            (r['usedSupplies'] is Map &&
+                (r['usedSupplies'] as Map).entries.every(
+                    (e) => e.key is String && _finiteNum(e.value) != null));
+        return r['therapyId'] is String &&
+            _isValidDate(r['at']) &&
+            deadOk &&
+            placesOk &&
+            usedOk &&
+            (r['dose'] == null || _finiteNum(r['dose']) != null) &&
+            (r['skipped'] == null || r['skipped'] is bool) &&
+            (r['note'] == null || r['note'] is String);
       case 'labs':
         final val = _finiteNum(r['value']);
         final cmp = r['cmp'];
@@ -978,9 +1056,12 @@ class Repo {
             _isValidDate(r['at']) &&
             val != null &&
             val >= 0 &&
-            cmpOk;
+            cmpOk &&
+            (r['unit'] == null || r['unit'] is String) &&
+            (r['note'] == null || r['note'] is String);
       case 'supplies':
         final qty = _finiteNum(r['qty']);
+        final initial = r['initial'];
         final dead = r['deadSpace'];
         final bud = r['beyondUseDays'];
         final st = r['syringeType'];
@@ -992,7 +1073,10 @@ class Repo {
         return r['name'] is String &&
             qty != null &&
             qty >= 0 &&
+            (initial == null ||
+                (_finiteNum(initial) != null && _finiteNum(initial)! >= 0)) &&
             (r['openedAt'] == null || _isValidDate(r['openedAt'])) &&
+            (r['expiry'] == null || _isValidDate(r['expiry'])) &&
             (dead == null ||
                 (_finiteNum(dead) != null && _finiteNum(dead)! >= 0)) &&
             (bud == null || (_finiteNum(bud) != null && _finiteNum(bud)! >= 1)) &&
@@ -1001,10 +1085,28 @@ class Repo {
       case 'prefs':
         return (r['nextLabDate'] == null || _isValidDate(r['nextLabDate'])) &&
             (r['careAllergies'] == null || r['careAllergies'] is String) &&
-            (r['careClinicInfo'] == null || r['careClinicInfo'] is String);
+            (r['careClinicInfo'] == null || r['careClinicInfo'] is String) &&
+            (r['theme'] == null || r['theme'] is String) &&
+            (r['locale'] == null || r['locale'] is String) &&
+            (r['discreetNotify'] == null || r['discreetNotify'] is String) &&
+            (r['notify'] == null || r['notify'] is bool) &&
+            (r['widgetHide'] == null || r['widgetHide'] is bool);
       case 'journal':
+        return _isValidDate(r['at']) &&
+            (r['mood'] == null || r['mood'] is String) &&
+            (r['text'] == null || r['text'] is String) &&
+            (r['symptoms'] == null ||
+                (r['symptoms'] is List &&
+                    (r['symptoms'] as List).every((x) => x is String))) &&
+            (r['body'] == null ||
+                (r['body'] is Map &&
+                    (r['body'] as Map).entries.every(
+                        (e) => e.key is String && e.value is String)));
       case 'measurements':
-        return _isValidDate(r['at']);
+        return _isValidDate(r['at']) &&
+            (r['unit'] == null || r['unit'] is String) &&
+            (r['note'] == null || r['note'] is String) &&
+            (r['shoeSize'] == null || r['shoeSize'] is String);
       case 'voiceResults':
         final avg = _finiteNum(r['avgHz']);
         final min = _finiteNum(r['minHz']);
@@ -1021,9 +1123,16 @@ class Repo {
       case 'targets':
         return _finiteNum(r['low']) != null && _finiteNum(r['high']) != null;
       case 'milestones':
-        return r['title'] is String && _isValidDate(r['at']);
+        return r['title'] is String &&
+            _isValidDate(r['at']) &&
+            (r['note'] == null || r['note'] is String) &&
+            _isValidBase64OrNull(r['photoBase64']);
       case 'moments':
-        return r['title'] is String && _isValidDate(r['at']);
+        return r['title'] is String &&
+            _isValidDate(r['at']) &&
+            (r['note'] == null || r['note'] is String) &&
+            (r['category'] == null || r['category'] is String) &&
+            _isValidBase64OrNull(r['photoBase64']);
       case 'consultation':
         return r['id'] is String;
       case 'workoutProfile':
@@ -1116,6 +1225,9 @@ class Repo {
         }
       }
       n += rows.length;
+      if (n > maxImportRecords) {
+        throw FormatException(tr('Backup file contains too many records.'));
+      }
     }
     return n;
   }
@@ -1176,12 +1288,15 @@ class Repo {
           }
         } catch (_) {}
       }
-      await Future.wait([
-        for (final m in items)
-          () async {
-            await setMoment(await fitMomentForCloud(m));
-          }(),
-      ]);
+      for (var i = 0; i < items.length; i += 4) {
+        final chunk = items.sublist(i, math.min(i + 4, items.length));
+        await Future.wait([
+          for (final m in chunk)
+            () async {
+              await setMoment(await fitMomentForCloud(m));
+            }(),
+        ]);
+      }
       await MomentsController.importMoments(
         rawMoments,
         replace: replace,

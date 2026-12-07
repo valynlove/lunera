@@ -93,7 +93,11 @@ class _DataPageState extends ConsumerState<DataPage> {
         final f = await Lock.instance.suppressLockDuring(() =>
             openFile(acceptedTypeGroups: onAndroid ? const [] : const [group]));
         if (f == null) return;
-        var raw = jsonDecode(utf8.decode(await f.readAsBytes()));
+        final bytes = await f.readAsBytes();
+        if (bytes.length > Repo.maxImportBytes) {
+          throw FormatException(tr('This file is too large to import.'));
+        }
+        var raw = jsonDecode(utf8.decode(bytes));
         if (isEncryptedBackup(raw)) {
           if (!mounted) return;
           final p = await askImportPassphrase(context);

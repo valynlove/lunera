@@ -57,7 +57,7 @@ void main() {
   });
   group('Lunera App Metadata & Smoke Tests', () {
     test('UpdateCheckerService version check configuration', () {
-      expect(UpdateCheckerService.currentVersion, equals('3.0.16'));
+      expect(UpdateCheckerService.currentVersion, equals('3.0.17'));
       final s = UpdateCheckerService.summarizeReleaseNotes('''
 ### Added
 - **True Glassmorphism (`lib/theme.dart`, `docs/style.css`):** Upgraded cards with blurred smoked glass.
@@ -121,7 +121,7 @@ void main() {
 
     test('AppChangelog releases metadata is populated and ordered', () {
       expect(AppChangelog.releases, isNotEmpty);
-      expect(AppChangelog.releases.first.version, equals('3.0.16'));
+      expect(AppChangelog.releases.first.version, equals('3.0.17'));
       expect(AppChangelog.releases.first.isCurrent, isTrue);
       expect(AppChangelog.releases.first.changes, isNotEmpty);
     });
@@ -464,7 +464,7 @@ void main() {
       expect(find.byType(SignInPage), findsOneWidget);
       expect(find.byType(AuthScene), findsOneWidget);
       expect(find.text(tr('Welcome back')), findsOneWidget);
-      expect(find.text(tr('Username or email')), findsOneWidget);
+      expect(find.text(tr('Email')), findsOneWidget);
       expect(find.text(tr('Password')), findsOneWidget);
     });
 

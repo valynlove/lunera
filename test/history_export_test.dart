@@ -362,5 +362,39 @@ void main() {
       expect(entry['route'], equals('inj'));
       expect(entry['injection_type'], equals('subq'));
     });
+
+    test('parseDoseHistoryImport rejects Firestore path-injection IDs and CSV neutralizes leading-whitespace formulas', () {
+      final badIdJson = jsonEncode({
+        'metadata': {'app': 'lunera', 'export_type': 'dose_history', 'version': 1},
+        'entries': [
+          {
+            'id': 'a/b/c',
+            'therapy_id': 't1',
+            'therapy': 'EV',
+            'timestamp': '2026-12-07T08:00:00.000Z',
+            'status': 'taken',
+          }
+        ],
+      });
+      expect(
+        () => parseDoseHistoryImport(badIdJson, therapies: const [], existingLogs: const []),
+        throwsFormatException,
+      );
+
+      final wsLog = DoseLog(
+        id: 'l_ws',
+        therapyId: 't_oral',
+        at: DateTime(2026, 12, 7, 9, 0),
+        note: '  =HYPERLINK("https://evil.test")',
+      );
+      final csv = exportDoseHistoryCsv([wsLog], [oralTherapy]);
+      expect(csv, contains("'  =HYPERLINK("));
+      final reimported = parseDoseHistoryImport(
+        csv,
+        therapies: [oralTherapy],
+        existingLogs: const [],
+      );
+      expect(reimported.logs.single.note, equals('  =HYPERLINK("https://evil.test")'));
+    });
   });
 }

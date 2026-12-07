@@ -44,6 +44,7 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
       _effectiveUid != null &&
       (widget.syncCloud != null || !Lock.instance.hasSyncedFor(_effectiveUid!));
   DateTime? leftAt;
+  bool _obscuredForBackground = false;
 
   @override
   void initState() {
@@ -174,6 +175,18 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     final st = Lock.instance.state.value;
+    if (s == AppLifecycleState.inactive ||
+        s == AppLifecycleState.hidden ||
+        s == AppLifecycleState.paused) {
+      if (st.enabled &&
+          !locked &&
+          !Lock.instance.isLockSuppressed &&
+          !Lock.instance.isAuthenticating &&
+          !Lock.instance.signingOut &&
+          !_obscuredForBackground) {
+        setState(() => _obscuredForBackground = true);
+      }
+    }
     if (s == AppLifecycleState.paused) {
       if (Lock.instance.isLockSuppressed ||
           Lock.instance.isAuthenticating ||
@@ -186,6 +199,9 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
     if (s == AppLifecycleState.resumed) {
       final previousLeftAt = leftAt;
       leftAt = null;
+      if (_obscuredForBackground) {
+        setState(() => _obscuredForBackground = false);
+      }
       if (locked) {
         Lock.instance.refreshBiometricSupport();
         return;
@@ -220,8 +236,22 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
           setState(() {
             locked = false;
             checkingLock = false;
+            _obscuredForBackground = false;
           });
         },
+      );
+    }
+    if (_obscuredForBackground) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          widget.child,
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: SplashPage(),
+            ),
+          ),
+        ],
       );
     }
     return widget.child;
@@ -403,6 +433,7 @@ class _LockScreenState extends State<LockScreen> {
   String? msg;
   bool _bioRunning = false;
   bool _signingOut = false;
+  bool _verifying = false;
 
   String _lockoutMessage() {
     final sec = Lock.instance.remainingLockoutSeconds;
@@ -441,8 +472,8 @@ class _LockScreenState extends State<LockScreen> {
     }
   }
 
-  void _changed(String v) {
-    if (_signingOut || Lock.instance.signingOut) return;
+  Future<void> _changed(String v) async {
+    if (_signingOut || _verifying || Lock.instance.signingOut) return;
     if (Lock.instance.isLockedOut) {
       setState(() => msg = _lockoutMessage());
       return;
@@ -452,14 +483,21 @@ class _LockScreenState extends State<LockScreen> {
       msg = null;
     });
     if (v.length < 6) return;
-    if (Lock.instance.verify(v)) {
-      widget.onUnlock();
-      return;
+    _verifying = true;
+    try {
+      final ok = await Lock.instance.verifyAsync(v);
+      if (!mounted) return;
+      if (ok) {
+        widget.onUnlock();
+        return;
+      }
+      setState(() {
+        pin = '';
+        msg = Lock.instance.isLockedOut ? _lockoutMessage() : tr('Wrong PIN.');
+      });
+    } finally {
+      _verifying = false;
     }
-    setState(() {
-      pin = '';
-      msg = Lock.instance.isLockedOut ? _lockoutMessage() : tr('Wrong PIN.');
-    });
   }
 
   Future<void> _forgot() async {
@@ -475,7 +513,6 @@ class _LockScreenState extends State<LockScreen> {
     setState(() => _signingOut = true);
     Lock.instance.signingOut = true;
     try {
-      await Lock.instance.clearLocal();
       await signOutAll();
     } finally {
       Lock.instance.signingOut = false;
@@ -683,6 +720,7 @@ class _DecoyCalculatorViewState extends State<_DecoyCalculatorView> {
   String? _operator;
   bool _shouldReset = false;
   String _pinBuffer = '';
+  bool _verifying = false;
 
   void _onDigit(String d) {
     setState(() {
@@ -764,20 +802,28 @@ class _DecoyCalculatorViewState extends State<_DecoyCalculatorView> {
     });
   }
 
-  void _onEquals() {
+  Future<void> _onEquals() async {
+    if (_verifying) return;
     // Secret Unlock Check: periksa kandidat 6-digit PIN hanya saat tidak ada operator aktif,
     // menggunakan pembatasan percobaan persisten tanpa membongkar samaran kalkulator.
     final candidate = decoyPinCandidate(
         display: _display, pinBuffer: _pinBuffer, operator: _operator);
     if (candidate != null) {
-      if (Lock.instance.verify(candidate)) {
-        widget.onUnlock();
-        return;
+      _verifying = true;
+      try {
+        final ok = await Lock.instance.verifyAsync(candidate);
+        if (!mounted) return;
+        if (ok) {
+          widget.onUnlock();
+          return;
+        }
+        setState(() {
+          _shouldReset = true;
+          _pinBuffer = '';
+        });
+      } finally {
+        _verifying = false;
       }
-      setState(() {
-        _shouldReset = true;
-        _pinBuffer = '';
-      });
       return;
     }
 
@@ -1162,6 +1208,7 @@ class _PinFlow extends StatefulWidget {
 class _PinFlowState extends State<_PinFlow> {
   String pin = '';
   String? first, msg;
+  bool _verifying = false;
 
   String _lockoutMessage() {
     final sec = Lock.instance.remainingLockoutSeconds;
@@ -1171,7 +1218,8 @@ class _PinFlowState extends State<_PinFlow> {
     return tr('Wait a moment before trying again.');
   }
 
-  void _changed(String v) {
+  Future<void> _changed(String v) async {
+    if (_verifying) return;
     if (!widget.create && Lock.instance.isLockedOut) {
       setState(() => msg = _lockoutMessage());
       return;
@@ -1182,14 +1230,22 @@ class _PinFlowState extends State<_PinFlow> {
     });
     if (v.length < 6) return;
     if (!widget.create) {
-      if (Lock.instance.verify(v)) {
-        Navigator.pop(context, true);
-      } else {
-        setState(() {
-          pin = '';
-          msg =
-              Lock.instance.isLockedOut ? _lockoutMessage() : tr('Wrong PIN.');
-        });
+      _verifying = true;
+      try {
+        final ok = await Lock.instance.verifyAsync(v);
+        if (!mounted) return;
+        if (ok) {
+          Navigator.pop(context, true);
+        } else {
+          setState(() {
+            pin = '';
+            msg = Lock.instance.isLockedOut
+                ? _lockoutMessage()
+                : tr('Wrong PIN.');
+          });
+        }
+      } finally {
+        _verifying = false;
       }
     } else if (first == null) {
       setState(() {

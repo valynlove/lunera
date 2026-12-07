@@ -51,10 +51,24 @@ void main() {
   });
 
   group('Moments Cloud Sync & Compression Tests', () {
-    test('fitMomentPhoto preserves small bytes as base64', () async {
-      final small = Uint8List.fromList([1, 2, 3]);
-      final result = await fitMomentPhoto(small);
-      expect(result, base64Encode(small));
+    test('fitMomentPhoto re-encodes small valid images as JPEG (stripping EXIF) and rejects invalid bytes', () async {
+      final tinyImg = img.Image(width: 8, height: 8);
+      for (final p in tinyImg) {
+        p
+          ..r = 120
+          ..g = 100
+          ..b = 200
+          ..a = 255;
+      }
+      final pngBytes = Uint8List.fromList(img.encodePng(tinyImg));
+      final result = await fitMomentPhoto(pngBytes);
+      expect(result, isNotNull);
+      final decoded = base64Decode(result!);
+      expect(decoded[0], 0xFF);
+      expect(decoded[1], 0xD8);
+
+      final invalid = Uint8List.fromList([1, 2, 3]);
+      expect(await fitMomentPhoto(invalid), isNull);
     });
 
     test('fitMomentPhoto compresses large noisy PNG to JPEG under limit',

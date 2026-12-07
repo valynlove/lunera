@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show File;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
@@ -21,6 +22,9 @@ import 'responsive.dart';
 const _appChannel = MethodChannel('com.example.ritme/app_utils');
 
 final Map<String, Uint8List> _momentPhotoCache = <String, Uint8List>{};
+
+/// Clears decoded transition moment photos cached in RAM on sign-out.
+void clearMomentPhotoCache() => _momentPhotoCache.clear();
 
 Uint8List _decodeMomentPhoto(String b64) {
   final cached = _momentPhotoCache[b64];
@@ -609,7 +613,18 @@ class _MomentEditorSheetState extends ConsumerState<_MomentEditorSheet> {
           maxHeight: 1080,
           imageQuality: 75,
         );
-        if (picked != null) bytes = await picked.readAsBytes();
+        if (picked != null) {
+          try {
+            bytes = await picked.readAsBytes();
+          } finally {
+            if (!kIsWeb && picked.path.trim().isNotEmpty) {
+              try {
+                final f = File(picked.path);
+                if (await f.exists()) await f.delete();
+              } catch (_) {}
+            }
+          }
+        }
       } catch (_) {
         try {
           const group = XTypeGroup(

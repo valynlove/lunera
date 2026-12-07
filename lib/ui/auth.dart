@@ -2,6 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../companion_chat.dart';
+import '../companion_chat_controller.dart';
 import '../consultation_prep.dart';
 import '../lock.dart';
 import '../milestones.dart';
@@ -13,8 +16,11 @@ import '../sanctuary_data.dart';
 import '../theme.dart';
 import '../voice_pitch.dart';
 import '../widget_sync.dart';
+import '../workout_coach.dart';
 import '../l10n.dart';
+import 'moments_page.dart';
 import 'responsive.dart';
+import 'sanctuary/workout_session_page.dart';
 
 final _nameRe = RegExp(r'^[a-z0-9_.]{3,20}$');
 
@@ -26,7 +32,7 @@ String authError(Object e) {
       'wrong-password' ||
       'user-not-found' ||
       'invalid-login-credentials' =>
-        tr('Wrong username/email or password.'),
+        tr('Wrong email or password.'),
       'email-already-in-use' =>
         tr('This email is already registered. Try logging in.'),
       'weak-password' => tr('Password is too weak (at least 6 characters).'),
@@ -45,14 +51,24 @@ String authError(Object e) {
   return tr('Something went wrong: {0}', [e]);
 }
 
-/// Keluar, batalkan semua pengingat, dan bersihkan cache/kunci lokal di perangkat ini.
+/// Keluar, batalkan semua pengingat, dan bersihkan seluruh cache/kunci lokal di perangkat ini.
+/// Firebase Auth sign-out dijalankan lebih dulu agar gagal-aman (fail-closed) jika pembersihan terputus.
 Future<void> signOutAll() async {
   String? uid;
   try {
     uid = FirebaseAuth.instance.currentUser?.uid;
   } catch (_) {}
   Lock.instance.sessionUnlocked = false;
+  CompanionChatController.instance.resetForSignOut();
+  clearMomentPhotoCache();
+  AppNotifier.clearPendingState();
+  WidgetSync.clearPendingState();
+
+  // Sign out first so local lock removal can never leave an authenticated unlocked session.
+  await FirebaseAuth.instance.signOut();
+
   await AppNotifier.instance.cancelAll();
+  await AppNotifier.clearLocalReminderPrefs();
   await WidgetSync.clear();
   await Lock.instance.clearLocal(uid);
   await ProfileController.clearLocal(uid);
@@ -61,8 +77,29 @@ Future<void> signOutAll() async {
   await ConsultationController.clearLocal(uid);
   await VoiceStore.clearLocal(uid);
   await SanctuaryStore.clearLocal(uid);
-  await FirebaseAuth.instance.signOut();
+  await WorkoutController.clearLocal(uid);
+  await WorkoutSessionDraft.clear();
+  await CompanionChatStore.clearLocal(uid);
+  await CompanionChatMediaStore.clearLocal(uid);
+  await CompanionProfileStore.clearLocal(uid);
+
   try {
+    final prefs = await SharedPreferences.getInstance();
+    for (final k in const [
+      'cmp_pats_count',
+      'cmp_poke_streak',
+      'cmp_talk_idx',
+      'cmp_hydration_date',
+      'cmp_hydration_cups',
+      'ambient_companion_dismissed_date',
+      'guides.read_ids',
+    ]) {
+      await prefs.remove(k);
+    }
+  } catch (_) {}
+
+  try {
+    await FirebaseFirestore.instance.terminate();
     await FirebaseFirestore.instance.clearPersistence();
   } catch (_) {}
 }
@@ -91,38 +128,31 @@ Future<bool> confirmAndSignOut(BuildContext context) async {
   return true;
 }
 
-Future<String?> _emailFor(String id) async {
-  final v = id.trim();
-  if (v.contains('@')) return v;
-  final d = await FirebaseFirestore.instance
-      .doc('usernames/${v.toLowerCase()}')
-      .get();
-  return d.exists ? d.get('email') as String : null;
-}
-
-/// [id] boleh username atau email.
-Future<void> signIn(String id, String pass) async {
-  if (id.trim().isEmpty || pass.isEmpty) {
-    throw FormatException(tr('Enter your username/email and password.'));
+/// Masuk menggunakan email dan kata sandi (tanpa lookup username publik demi privasi).
+Future<void> signIn(String email, String pass) async {
+  final mail = email.trim().toLowerCase();
+  if (mail.isEmpty || pass.isEmpty) {
+    throw FormatException(tr('Enter your email and password.'));
   }
-  final email = await _emailFor(id);
-  if (email == null) {
-    throw FormatException(tr('Wrong username/email or password.'));
+  if (!mail.contains('@')) {
+    throw FormatException(tr('Invalid email format.'));
   }
   await FirebaseAuth.instance
-      .signInWithEmailAndPassword(email: email, password: pass);
+      .signInWithEmailAndPassword(email: mail, password: pass);
 }
 
 /// Kirim email atur ulang kata sandi. Hasilnya sengaja sama, ada atau tidaknya akun,
 /// supaya tidak membocorkan siapa saja yang terdaftar.
-Future<void> resetPassword(String id) async {
-  if (id.trim().isEmpty) {
-    throw FormatException(tr('Enter your username or email.'));
+Future<void> resetPassword(String email) async {
+  final mail = email.trim().toLowerCase();
+  if (mail.isEmpty) {
+    throw FormatException(tr('Enter your email.'));
   }
-  final email = await _emailFor(id);
-  if (email == null) return;
+  if (!mail.contains('@')) {
+    throw FormatException(tr('Invalid email format.'));
+  }
   try {
-    await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+    await FirebaseAuth.instance.sendPasswordResetEmail(email: mail);
   } on FirebaseAuthException catch (e) {
     if (e.code != 'user-not-found') rethrow;
   }
@@ -136,21 +166,11 @@ Future<void> signUp(String username, String email, String pass) async {
         'Username must be 3 to 20 characters: lowercase letters, numbers, dots, or underscores.'));
   }
   if (!mail.contains('@')) throw FormatException(tr('Invalid email format.'));
-  final db = FirebaseFirestore.instance;
-  if ((await db.doc('usernames/$name').get()).exists) {
-    throw FormatException(tr('That username is taken.'));
-  }
   final cred = await FirebaseAuth.instance
       .createUserWithEmailAndPassword(email: mail, password: pass);
   try {
-    await db.doc('usernames/$name').set({'uid': cred.user!.uid, 'email': mail});
     await cred.user!.updateDisplayName(name);
-  } on FirebaseException catch (e) {
-    await cred.user!.delete();
-    throw FormatException(e.code == 'permission-denied'
-        ? tr('That username is taken.')
-        : tr('Could not save username: {0}', [e.message]));
-  }
+  } catch (_) {}
 }
 
 void _toast(BuildContext c, String s) =>
@@ -382,7 +402,7 @@ class _SignInState extends State<SignInPage> {
           TextField(
               controller: c,
               keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(labelText: tr('Username or email'))),
+              decoration: InputDecoration(labelText: tr('Email'))),
         ]),
         actions: [
           TextButton(
@@ -416,7 +436,7 @@ class _SignInState extends State<SignInPage> {
             controller: _id,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
-            decoration: InputDecoration(labelText: tr('Username or email')),
+            decoration: InputDecoration(labelText: tr('Email')),
           ),
           gap(12),
           _PassField(controller: _p, onSubmit: _go),
@@ -470,7 +490,7 @@ class _SignUpState extends State<SignUpPage> {
         back: true,
         title: tr('Create account'),
         subtitle: tr(
-            'Your username is for logging in, and your email is for account recovery.'),
+            'Your email is used for logging in and account recovery; your username is your profile display name.'),
         children: [
           TextField(
             controller: _u,

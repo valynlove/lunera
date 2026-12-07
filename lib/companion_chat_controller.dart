@@ -52,6 +52,7 @@ class CompanionChatController extends ChangeNotifier
 
   int _visiblePageCount = 0;
   bool _appInForeground = true;
+  int _sessionEpoch = 0;
 
   String? _sendingSessionId;
   bool _sendingHasImage = false;
@@ -153,6 +154,7 @@ class CompanionChatController extends ChangeNotifier
     Prefs prefs = const Prefs(),
   }) async {
     if (isSending) return null;
+    final epoch = _sessionEpoch;
     final raw = text.trim();
     final cleanContext = (attachedContext ?? '').trim();
     final allImages = (images.isNotEmpty
@@ -242,11 +244,13 @@ class CompanionChatController extends ChangeNotifier
         appLanguage: L10n.code,
       );
       await for (final chunk in stream) {
+        if (epoch != _sessionEpoch) return null;
         buffer.write(chunk.delta);
         modelUsed = chunk.modelUsed;
         _streamingText = buffer.toString();
         notifyListeners();
       }
+      if (epoch != _sessionEpoch) return null;
 
       final replyText = buffer.toString().trim();
       if (replyText.isEmpty) {
@@ -268,6 +272,7 @@ class CompanionChatController extends ChangeNotifier
           )
           .sanitized();
 
+      if (epoch != _sessionEpoch) return null;
       _sendingSessionId = null;
       _sendingHasImage = false;
       _streamingText = '';
@@ -275,6 +280,7 @@ class CompanionChatController extends ChangeNotifier
       _lastCompletedSession = completed;
 
       await _persistSession(completed, repo: repo);
+      if (epoch != _sessionEpoch) return null;
       unawaited(CompanionProfileStore.incrementBondPatsFromChat());
 
       final userIsAwayFromChat = !isChatPageVisible || !isAppInForeground;
@@ -294,6 +300,7 @@ class CompanionChatController extends ChangeNotifier
       notifyListeners();
       return completed;
     } catch (e) {
+      if (epoch != _sessionEpoch) return null;
       final rawDetail = e.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
       _sendingSessionId = null;
       _sendingHasImage = false;
@@ -353,8 +360,28 @@ class CompanionChatController extends ChangeNotifier
     return tr('Could not reach your companion right now. Please try again.');
   }
 
+  /// Clears all in-memory conversation state and invalidates any in-flight stream on sign-out.
+  void resetForSignOut() {
+    _sessionEpoch++;
+    _sendingSessionId = null;
+    _sendingHasImage = false;
+    _streamingText = '';
+    _inFlightSession = null;
+    _lastCompletedSession = null;
+    _errorSessionId = null;
+    _errorBanner = null;
+    _errorDetail = null;
+    _retryPrompt = null;
+    _retryImages = const [];
+    _retryAttachedContext = null;
+    _retryContextTags = const [];
+    _unreadReplyNotice = null;
+    notifyListeners();
+  }
+
   @visibleForTesting
   void resetForTest() {
+    _sessionEpoch++;
     _visiblePageCount = 0;
     _appInForeground = true;
     _sendingSessionId = null;

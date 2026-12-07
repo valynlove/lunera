@@ -120,27 +120,26 @@ class Moment {
 const int kMaxMomentPhotoChars = 700000;
 
 String? _fitMomentPhotoSync(Uint8List bytes) {
-  final rawB64 = base64Encode(bytes);
-  if (rawB64.length <= kMaxMomentPhotoChars) return rawB64;
-
   final decoded = img.decodeImage(bytes);
   if (decoded == null) return null;
+  // Always bake EXIF orientation and re-encode as JPEG so EXIF/GPS/device metadata is stripped.
+  final oriented = img.bakeOrientation(decoded);
 
   for (final (maxDim, quality) in const [
-    (1080, 75),
-    (1080, 60),
+    (1080, 82),
+    (1080, 70),
     (800, 60),
     (640, 50),
   ]) {
     final img.Image resized;
-    if (decoded.width > maxDim || decoded.height > maxDim) {
-      if (decoded.width >= decoded.height) {
-        resized = img.copyResize(decoded, width: maxDim);
+    if (oriented.width > maxDim || oriented.height > maxDim) {
+      if (oriented.width >= oriented.height) {
+        resized = img.copyResize(oriented, width: maxDim);
       } else {
-        resized = img.copyResize(decoded, height: maxDim);
+        resized = img.copyResize(oriented, height: maxDim);
       }
     } else {
-      resized = decoded;
+      resized = oriented;
     }
     final encoded = base64Encode(img.encodeJpg(resized, quality: quality));
     if (encoded.length <= kMaxMomentPhotoChars) return encoded;

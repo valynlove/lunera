@@ -2,9 +2,12 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:lunera/companion_chat.dart';
+import 'package:lunera/companion_chat_controller.dart';
 import 'package:lunera/lock.dart';
 import 'package:lunera/models.dart';
 import 'package:lunera/update_checker.dart';
+import 'package:lunera/workout_coach.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -281,14 +284,34 @@ void main() {
       expect(reconstructed.toMap().containsKey('asteriaMode'), isFalse);
     });
 
-    test('UpdateCheckerService.isTrustedExternalUrl allows only HTTPS GitHub hosts', () {
+    test('UpdateCheckerService.isTrustedExternalUrl allows only official Lunera GitHub URLs without shell metacharacters', () {
       expect(
         UpdateCheckerService.isTrustedExternalUrl('https://github.com/valynlove/lunera/releases/latest'),
         isTrue,
       );
       expect(
+        UpdateCheckerService.isTrustedExternalUrl('https://github.com/valynlove/lunera'),
+        isTrue,
+      );
+      expect(
         UpdateCheckerService.isTrustedExternalUrl('https://objects.githubusercontent.com/github-production-release-asset/Lunera.apk'),
         isTrue,
+      );
+      expect(
+        UpdateCheckerService.isTrustedExternalUrl('https://github.com/hyenavia/lunera/releases/latest'),
+        isFalse,
+      );
+      expect(
+        UpdateCheckerService.isTrustedExternalUrl('https://github.com/attacker/evil/releases/latest/download/Lunera.apk'),
+        isFalse,
+      );
+      expect(
+        UpdateCheckerService.isTrustedExternalUrl('https://github.com/valynlove/lunera/releases/tag/v1&calc.exe'),
+        isFalse,
+      );
+      expect(
+        UpdateCheckerService.isTrustedExternalUrl('https://github.com/valynlove/lunera/%COMSPEC%'),
+        isFalse,
       );
       expect(
         UpdateCheckerService.isTrustedExternalUrl('http://github.com/valynlove/lunera'),
@@ -306,6 +329,125 @@ void main() {
         UpdateCheckerService.isTrustedExternalUrl('https://evil.example.com/Lunera.apk'),
         isFalse,
       );
+    });
+
+    test('Monotonic PIN lockout resists forward wall-clock jumps and auto-enables Privacy Shield on setPin', () async {
+      SharedPreferences.setMockInitialValues({});
+      var wallNow = DateTime(2026, 12, 7, 12, 0, 0);
+      var monoNowMs = 100000;
+      Lock.nowProviderForTest = () => wallNow;
+      Lock.monotonicClockForTest = () async => monoNowMs;
+      addTearDown(() {
+        Lock.nowProviderForTest = null;
+        Lock.monotonicClockForTest = null;
+      });
+
+      await Lock.instance.ensureLocalLoaded('mono-user');
+      await Lock.instance.setPin('135790');
+      // Enabling PIN automatically turns on Privacy Shield unless explicitly opted out
+      expect(Lock.instance.state.value.privacyShield, isTrue);
+
+      for (var i = 0; i < 5; i++) {
+        expect(await Lock.instance.verifyAsync('000000'), isFalse);
+      }
+      expect(Lock.instance.isLockedOut, isTrue);
+      expect(Lock.instance.lockoutTier, equals(1));
+
+      // Jumping wall clock forward by 10 minutes must NOT bypass monotonic lockout
+      wallNow = wallNow.add(const Duration(minutes: 10));
+      expect(await Lock.instance.verifyAsync('135790'), isFalse);
+      expect(Lock.instance.isLockedOut, isTrue);
+
+      // Once monotonic clock advances past the 30s penalty, valid PIN succeeds
+      monoNowMs += 31000;
+      expect(await Lock.instance.verifyAsync('135790'), isTrue);
+      expect(Lock.instance.isLockedOut, isFalse);
+
+      await Lock.instance.clearLocal('mono-user');
+    });
+
+    test('applyCloudLockData recovers from missing local PIN hash (Keystore reset) without re-enabling offline disable', () async {
+      const salt = 'restore-salt-abc';
+      final hash = hashPinPbkdf2('246810', salt, iterations: 2000);
+      // Simulate SharedPreferences restored with updatedAt == 5000 but FlutterSecureStorage hash missing
+      SharedPreferences.setMockInitialValues({
+        'lock.updatedAt.restore-u': 5000,
+      });
+      await Lock.instance.ensureLocalLoaded('restore-u');
+      expect(Lock.instance.state.value.enabled, isFalse);
+
+      // Same cloudUpdated (5000 == 5000) MUST still re-apply cloud PIN because local hash is missing
+      await Lock.instance.applyCloudLockData({
+        'enabled': true,
+        'salt': salt,
+        'hash': hash,
+        'delayMin': 1,
+        'updatedAt': 5000,
+      }, uid: 'restore-u');
+      expect(Lock.instance.state.value.enabled, isTrue);
+      expect(await Lock.instance.verifyAsync('246810'), isTrue);
+
+      // Simulate intentional offline disable (localUpdated 9000 > stale cloudUpdated 5000)
+      await Lock.instance.disable();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('lock.updatedAt.restore-u', 9000);
+      await Lock.instance.applyCloudLockData({
+        'enabled': true,
+        'salt': salt,
+        'hash': hash,
+        'delayMin': 1,
+        'updatedAt': 5000,
+      }, uid: 'restore-u');
+      expect(Lock.instance.state.value.enabled, isFalse);
+
+      await Lock.instance.clearLocal('restore-u');
+    });
+
+    test('Companion & workout local stores and in-memory chat controller wipe cleanly on sign-out', () async {
+      SharedPreferences.setMockInitialValues({
+        'cmp_pats_count': 12,
+      });
+      final session = ChatSessionRecord(
+        id: 'chat_1',
+        title: 'Private chat',
+        mode: ChatMode.listen,
+        createdAt: DateTime(2026, 12, 7),
+        updatedAt: DateTime(2026, 12, 7),
+        messages: [
+          ChatMessage(
+            id: 'm1',
+            role: 'user',
+            text: 'Sensitive secret message',
+            at: DateTime(2026, 12, 7),
+            imageId: 'img_1',
+            imageIds: const ['img_1'],
+          ),
+        ],
+      );
+      await CompanionChatStore.upsertSession(session, uid: 'u1');
+      await CompanionChatMediaStore.saveLocal('img_1', base64Encode([1, 2, 3]), uid: 'u1');
+      await CompanionProfileStore.saveProfile(
+        const CompanionProfile(nickname: 'Luna', customNote: 'Warm'),
+        uid: 'u1',
+      );
+      await WorkoutController.importDirect(
+        rawProfiles: [const WorkoutProfile(onboarded: true, focus: 'feminizing').toMap()],
+        replace: true,
+        uid: 'u1',
+      );
+
+      await CompanionChatStore.clearLocal('u1');
+      await CompanionChatMediaStore.clearLocal('u1');
+      await CompanionProfileStore.clearLocal('u1');
+      await WorkoutController.clearLocal('u1');
+      CompanionChatController.instance.resetForSignOut();
+
+      expect(await CompanionChatStore.loadSessions(uid: 'u1'), isEmpty);
+      expect(CompanionChatMediaStore.getCachedBytes('img_1', uid: 'u1'), isNull);
+      expect(await CompanionChatMediaStore.loadBytes('img_1', uid: 'u1'), isNull);
+      expect((await CompanionProfileStore.loadProfile(uid: 'u1')).hasPersonalization, isFalse);
+      expect(await CompanionProfileStore.loadBondPats(), equals(0));
+      expect((await WorkoutController.loadDirect('u1')).profile.onboarded, isFalse);
     });
   });
 }

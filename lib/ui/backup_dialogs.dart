@@ -27,7 +27,7 @@ class _ExportModeDialog extends StatefulWidget {
 }
 
 class _ExportModeDialogState extends State<_ExportModeDialog> {
-  bool _encrypt = false;
+  bool _encrypt = true;
   String? _error;
   final _pass1 = TextEditingController();
   final _pass2 = TextEditingController();

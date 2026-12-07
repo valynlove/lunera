@@ -240,6 +240,8 @@ const Map<String, String> idStrings = {
   'Enter the dose amount.': 'Isi jumlah dosis.',
   'Enter your current PIN': 'Masukkan PIN lama',
   'Enter your PIN to turn it off': 'Masukkan PIN untuk mematikan',
+  'Enter your email.': 'Isi email kamu.',
+  'Enter your email and password.': 'Isi email dan kata sandi.',
   'Enter your username or email.': 'Isi username atau email.',
   'Enter your username/email and password.':
       'Isi username/email dan kata sandi.',
@@ -820,6 +822,10 @@ const Map<String, String> idStrings = {
       'Ini adalah berkas cadangan penuh. Gunakan menu "Impor berkas cadangan (JSON)" di Pengaturan.',
   'This is a pattern from your own notes, not cause and effect. Many other things affect mood.':
       'Ini pola dari catatanmu sendiri, bukan sebab-akibat. Banyak hal lain memengaruhi suasana hati.',
+  'Backup file contains too many records.':
+      'File cadangan berisi terlalu banyak catatan.',
+  'This file is too large to import.':
+      'Ukuran file ini terlalu besar untuk diimpor.',
   'This is not a Lunera backup file.': 'Ini bukan file cadangan Lunera.',
   'This week': 'Minggu ini',
   'Thu': 'Kam',
@@ -916,6 +922,7 @@ const Map<String, String> idStrings = {
   'Working...': 'Memproses...',
   'Write': 'Tulis',
   'Wrong PIN.': 'PIN salah.',
+  'Wrong email or password.': 'Email atau kata sandi salah.',
   'Wrong username/email or password.': 'Username/email atau kata sandi salah.',
   'You are in a safe, unhurried space. Relax your shoulders, unclamp your jaw, and take a slow breath. You are in total control of your pace.':
       'Kamu berada di ruang yang aman dan tidak terburu-buru. Lemaskan bahumu, rilekskan rahangmu, dan tarik napas perlahan. Kamu memegang kendali penuh atas ritmemu.',
@@ -936,6 +943,10 @@ const Map<String, String> idStrings = {
       'PIN tersimpan hanya di perangkat ini.',
   'Your records are stored locally on this device. Sign in to back up and sync across devices.':
       'Data Anda tersimpan secara lokal di perangkat ini. Masuk untuk mencadangkan dan menyelaraskan antar perangkat.',
+  'Your email is used for login authentication and cannot be changed.':
+      'Email digunakan untuk autentikasi masuk dan tidak dapat diubah.',
+  'Your email is used for logging in and account recovery; your username is your profile display name.':
+      'Email dipakai untuk masuk dan pemulihan akun; username tampil sebagai nama profil.',
   'Your username is for logging in, and your email is for account recovery.':
       'Username dipakai untuk masuk, email untuk pemulihan akun.',
   '{0?day|days} ago': 'hari lalu',

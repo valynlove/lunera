@@ -132,6 +132,27 @@ void main() {
       expect(keepSnooze(payload, {'t1|2026-11-21 08:00'}), isTrue);
       expect(keepSnooze(payload, {'t1|2026-11-21 20:00'}), isFalse);
       expect(keepSnooze('invalid', {'t1|2026-11-21 08:00'}), isFalse);
+
+      // Discreet mode mismatch invalidates stale plaintext snooze payloads
+      final plainPayload = snoozePayload(
+        therapyId: 't1',
+        slot: '2026-11-21 08:00',
+        title: 'Estradiol Valerate',
+        body: '4 mg',
+        discreetMode: 'off',
+      );
+      expect(
+        keepSnooze(plainPayload, {'t1|2026-11-21 08:00'}, discreetMode: 'off'),
+        isTrue,
+      );
+      expect(
+        keepSnooze(plainPayload, {'t1|2026-11-21 08:00'}, discreetMode: 'wellness'),
+        isFalse,
+      );
+      expect(
+        buildDoseNotificationDetails(withActions: false).android?.visibility,
+        equals(NotificationVisibility.private),
+      );
     });
 
     test('Mark taken action and body tap populate pendingQuickDose safely',

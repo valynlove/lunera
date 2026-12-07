@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:isolate';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -16,7 +17,8 @@ import 'l10n.dart';
 const int kPinPbkdf2Iterations = 60000;
 
 /// PBKDF2-HMAC-SHA256 (RFC 8018, 32-byte derived key).
-String pbkdf2Sha256(String pin, List<int> saltBytes, {int iterations = kPinPbkdf2Iterations}) {
+String pbkdf2Sha256(String pin, List<int> saltBytes,
+    {int iterations = kPinPbkdf2Iterations}) {
   final hmac = Hmac(sha256, utf8.encode(pin));
   final block1 = Uint8List(saltBytes.length + 4)
     ..setRange(0, saltBytes.length, saltBytes)
@@ -36,14 +38,20 @@ String pbkdf2Sha256(String pin, List<int> saltBytes, {int iterations = kPinPbkdf
   return sb.toString();
 }
 
-String hashPinPbkdf2(String pin, String salt, {int iterations = kPinPbkdf2Iterations}) =>
+String hashPinPbkdf2(String pin, String salt,
+        {int iterations = kPinPbkdf2Iterations}) =>
     'pbkdf2\$sha256\$$iterations\$${pbkdf2Sha256(pin, utf8.encode(salt), iterations: iterations)}';
 
+bool get _runCryptoInline =>
+    kIsWeb || Platform.environment.containsKey('FLUTTER_TEST');
+
 Future<String> _hashPinInIsolate(String pin, String salt) =>
-    kIsWeb ? Future.value(hashPinPbkdf2(pin, salt)) : Isolate.run(() => hashPinPbkdf2(pin, salt));
+    _runCryptoInline
+        ? Future.value(hashPinPbkdf2(pin, salt))
+        : Isolate.run(() => hashPinPbkdf2(pin, salt));
 
 Future<bool> _verifyPinInIsolate(String pin, String salt, String storedHash) =>
-    kIsWeb
+    _runCryptoInline
         ? Future.value(verifyPinHash(pin, salt, storedHash))
         : Isolate.run(() => verifyPinHash(pin, salt, storedHash));
 
@@ -71,7 +79,10 @@ bool verifyPinHash(String pin, String salt, String storedHash) {
 }
 
 /// Ekstrak kandidat PIN 6 digit pada kalkulator samaran (hanya saat tidak ada operator aktif).
-String? decoyPinCandidate({required String display, required String pinBuffer, required String? operator}) {
+String? decoyPinCandidate(
+    {required String display,
+    required String pinBuffer,
+    required String? operator}) {
   if (operator != null) return null;
   if (RegExp(r'^\d{6}$').hasMatch(display)) return display;
   if (RegExp(r'^\d{6}$').hasMatch(pinBuffer)) return pinBuffer;
@@ -91,10 +102,13 @@ class AppLockState {
 
   final bool enabled;
   final bool bio;
-  final int delayMin; // kunci lagi setelah ditinggalkan sekian menit (0 = segera / grace 3 detik)
+  final int
+      delayMin; // kunci lagi setelah ditinggalkan sekian menit (0 = segera / grace 3 detik)
   final bool decoyCalculator; // samarkan sebagai kalkulator fungsional
-  final bool privacyShield; // true = FLAG_SECURE aktif (sembunyikan preview app switcher dan cegah screenshot)
-  final bool biometricAvailable; // true = perangkat memiliki biometrik terdaftar
+  final bool
+      privacyShield; // true = FLAG_SECURE aktif (sembunyikan preview app switcher dan cegah screenshot)
+  final bool
+      biometricAvailable; // true = perangkat memiliki biometrik terdaftar
   final List<BiometricType> biometricTypes;
 
   bool get biometricEnabled => enabled && bio && biometricAvailable;
@@ -117,14 +131,66 @@ class Lock {
   static const int maxAttempts = 5;
   static const Duration lockoutDuration = Duration(seconds: 30);
   static const _channel = MethodChannel('com.example.ritme/app_utils');
-  static const _secretFields = ['hash', 'salt', 'fails', 'lockoutUntil', 'lockoutTier'];
+  static const _secretFields = [
+    'hash',
+    'salt',
+    'fails',
+    'lockoutUntil',
+    'lockoutUntilMono',
+    'lockoutStartMono',
+    'lockoutTier',
+  ];
+
+  /// Optional test hook overriding wall-clock [DateTime.now] for lockout tests.
+  @visibleForTesting
+  static DateTime Function()? nowProviderForTest;
+
+  /// Optional test hook overriding native monotonic uptime (milliseconds since boot).
+  @visibleForTesting
+  static Future<int?> Function()? monotonicClockForTest;
+
+  static DateTime _now() => nowProviderForTest?.call() ?? DateTime.now();
+
+  final Stopwatch _monoStopwatch = Stopwatch()..start();
+  int? _lastMonoMs;
+  int _lastMonoSyncStopwatchMs = 0;
+
+  int? get _currentMonotonicMs {
+    final base = _lastMonoMs;
+    if (base == null) return null;
+    return base + (_monoStopwatch.elapsedMilliseconds - _lastMonoSyncStopwatchMs);
+  }
+
+  /// Fetches native monotonic clock (Android `SystemClock.elapsedRealtime()`)
+  /// so wall-clock forward jumps cannot bypass brute-force PIN lockout.
+  Future<int?> refreshMonotonicClock() async {
+    int? reading;
+    if (monotonicClockForTest != null) {
+      reading = await monotonicClockForTest!();
+    } else if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        final raw = await _channel.invokeMethod<dynamic>('getElapsedRealtimeMs');
+        if (raw is int && raw >= 0) reading = raw;
+      } catch (_) {}
+    }
+    if (reading != null) {
+      _lastMonoMs = reading;
+      _lastMonoSyncStopwatchMs = _monoStopwatch.elapsedMilliseconds;
+    } else {
+      _lastMonoMs = null;
+      _lastMonoSyncStopwatchMs = 0;
+    }
+    return reading;
+  }
 
   /// Atur perlindungan layar (FLAG_SECURE) ke native Android.
   /// Pada debug mode, otomatis dilewati agar developer tetap bisa mengambil tangkapan layar untuk testing.
-  static Future<void> setSecureScreen(bool enabled, {bool forceInDebug = false}) async {
+  static Future<void> setSecureScreen(bool enabled,
+      {bool forceInDebug = false}) async {
     if (kIsWeb) return;
     if (kDebugMode && enabled && !forceInDebug) {
-      debugPrint('[Lock] Privacy Shield is bypassed in debug mode to allow screenshots');
+      debugPrint(
+          '[Lock] Privacy Shield is bypassed in debug mode to allow screenshots');
       return;
     }
     try {
@@ -144,8 +210,10 @@ class Lock {
 
   final state = ValueNotifier<AppLockState>(const AppLockState());
   final isLocked = ValueNotifier<bool>(false);
-  bool sessionUnlocked = false; // sudah dibuka di proses ini (bertahan saat aplikasi dibangun ulang karena ganti bahasa)
-  bool signingOut = false; // mencegah Shell tampil sesaat antara clearLocal() dan signOutAll()
+  bool sessionUnlocked =
+      false; // sudah dibuka di proses ini (bertahan saat aplikasi dibangun ulang karena ganti bahasa)
+  bool signingOut =
+      false; // mencegah Shell tampil sesaat antara clearLocal() dan signOutAll()
 
   final _auth = LocalAuthentication();
   final _secureStorage = const FlutterSecureStorage();
@@ -156,6 +224,8 @@ class Lock {
   bool _hasLoaded = false;
   bool _pendingAutoLockOnEnable = false;
   StreamSubscription<User?>? _authSub;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _securityDocSub;
+  String? _securityDocSubUid;
   Future<void> _loadUserQueue = Future<void>.value();
   final Map<String, Future<void>> _inFlightLocalLoad = {};
 
@@ -332,19 +402,26 @@ class Lock {
     if (scopedHash == null && legacyHash != null) {
       await _writeSecret(_k('hash', targetUid), legacyHash);
       final legacySalt = p.getString('lock.salt');
-      if (legacySalt != null) await _writeSecret(_k('salt', targetUid), legacySalt);
+      if (legacySalt != null)
+        await _writeSecret(_k('salt', targetUid), legacySalt);
       final legacyFails = p.getInt('lock.fails');
-      if (legacyFails != null) await _writeSecret(_k('fails', targetUid), legacyFails.toString());
+      if (legacyFails != null)
+        await _writeSecret(_k('fails', targetUid), legacyFails.toString());
       final legacyUntil = p.getInt('lock.until');
-      if (legacyUntil != null) await _writeSecret(_k('lockoutUntil', targetUid), legacyUntil.toString());
+      if (legacyUntil != null)
+        await _writeSecret(
+            _k('lockoutUntil', targetUid), legacyUntil.toString());
       final legacyDelay = p.getInt('lock.delay');
-      if (legacyDelay != null) await p.setInt(_k('delay', targetUid), legacyDelay);
+      if (legacyDelay != null)
+        await p.setInt(_k('delay', targetUid), legacyDelay);
       final legacyBio = p.getBool('lock.bio');
       if (legacyBio != null) await p.setBool(_k('bio', targetUid), legacyBio);
       final legacyDecoy = p.getBool('lock.decoy');
-      if (legacyDecoy != null) await p.setBool(_k('decoy', targetUid), legacyDecoy);
+      if (legacyDecoy != null)
+        await p.setBool(_k('decoy', targetUid), legacyDecoy);
       final legacyAt = p.getInt('lock.updatedAt');
-      if (legacyAt != null) await p.setInt(_k('updatedAt', targetUid), legacyAt);
+      if (legacyAt != null)
+        await p.setInt(_k('updatedAt', targetUid), legacyAt);
 
       for (final legacyKey in const [
         'lock.hash',
@@ -362,18 +439,33 @@ class Lock {
   }
 
   /// Waktu berakhirnya penalti lockout akibat salah mengetik PIN berulang kali (disimpan persisten).
-  /// Dilengkapi penjaga manipulasi jam sistem mundur (clock-rollback guard).
+  /// Mengutamakan jam monotonik perangkat (tahan manipulasi jam maju) dengan fallback jam dinding
+  /// + penjaga manipulasi jam mundur (clock-rollback guard).
   DateTime? get lockoutUntil {
+    final now = _now();
+    final monoUntil = _getSecretInt(_k('lockoutUntilMono'));
+    final monoStart = _getSecretInt(_k('lockoutStartMono'));
+    final monoNow = _currentMonotonicMs;
+    if (monoUntil != null &&
+        monoUntil > 0 &&
+        monoNow != null &&
+        (monoStart == null || monoNow >= monoStart)) {
+      final monoDiffMs = monoUntil - monoNow;
+      if (monoDiffMs <= 0) return null;
+      final clampedMs = monoDiffMs > 305000 ? 300000 : monoDiffMs;
+      return now.add(Duration(milliseconds: clampedMs));
+    }
+
     final ms = _getSecretInt(_k('lockoutUntil'));
     if (ms == null || ms <= 0) return null;
-    final now = DateTime.now();
     final until = DateTime.fromMillisecondsSinceEpoch(ms);
     final diffMs = until.difference(now).inMilliseconds;
     if (diffMs <= 0) return null;
     // Maksimum penalti adalah 300 detik. Jika selisih > 305 detik, berarti jam perangkat dimundurkan.
     if (diffMs > 305000) {
       final clamped = now.add(const Duration(seconds: 300));
-      unawaited(_writeSecret(_k('lockoutUntil'), clamped.millisecondsSinceEpoch.toString()));
+      unawaited(_writeSecret(
+          _k('lockoutUntil'), clamped.millisecondsSinceEpoch.toString()));
       return clamped;
     }
     return until;
@@ -389,7 +481,7 @@ class Lock {
   int get remainingLockoutSeconds {
     final until = lockoutUntil;
     if (until == null) return 0;
-    return (until.difference(DateTime.now()).inMilliseconds / 1000)
+    return (until.difference(_now()).inMilliseconds / 1000)
         .ceil()
         .clamp(1, 300);
   }
@@ -402,7 +494,38 @@ class Lock {
     final targetUid = uid ?? _currentUid;
     await _deleteSecret(_k('fails', targetUid));
     await _deleteSecret(_k('lockoutUntil', targetUid));
+    await _deleteSecret(_k('lockoutUntilMono', targetUid));
+    await _deleteSecret(_k('lockoutStartMono', targetUid));
     await _deleteSecret(_k('lockoutTier', targetUid));
+  }
+
+  Future<void> _recordFailureAsync() async {
+    final uid = _currentUid;
+    final next = (_getSecretInt(_k('fails', uid)) ?? 0) + 1;
+    if (next >= maxAttempts) {
+      final tier = (_getSecretInt(_k('lockoutTier', uid)) ?? 0) + 1;
+      final penaltySec = switch (tier) {
+        1 => 30,
+        2 => 120,
+        _ => 300,
+      };
+      final untilMs = _now()
+          .add(Duration(seconds: penaltySec))
+          .millisecondsSinceEpoch;
+      final monoNow = await refreshMonotonicClock();
+      await _writeSecret(_k('fails', uid), '0');
+      await _writeSecret(_k('lockoutTier', uid), tier.toString());
+      await _writeSecret(_k('lockoutUntil', uid), untilMs.toString());
+      if (monoNow != null) {
+        await _writeSecret(_k('lockoutStartMono', uid), monoNow.toString());
+        await _writeSecret(
+          _k('lockoutUntilMono', uid),
+          (monoNow + penaltySec * 1000).toString(),
+        );
+      }
+    } else {
+      await _writeSecret(_k('fails', uid), next.toString());
+    }
   }
 
   void _recordFailure() {
@@ -415,15 +538,51 @@ class Lock {
         2 => 120,
         _ => 300,
       };
-      final untilMs = DateTime.now()
+      final untilMs = _now()
           .add(Duration(seconds: penaltySec))
           .millisecondsSinceEpoch;
+      final monoNow = _currentMonotonicMs;
       unawaited(_writeSecret(_k('fails', uid), '0'));
       unawaited(_writeSecret(_k('lockoutTier', uid), tier.toString()));
       unawaited(_writeSecret(_k('lockoutUntil', uid), untilMs.toString()));
+      if (monoNow != null) {
+        unawaited(_writeSecret(_k('lockoutStartMono', uid), monoNow.toString()));
+        unawaited(_writeSecret(
+          _k('lockoutUntilMono', uid),
+          (monoNow + penaltySec * 1000).toString(),
+        ));
+      }
     } else {
       unawaited(_writeSecret(_k('fails', uid), next.toString()));
     }
+  }
+
+  void _attachCloudSecurityListener(String? uid) {
+    if (uid == null) {
+      _securityDocSub?.cancel();
+      _securityDocSub = null;
+      _securityDocSubUid = null;
+      return;
+    }
+    if (_securityDocSubUid == uid && _securityDocSub != null) return;
+    _securityDocSub?.cancel();
+    _securityDocSub = null;
+    _securityDocSubUid = uid;
+    final doc = _doc(uid);
+    if (doc == null) return;
+    try {
+      _securityDocSub = doc.snapshots().listen(
+        (snap) {
+          if (!snap.exists || snap.data() == null) return;
+          if (_activeUid != uid || signingOut) return;
+          _lastSyncedUid = uid;
+          unawaited(applyCloudLockData(snap.data(), uid: uid));
+        },
+        onError: (Object e) {
+          debugPrint('Lock security snapshot listener error: $e');
+        },
+      );
+    } catch (_) {}
   }
 
   Future<void> load() async {
@@ -433,6 +592,7 @@ class Lock {
     } catch (_) {
       _activeUid = null;
     }
+    await refreshMonotonicClock();
     await _loadSecretsForUid(_activeUid);
     await _migrateLegacyIfNeeded(_activeUid);
     _hasLoaded = true;
@@ -443,7 +603,10 @@ class Lock {
     try {
       final uid = _activeUid;
       if (uid != null) {
+        _attachCloudSecurityListener(uid);
         unawaited(syncWithCloud(uid));
+      } else {
+        _attachCloudSecurityListener(null);
       }
       await _authSub?.cancel();
       _authSub = FirebaseAuth.instance.authStateChanges().listen(
@@ -471,11 +634,13 @@ class Lock {
     final future = () async {
       _p = await SharedPreferences.getInstance();
       _activeUid = uid;
+      await refreshMonotonicClock();
       await _loadSecretsForUid(uid);
       await _migrateLegacyIfNeeded(uid);
       _hasLoaded = true;
       _emit();
-    }().whenComplete(() {
+    }()
+        .whenComplete(() {
       _inFlightLocalLoad.remove(key);
     });
 
@@ -486,6 +651,7 @@ class Lock {
   Future<void> loadForUser(String? uid) {
     _loadUserQueue = _loadUserQueue.catchError((_) {}).then((_) async {
       await ensureLocalLoaded(uid);
+      _attachCloudSecurityListener(uid);
       if (uid != null) {
         await syncWithCloud(uid);
       }
@@ -544,20 +710,30 @@ class Lock {
 
   DocumentReference<Map<String, dynamic>>? _doc(String uid) {
     try {
-      return FirebaseFirestore.instance.collection('users').doc(uid).collection('meta').doc('security');
+      return FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('meta')
+          .doc('security');
     } catch (_) {
       return null;
     }
   }
 
   Future<void> setPin(String pin) async {
-    final salt = base64Url.encode(List<int>.generate(16, (_) => Random.secure().nextInt(256)));
+    final salt = base64Url
+        .encode(List<int>.generate(16, (_) => Random.secure().nextInt(256)));
     final hash = await _hashPinInIsolate(pin, salt);
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final now = _now().millisecondsSinceEpoch;
     final uid = _currentUid;
     await _writeSecret(_k('salt', uid), salt);
     await _writeSecret(_k('hash', uid), hash);
     await _p!.setInt(_k('updatedAt', uid), now);
+    // Default Privacy Shield ON when enabling PIN unless user explicitly opted out.
+    if (!_p!.containsKey('lock.privacyShield')) {
+      await _p!.setBool('lock.privacyShield', true);
+      await setSecureScreen(true);
+    }
     await _clearLockoutState(uid);
     _emit(suppressAutoLock: true);
 
@@ -613,8 +789,10 @@ class Lock {
     return false;
   }
 
-  /// Asynchronous PBKDF2 PIN check running off the UI isolate on native platforms.
+  /// Asynchronous PBKDF2 PIN check running off the UI isolate on native platforms,
+  /// awaiting monotonic clock refresh and lockout persistence before returning.
   Future<bool> verifyAsync(String pin) async {
+    await refreshMonotonicClock();
     if (isLockedOut) return false;
     final uid = _currentUid;
     final salt = _getSecret(_k('salt', uid));
@@ -622,7 +800,7 @@ class Lock {
     if (salt == null || h == null) return false;
     final ok = await _verifyPinInIsolate(pin, salt, h);
     if (ok) {
-      unawaited(_clearLockoutState(uid));
+      await _clearLockoutState(uid);
       if (!h.startsWith('pbkdf2\$')) {
         unawaited(() async {
           final upgraded = await _hashPinInIsolate(pin, salt);
@@ -631,7 +809,7 @@ class Lock {
       }
       return true;
     }
-    _recordFailure();
+    await _recordFailureAsync();
     return false;
   }
 
@@ -659,6 +837,7 @@ class Lock {
       await _p?.remove(k);
     }
     if (targetUid == _currentUid) {
+      _attachCloudSecurityListener(null);
       await _p?.remove('lock.privacyShield');
       sessionUnlocked = false;
       _lastSyncedUid = null;
@@ -767,7 +946,9 @@ class Lock {
   /// Gagal (termasuk belum disiapkan di Android) dianggap tidak lolos; PIN tetap bisa dipakai.
   /// Dilindungi mutex _isAuthenticating, cooldown 1200ms pasca-dialog, dan blokir saat lockout aktif.
   Future<bool> authBio({String? localizedReason}) async {
-    if (kIsWeb || _isAuthenticating || isLockedOut) return false;
+    if (kIsWeb || _isAuthenticating) return false;
+    await refreshMonotonicClock();
+    if (isLockedOut) return false;
     _isAuthenticating = true;
     try {
       final ok = await _auth.authenticate(
@@ -799,7 +980,8 @@ class Lock {
   }
 
   /// Sinkronisasi kredensial PIN dari cloud saat startup atau login di perangkat baru.
-  Future<void> syncWithCloud(String uid, {Duration timeout = const Duration(seconds: 4)}) {
+  Future<void> syncWithCloud(String uid,
+      {Duration timeout = const Duration(seconds: 4)}) {
     if (_p == null) return Future.value();
     if (_inFlightSync != null && _inFlightSyncUid == uid) {
       return _inFlightSync!;
@@ -816,7 +998,8 @@ class Lock {
     return run;
   }
 
-  Future<void> _performCloudSync(String uid, {required Duration timeout}) async {
+  Future<void> _performCloudSync(String uid,
+      {required Duration timeout}) async {
     if (_p == null) return;
     try {
       final doc = _doc(uid);
@@ -836,8 +1019,10 @@ class Lock {
     }
   }
 
-  /// Menerapkan snapshot konfigurasi kunci dari cloud ke penyimpanan lokal bila lebih baru.
-  Future<void> applyCloudLockData(Map<String, dynamic>? data, {String? uid}) async {
+  /// Menerapkan snapshot konfigurasi kunci dari cloud ke penyimpanan lokal bila lebih baru,
+  /// atau bila secret PIN lokal hilang (mis. pasca-restore / reset Android Keystore) saat cloud masih aktif.
+  Future<void> applyCloudLockData(Map<String, dynamic>? data,
+      {String? uid}) async {
     if (_p == null || data == null) return;
     final targetUid = uid ?? _currentUid;
 
@@ -845,25 +1030,42 @@ class Lock {
     final rawCloudUpdated = (data['updatedAt'] as num?)?.toInt() ?? 0;
     final cloudUpdated = clampRemoteUpdatedAtMs(rawCloudUpdated);
     final localUpdated = _p!.getInt(_k('updatedAt', targetUid)) ?? 0;
+    final missingLocalSecret =
+        cloudEnabled && _getSecret(_k('hash', targetUid)) == null;
 
-    if (cloudUpdated > localUpdated) {
+    if (cloudUpdated > localUpdated ||
+        (missingLocalSecret && cloudUpdated >= localUpdated)) {
       if (cloudEnabled) {
         final salt = data['salt'] as String?;
         final hash = data['hash'] as String?;
         final delay = ((data['delayMin'] as num?)?.toInt() ?? 1).clamp(0, 60);
-        if (salt != null && hash != null && salt.isNotEmpty && hash.isNotEmpty) {
+        if (salt != null &&
+            hash != null &&
+            salt.isNotEmpty &&
+            hash.isNotEmpty) {
           await _writeSecret(_k('salt', targetUid), salt);
           await _writeSecret(_k('hash', targetUid), hash);
           await _p!.setInt(_k('delay', targetUid), delay);
-          await _p!.setBool(_k('decoy', targetUid), data['decoyCalculator'] as bool? ?? false);
+          await _p!.setBool(_k('decoy', targetUid),
+              data['decoyCalculator'] as bool? ?? false);
           await _p!.setInt(_k('updatedAt', targetUid), cloudUpdated);
+          if (!_p!.containsKey('lock.privacyShield')) {
+            await _p!.setBool('lock.privacyShield', true);
+            if (targetUid == _currentUid) {
+              await setSecureScreen(true);
+            }
+          }
           if (targetUid == _currentUid) _emit();
         }
       } else {
         await _deleteSecret(_k('salt', targetUid));
         await _deleteSecret(_k('hash', targetUid));
         await _clearLockoutState(targetUid);
-        for (final k in [_k('bio', targetUid), _k('decoy', targetUid), _k('delay', targetUid)]) {
+        for (final k in [
+          _k('bio', targetUid),
+          _k('decoy', targetUid),
+          _k('delay', targetUid)
+        ]) {
           await _p!.remove(k);
         }
         await _p!.setInt(_k('updatedAt', targetUid), cloudUpdated);

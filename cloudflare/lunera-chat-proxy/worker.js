@@ -84,8 +84,12 @@ export default {
     }
 
     // 2. Parse and validate request body
+    const contentLength = Number(request.headers.get('Content-Length'));
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return jsonResponse({ error: 'Payload too large.' }, 413, corsHeaders);
+    }
     const rawBody = await request.text();
-    if (rawBody.length > MAX_BODY_BYTES) {
+    if (new TextEncoder().encode(rawBody).length > MAX_BODY_BYTES) {
       return jsonResponse({ error: 'Payload too large.' }, 413, corsHeaders);
     }
 
@@ -115,29 +119,47 @@ export default {
       );
     }
 
-    const contents = payload.contents.slice(-MAX_TURNS);
-    for (const turn of contents) {
-      if (!turn || !Array.isArray(turn.parts)) continue;
+    const rawContents = payload.contents.slice(-MAX_TURNS);
+    const contents = [];
+    for (const turn of rawContents) {
+      if (!turn || typeof turn !== 'object' || !Array.isArray(turn.parts)) continue;
+      const role = turn.role === 'model' ? 'model' : 'user';
+      const cleanParts = [];
       for (const part of turn.parts) {
-        if (!part || typeof part !== 'object' || !part.inlineData) continue;
-        const mime =
-          typeof part.inlineData.mimeType === 'string'
-            ? part.inlineData.mimeType.trim().toLowerCase()
-            : '';
-        const data = part.inlineData.data;
-        if (
-          !ALLOWED_INLINE_MIME_TYPES.has(mime) ||
-          typeof data !== 'string' ||
-          data.length === 0 ||
-          data.length > MAX_INLINE_DATA_CHARS
-        ) {
-          return jsonResponse(
-            { error: 'Unsupported or oversized inline image attachment.' },
-            400,
-            corsHeaders,
-          );
+        if (!part || typeof part !== 'object') continue;
+        if (typeof part.text === 'string' && part.text.length > 0) {
+          cleanParts.push({ text: part.text.slice(0, 16000) });
+        } else if (part.inlineData && typeof part.inlineData === 'object') {
+          const mime =
+            typeof part.inlineData.mimeType === 'string'
+              ? part.inlineData.mimeType.trim().toLowerCase()
+              : '';
+          const data = part.inlineData.data;
+          if (
+            !ALLOWED_INLINE_MIME_TYPES.has(mime) ||
+            typeof data !== 'string' ||
+            data.length === 0 ||
+            data.length > MAX_INLINE_DATA_CHARS
+          ) {
+            return jsonResponse(
+              { error: 'Unsupported or oversized inline image attachment.' },
+              400,
+              corsHeaders,
+            );
+          }
+          cleanParts.push({ inlineData: { mimeType: mime, data } });
         }
       }
+      if (cleanParts.length > 0) {
+        contents.push({ role, parts: cleanParts });
+      }
+    }
+    if (contents.length === 0) {
+      return jsonResponse(
+        { error: 'Field "contents" must contain valid text or image parts.' },
+        400,
+        corsHeaders,
+      );
     }
     const rawTemp = Number(payload?.generationConfig?.temperature);
     const temperature =
@@ -162,9 +184,16 @@ export default {
     };
     if (
       payload.systemInstruction &&
-      typeof payload.systemInstruction === 'object'
+      typeof payload.systemInstruction === 'object' &&
+      Array.isArray(payload.systemInstruction.parts)
     ) {
-      geminiBody.systemInstruction = payload.systemInstruction;
+      const sysParts = payload.systemInstruction.parts
+        .filter((p) => p && typeof p.text === 'string' && p.text.length > 0)
+        .slice(0, 4)
+        .map((p) => ({ text: p.text.slice(0, 16000) }));
+      if (sysParts.length > 0) {
+        geminiBody.systemInstruction = { parts: sysParts };
+      }
     }
 
     // 3. Proxy SSE stream to Gemini Developer API
@@ -274,6 +303,7 @@ function buildCorsHeaders(request, env) {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
     'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
   };
 }
 

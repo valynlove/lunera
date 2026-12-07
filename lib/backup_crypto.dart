@@ -1,11 +1,13 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'l10n.dart';
 
 const int _pbkdf2Iterations = 150000;
 const int _minIterations = 10000;
-const int _maxIterations = 2000000;
+const int _maxIterations = 600000;
 
 bool isEncryptedBackup(dynamic raw) =>
     raw is Map && raw['format'] == 'lunera-enc';
@@ -25,11 +27,7 @@ Future<SecretKey> _deriveKey(
   return pbkdf2.deriveKeyFromPassword(password: passphrase, nonce: salt);
 }
 
-/// Mengenkripsi string JSON cadangan menggunakan PBKDF2-HMAC-SHA256 + AES-256-GCM.
-Future<String> encryptBackup(String json, String passphrase) async {
-  if (passphrase.isEmpty) {
-    throw FormatException(tr('Passphrase cannot be empty.'));
-  }
+Future<String> _encryptBackupCore(String json, String passphrase) async {
   final salt = _randomBytes(16);
   final nonce = _randomBytes(12);
   final key = await _deriveKey(passphrase, salt, _pbkdf2Iterations);
@@ -50,7 +48,36 @@ Future<String> encryptBackup(String json, String passphrase) async {
   });
 }
 
-/// Mendekripsi amplop cadangan JSON terenkripsi [env] dengan [passphrase].
+/// Mengenkripsi string JSON cadangan menggunakan PBKDF2-HMAC-SHA256 + AES-256-GCM
+/// di isolate latar belakang agar tidak membekukan UI.
+Future<String> encryptBackup(String json, String passphrase) async {
+  if (passphrase.isEmpty) {
+    throw FormatException(tr('Passphrase cannot be empty.'));
+  }
+  return kIsWeb
+      ? _encryptBackupCore(json, passphrase)
+      : Isolate.run(() => _encryptBackupCore(json, passphrase));
+}
+
+Future<String?> _decryptBackupCore(
+  List<int> salt,
+  List<int> nonce,
+  List<int> ct,
+  List<int> mac,
+  int iter,
+  String passphrase,
+) async {
+  final key = await _deriveKey(passphrase, salt, iter);
+  final box = SecretBox(ct, nonce: nonce, mac: Mac(mac));
+  try {
+    final plain = await AesGcm.with256bits().decrypt(box, secretKey: key);
+    return utf8.decode(plain);
+  } on SecretBoxAuthenticationError {
+    return null;
+  }
+}
+
+/// Mendekripsi amplop cadangan JSON terenkripsi [env] dengan [passphrase] di isolate terpisah.
 Future<String> decryptBackup(Map env, String passphrase) async {
   final iter = env['iter'];
   if (env['format'] != 'lunera-enc' ||
@@ -87,14 +114,19 @@ Future<String> decryptBackup(Map env, String passphrase) async {
     throw FormatException(tr('This encrypted backup is damaged or unsupported.'));
   }
 
-  final key = await _deriveKey(passphrase, salt, iter);
-  final box = SecretBox(ct, nonce: nonce, mac: Mac(mac));
   try {
-    final plain = await AesGcm.with256bits().decrypt(box, secretKey: key);
-    return utf8.decode(plain);
-  } on SecretBoxAuthenticationError {
-    throw FormatException(tr('Wrong passphrase or damaged file.'));
+    final decoded = kIsWeb
+        ? await _decryptBackupCore(salt, nonce, ct, mac, iter, passphrase)
+        : await Isolate.run(
+            () => _decryptBackupCore(salt, nonce, ct, mac, iter, passphrase),
+          );
+    if (decoded == null) {
+      throw FormatException(tr('Wrong passphrase or damaged file.'));
+    }
+    return decoded;
   } on FormatException {
+    rethrow;
+  } catch (_) {
     throw FormatException(tr('This encrypted backup is damaged or unsupported.'));
   }
 }

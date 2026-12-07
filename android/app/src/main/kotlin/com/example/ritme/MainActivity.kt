@@ -14,6 +14,7 @@ import android.media.AudioTrack
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -40,25 +41,32 @@ class MainActivity : FlutterFragmentActivity() {
                 "openUrl" -> {
                     val url = call.argument<String>("url")?.trim()
                     if (!url.isNullOrEmpty()) {
+                        val hasUnsafeChars = url.any {
+                            it.isWhitespace() || it.code < 0x20 || it in setOf('&', '|', '^', '%', '<', '>', ';', '`', '"', '\'')
+                        }
                         val uri = Uri.parse(url)
                         val scheme = uri.scheme?.lowercase()
                         val host = uri.host?.lowercase() ?: ""
-                        val trustedHost = host == "github.com" ||
-                            host.endsWith(".github.com") ||
-                            host == "githubusercontent.com" ||
-                            host.endsWith(".githubusercontent.com")
-                        if (scheme == "https" && trustedHost) {
+                        val path = (uri.path ?: "").lowercase()
+                        val trustedRepo = host == "github.com" &&
+                            (path == "/valynlove/lunera" || path.startsWith("/valynlove/lunera/"))
+                        val trustedAssetHost = host == "objects.githubusercontent.com" ||
+                            host == "release-assets.githubusercontent.com"
+                        if (!hasUnsafeChars && scheme == "https" && (trustedRepo || trustedAssetHost)) {
                             val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             }
                             startActivity(intent)
                             result.success(true)
                         } else {
-                            result.error("UNTRUSTED_URL", "Only HTTPS GitHub URLs are allowed", null)
+                            result.error("UNTRUSTED_URL", "Only official Lunera GitHub HTTPS URLs are allowed", null)
                         }
                     } else {
                         result.error("INVALID_URL", "URL is null or empty", null)
                     }
+                }
+                "getElapsedRealtimeMs" -> {
+                    result.success(SystemClock.elapsedRealtime())
                 }
                 "setSecureScreen" -> {
                     val secure = call.argument<Boolean>("secure") ?: false

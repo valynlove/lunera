@@ -548,32 +548,44 @@ class Therapy {
 
   factory Therapy.from(String id, Map<String, dynamic> m) => Therapy(
         id: id,
-        hormoneId: m['hormoneId'] ?? 'other',
-        name: m['name'] ?? '',
-        dose: (m['dose'] as num).toDouble(),
-        doseUnit: m['doseUnit'] ?? 'mg',
+        hormoneId: m['hormoneId'] is String ? m['hormoneId'] as String : 'other',
+        name: m['name'] is String ? m['name'] as String : '',
+        dose: (m['dose'] as num?)?.toDouble() ?? 0,
+        doseUnit: m['doseUnit'] is String ? m['doseUnit'] as String : 'mg',
         everyDays: (m['everyDays'] as num?)?.toInt() ?? 1,
-        start: _d(m['start']),
-        supplyId: m['supplyId'],
-        route: m['route'] ?? 'oral',
-        pk: m['pk'],
-        rolling: m['rolling'] ?? false,
-        injType: m['injType'] ?? 'im',
+        start: _optDate(m['start']) ?? DateTime.now(),
+        supplyId: m['supplyId'] is String ? m['supplyId'] as String : null,
+        route: m['route'] is String ? m['route'] as String : 'oral',
+        pk: m['pk'] is String ? m['pk'] as String : null,
+        rolling: m['rolling'] == true,
+        injType: m['injType'] is String ? m['injType'] as String : 'im',
         times: m['times'] is List && (m['times'] as List).isNotEmpty
-            ? [for (final x in m['times'] as List) x as String]
+            ? [
+                for (final x in m['times'] as List)
+                  if (x is String) x
+              ]
             : const ['08:00'],
         weekdays: m['weekdays'] is List && (m['weekdays'] as List).isNotEmpty
-            ? [for (final x in m['weekdays'] as List) (x as num).toInt()]
+            ? [
+                for (final x in m['weekdays'] as List)
+                  if (x is num) x.toInt()
+              ]
             : const [1],
         monthDay: (m['monthDay'] as num?)?.toInt() ?? 1,
-        kind: m['kind'] ??
-            ((m['everyDays'] as num?) != null ? 'interval' : 'interval'),
-        secondaryHormoneId: m['secondaryHormoneId'],
+        kind: m['kind'] is String ? m['kind'] as String : 'interval',
+        secondaryHormoneId: m['secondaryHormoneId'] is String
+            ? m['secondaryHormoneId'] as String
+            : null,
         secondaryDose: (m['secondaryDose'] as num?)?.toDouble(),
-        secondaryDoseUnit: m['secondaryDoseUnit'],
-        secondaryPk: m['secondaryPk'],
-        compound: m['compound'],
-        secondaryCompound: m['secondaryCompound'],
+        secondaryDoseUnit: m['secondaryDoseUnit'] is String
+            ? m['secondaryDoseUnit'] as String
+            : null,
+        secondaryPk:
+            m['secondaryPk'] is String ? m['secondaryPk'] as String : null,
+        compound: m['compound'] is String ? m['compound'] as String : null,
+        secondaryCompound: m['secondaryCompound'] is String
+            ? m['secondaryCompound'] as String
+            : null,
       );
 }
 
@@ -710,15 +722,18 @@ class Lab {
         if (cmp == '<' || cmp == '>') 'cmp': cmp,
       };
 
-  factory Lab.from(String id, Map<String, dynamic> m) => Lab(
-        id: id,
-        hormoneId: m['hormoneId'],
-        at: _d(m['at']),
-        value: (m['value'] as num).toDouble(),
-        unit: m['unit'],
-        note: m['note'],
-        cmp: (m['cmp'] == '<' || m['cmp'] == '>') ? m['cmp'] as String : null,
-      );
+  factory Lab.from(String id, Map<String, dynamic> m) {
+    final hid = m['hormoneId'] is String ? m['hormoneId'] as String : 'other';
+    return Lab(
+      id: id,
+      hormoneId: hid,
+      at: _d(m['at']),
+      value: (m['value'] as num).toDouble(),
+      unit: m['unit'] is String ? m['unit'] as String : presetOf(hid).base,
+      note: m['note'] is String ? m['note'] as String : null,
+      cmp: (m['cmp'] == '<' || m['cmp'] == '>') ? m['cmp'] as String : null,
+    );
+  }
 }
 
 class Supply {
@@ -852,30 +867,33 @@ class Supply {
         if (needleType != null) 'needleType': needleType,
       };
 
-  factory Supply.from(String id, Map<String, dynamic> m) => Supply(
-        id: id,
-        name: m['name'],
-        qty: (m['qty'] as num).toDouble(),
-        initial: (m['initial'] as num).toDouble(),
-        perDose: (m['perDose'] as num?)?.toDouble() ?? 1,
-        unitLabel: m['unitLabel'] ?? 'pcs',
-        expiry: m['expiry'] == null ? null : _d(m['expiry']),
-        kind: m['kind'] ?? 'med',
-        gtype: m['gtype'],
-        dosePerUnit: (m['dosePerUnit'] as num?)?.toDouble(),
-        openedAt: _optDate(m['openedAt']),
-        beyondUseDays:
-            ((m['beyondUseDays'] as num?)?.toInt() ?? 28).clamp(1, 365),
-        deadSpace: (m['deadSpace'] as num?)?.toDouble(),
-        syringeType: m['syringeType'] is String &&
-                syringeTypes.containsKey(m['syringeType'])
-            ? m['syringeType'] as String
-            : null,
-        needleType: m['needleType'] is String &&
-                needleTypes.containsKey(m['needleType'])
-            ? m['needleType'] as String
-            : null,
-      );
+  factory Supply.from(String id, Map<String, dynamic> m) {
+    final qty = (m['qty'] as num).toDouble();
+    return Supply(
+      id: id,
+      name: m['name'] is String ? m['name'] as String : '',
+      qty: qty,
+      initial: (m['initial'] as num?)?.toDouble() ?? qty,
+      perDose: (m['perDose'] as num?)?.toDouble() ?? 1,
+      unitLabel: m['unitLabel'] is String ? m['unitLabel'] as String : 'pcs',
+      expiry: m['expiry'] == null ? null : _optDate(m['expiry']),
+      kind: m['kind'] is String ? m['kind'] as String : 'med',
+      gtype: m['gtype'] is String ? m['gtype'] as String : null,
+      dosePerUnit: (m['dosePerUnit'] as num?)?.toDouble(),
+      openedAt: _optDate(m['openedAt']),
+      beyondUseDays:
+          ((m['beyondUseDays'] as num?)?.toInt() ?? 28).clamp(1, 365),
+      deadSpace: (m['deadSpace'] as num?)?.toDouble(),
+      syringeType: m['syringeType'] is String &&
+              syringeTypes.containsKey(m['syringeType'])
+          ? m['syringeType'] as String
+          : null,
+      needleType: m['needleType'] is String &&
+              needleTypes.containsKey(m['needleType'])
+          ? m['needleType'] as String
+          : null,
+    );
+  }
 }
 
 /// Pengaturan yang ikut tersinkron antar perangkat.

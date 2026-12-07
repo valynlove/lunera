@@ -28,7 +28,8 @@ class VoicePitchPage extends StatefulWidget {
   State<VoicePitchPage> createState() => _VoicePitchPageState();
 }
 
-class _VoicePitchPageState extends State<VoicePitchPage> {
+class _VoicePitchPageState extends State<VoicePitchPage>
+    with WidgetsBindingObserver {
   static const int _maxContourPoints = 48;
 
   int _mode = 0; // 0: Live Voice Test, 1: Quiet Warm-up
@@ -76,10 +77,21 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final rng = math.Random();
     _promptIndex = rng.nextInt(voiceReadingPrompts.length);
     _passageIndex = rng.nextInt(voiceReadingPassages.length);
     _loadResults();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if ((state == AppLifecycleState.paused ||
+            state == AppLifecycleState.inactive ||
+            state == AppLifecycleState.hidden) &&
+        _listening) {
+      unawaited(_stopListening());
+    }
   }
 
   @override
@@ -94,6 +106,7 @@ class _VoicePitchPageState extends State<VoicePitchPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _voiceSub?.cancel();
     _warmupTimer?.cancel();
     _toneHighlightTimer?.cancel();

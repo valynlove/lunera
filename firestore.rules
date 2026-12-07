@@ -1,20 +1,740 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Lunera (Single-User Private Health App)
+// ===============================================================
+//
+// All user data is strictly isolated under /users/{uid}/... and
+// accessible ONLY by the authenticated owner (request.auth.uid == uid).
+// The legacy /usernames/{name} collection is permanently closed
+// (Email + Password authentication only) to prevent PII exposure
+// and user enumeration. Unmatched paths are denied by default.
+//
+// Collection: users/{uid}/therapies/{docId}
+//   - hormoneId: string (required, 1..40)
+//   - name: string (required, 0..200)
+//   - start: timestamp | ISO-8601 string (optional/nullable for legacy backups)
+//   - dose: number (optional/nullable, 0..100000)
+//   - doseUnit: string (optional/nullable, <= 32)
+//   - everyDays: int (optional/nullable, 0..3650)
+//   - supplyId: string (optional/nullable, <= 128)
+//   - route: string (optional/nullable, enum: adminRoutes)
+//   - pk: string (optional/nullable, <= 64)
+//   - rolling: bool (optional/nullable)
+//   - injType: string (optional/nullable, enum: im|subq|'')
+//   - times: list (optional/nullable, <= 24)
+//   - weekdays: list<int> (optional/nullable, <= 7, values 1..7)
+//   - monthDay: int (optional/nullable, 1..31)
+//   - kind: string (optional/nullable, enum: interval|weekly|monthly|asneeded)
+//   - secondaryHormoneId: string (optional/nullable, <= 40)
+//   - secondaryDose: number (optional/nullable, 0..100000)
+//   - secondaryDoseUnit: string (optional/nullable, <= 32)
+//   - secondaryPk: string (optional/nullable, <= 64)
+//   - compound: string (optional/nullable, <= 64)
+//   - secondaryCompound: string (optional/nullable, <= 64)
+//
+// Collection: users/{uid}/logs/{docId}
+//   - therapyId: string (required, 1..128)
+//   - at: timestamp | ISO-8601 string (required)
+//   - places: list (optional/nullable, <= 20)
+//   - site: string (optional/nullable, <= 128, legacy v1.2 backup field)
+//   - dose: number (optional/nullable, 0..100000)
+//   - secondaryDose: number (optional/nullable, 0..100000)
+//   - note: string (optional/nullable, <= 2000)
+//   - wasted: number (optional/nullable, 0..100000)
+//   - dead: number (optional/nullable, 0..100000)
+//   - injType: string (optional/nullable, enum: im|subq|'')
+//   - slot: string (optional/nullable, <= 64)
+//   - usedSupplies: map (optional/nullable, <= 50 keys)
+//   - used: map (optional/nullable, <= 50 keys, legacy v1.2 backup field)
+//   - skipped: bool (optional/nullable)
+//
+// Collection: users/{uid}/labs/{docId}
+//   - hormoneId: string (required, 1..40)
+//   - at: timestamp | ISO-8601 string (required)
+//   - value: number (required, 0..1000000)
+//   - unit: string (optional/nullable, <= 32)
+//   - note: string (optional/nullable, <= 2000)
+//   - cmp: string (optional/nullable, enum: '<'|'>')
+//
+// Collection: users/{uid}/supplies/{docId}
+//   Supports full set() and FieldValue.increment(delta) updates on qty.
+//   - name: string (required, 0..200)
+//   - qty: number (required; create: 0..1000000, update: -10000..1000000)
+//   - initial: number (optional/nullable, 0..1000000)
+//   - perDose: number (optional/nullable, 0..100000)
+//   - unitLabel: string (optional/nullable, <= 32)
+//   - expiry: timestamp | ISO-8601 string (optional/nullable)
+//   - kind: string (optional/nullable, enum: med|generic)
+//   - gtype: string (optional/nullable, enum: syringe|wipe|needle|gloves|bandage|'')
+//   - dosePerUnit: number (optional/nullable, 0..1000000)
+//   - openedAt: timestamp | ISO-8601 string (optional/nullable)
+//   - beyondUseDays: int (optional/nullable, 1..3650)
+//   - deadSpace: number (optional/nullable, 0..10000)
+//   - syringeType: string (optional/nullable, enum: standard|low_dead_space|fixed_needle)
+//   - needleType: string (optional/nullable, enum: standard|low_dead_space)
+//
+// Collection: users/{uid}/targets/{docId}
+//   - low: number (required, 0..1000000, low <= high)
+//   - high: number (required, 0..1000000)
+//
+// Collection: users/{uid}/prefs/{docId}
+//   Read/delete allow {docId} for exportJson/importData collection queries;
+//   create/update are restricted to docId == 'main'.
+//   - theme: string (optional/nullable, enum: system|light|dark)
+//   - units: map (optional/nullable, <= 20 keys)
+//   - places: list (optional/nullable, <= 40)
+//   - hrtCounter: bool (optional/nullable)
+//   - dayStart: int (optional/nullable, 0..1440)
+//   - accent: string (optional/nullable, <= 32)
+//   - notify: bool (optional/nullable)
+//   - widgetHide: bool (optional/nullable)
+//   - locale: string (optional/nullable, <= 16)
+//   - discreetNotify: string (optional/nullable, enum: off|wellness|minimal)
+//   - showWorkoutHomeCard: bool (optional/nullable)
+//   - nextLabDate: timestamp | ISO-8601 string (optional/nullable)
+//   - careAllergies: string (optional/nullable, <= 2000)
+//   - careClinicInfo: string (optional/nullable, <= 2000)
+//
+// Collection: users/{uid}/journal/{docId}
+//   - at: timestamp | ISO-8601 string (required)
+//   - mood: string (optional/nullable, enum: happy|calm|neutral|low|anxious|'')
+//   - body: map (optional/nullable, <= 30 keys)
+//   - symptoms: list (optional/nullable, <= 30)
+//   - text: string (optional/nullable, <= 10000)
+//
+// Collection: users/{uid}/measurements/{docId}
+//   - at: timestamp | ISO-8601 string (required)
+//   - unit: string (optional/nullable, enum: cm|in)
+//   - bust, underbust, waist, hips, shoulder, thigh, calf, inseam: number (optional/nullable, 0..500)
+//   - footLength: number (optional/nullable, 0..100)
+//   - shoeSize: string (optional/nullable, <= 64)
+//   - weight: number (optional/nullable, 0..1000)
+//   - height: number (optional/nullable, 0..350)
+//   - note: string (optional/nullable, <= 2000)
+//
+// Collection: users/{uid}/voiceResults/{docId}
+//   Numeric-only pitch summaries (never stores raw audio).
+//   - at: timestamp | ISO-8601 string (required)
+//   - avgHz, minHz, maxHz: number (required, > 0 && <= 2000)
+//   - category: string (optional/nullable, 8-tier enum + legacy 'high')
+//   - contextTag: string (optional/nullable, <= 64)
+//
+// Collection: users/{uid}/moments/{docId}
+//   - at: timestamp | ISO-8601 string (required)
+//   - title: string (required, 0..200)
+//   - note: string (optional/nullable, <= 5000)
+//   - photoBase64: string (optional/nullable, <= 700000)
+//   - category: string (optional/nullable, enum: milestone|physical|style|reflection)
+//
+// Collection: users/{uid}/companionChats/{docId}
+//   - title: string (required, 0..120)
+//   - mode: string (required, enum: listen|discuss)
+//   - createdAt: timestamp | ISO-8601 string (required)
+//   - updatedAt: timestamp | ISO-8601 string (required)
+//   - messages: list (required, <= 120)
+//
+// Document: users/{uid}/companionProfile/main
+//   - nickname: string (required, 0..80)
+//   - tone: string (required, enum: casual|warm|playful|thoughtful|calm)
+//   - customNote: string (required, 0..1000)
+//   - memories: list (required, <= 20)
+//   - updatedAt: timestamp | ISO-8601 string (required)
+//
+// Collection: users/{uid}/companionChatMedia/{docId}
+//   - data: string (required, 1..700000, compressed base64 JPEG)
+//   - mimeType: string (required, enum: image/jpeg|image/png|image/webp)
+//   - sessionId: string (optional/nullable, <= 128)
+//   - createdAt: timestamp | ISO-8601 string (required)
+//
+// Document: users/{uid}/workout/main
+//   - profile: map (required, validated WorkoutProfile schema)
+//   - customRoutines: list (required, <= 100)
+//   - logs: list (required, <= 1000)
+//
+// Document: users/{uid}/meta/security
+//   Supports SetOptions(merge: true) partial writes from lock.dart.
+//   - updatedAt: int (required, epoch ms 0..9999999999999)
+//   - enabled: bool (optional/nullable; if true, non-empty salt & hash required)
+//   - salt: string (optional/nullable, <= 128)
+//   - hash: string (optional/nullable, <= 256)
+//   - delayMin: int (optional/nullable, 0..60)
+//   - decoyCalculator: bool (optional/nullable)
+//
+// Document: users/{uid}/meta/profile
+//   Synced from profile.dart (nickname + 512x512 PNG avatar base64).
+//   - nickname: string (optional/nullable, <= 100)
+//   - photo: string (optional/nullable, <= 950000)
+//   - updatedAt: int (required, epoch ms 0..9999999999999)
+//
+// Collection: users/{uid}/backups/{docId} (immutable once created)
+//   - at: timestamp (required)
+//   - bytes: int (required, 0..900000)
+//   - count: int (required, 0..100000)
+//
+// Collection: users/{uid}/backupData/{docId} (immutable once created)
+//   - json: string (required, 2..900000)
+//
+// ===============================================================
+
 service cloud.firestore {
-  match /databases/{db}/documents {
-    // Data pribadi: hanya pemilik akun.
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
     }
-    // Pemetaan username -> email, dipakai saat login dengan username.
-    // Hanya bisa dibaca per dokumen (get), tidak bisa di-list.
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isValidDocId(docId) {
+      return docId is string && docId.size() > 0 && docId.size() <= 128;
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function isReqString(data, field, minLen, maxLen) {
+      return field in data &&
+        data[field] is string &&
+        data[field].size() >= minLen &&
+        data[field].size() <= maxLen;
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isReqNumber(data, field, minVal, maxVal) {
+      return field in data &&
+        data[field] is number &&
+        data[field] >= minVal &&
+        data[field] <= maxVal;
+    }
+
+    function isOptNumber(data, field, minVal, maxVal) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is number &&
+         data[field] >= minVal &&
+         data[field] <= maxVal);
+    }
+
+    function isReqInt(data, field, minVal, maxVal) {
+      return field in data &&
+        data[field] is int &&
+        data[field] >= minVal &&
+        data[field] <= maxVal;
+    }
+
+    function isOptInt(data, field, minVal, maxVal) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is int &&
+         data[field] >= minVal &&
+         data[field] <= maxVal);
+    }
+
+    function isOptBool(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        data[field] is bool;
+    }
+
+    function isValidIsoDate(val) {
+      return val is string &&
+        val.size() >= 10 &&
+        val.size() <= 40 &&
+        val.matches('^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?)?$');
+    }
+
+    function isTimestampOrIso(val) {
+      return val is timestamp || isValidIsoDate(val);
+    }
+
+    function isReqDate(data, field) {
+      return field in data && isTimestampOrIso(data[field]);
+    }
+
+    function isOptDate(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        isTimestampOrIso(data[field]);
+    }
+
+    function isOptList(data, field, maxSize) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    function isOptMap(data, field, maxSize) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is map && data[field].size() <= maxSize);
+    }
+
+    function isOptEnum(data, field, allowed) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is string && data[field] in allowed);
+    }
+
+    function isOptWeekdays(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is list &&
+         data[field].size() <= 7 &&
+         data[field].hasOnly([1, 2, 3, 4, 5, 6, 7]));
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    function isValidTherapy(data) {
+      return hasOnlyAllowedFields(data, [
+          'hormoneId', 'name', 'dose', 'doseUnit', 'everyDays', 'start',
+          'supplyId', 'route', 'pk', 'rolling', 'injType', 'times',
+          'weekdays', 'monthDay', 'kind', 'secondaryHormoneId',
+          'secondaryDose', 'secondaryDoseUnit', 'secondaryPk',
+          'compound', 'secondaryCompound'
+        ]) &&
+        isReqString(data, 'hormoneId', 1, 40) &&
+        isReqString(data, 'name', 0, 200) &&
+        isOptDate(data, 'start') &&
+        isOptNumber(data, 'dose', 0, 100000) &&
+        isOptString(data, 'doseUnit', 32) &&
+        isOptInt(data, 'everyDays', 0, 3650) &&
+        isOptString(data, 'supplyId', 128) &&
+        isOptEnum(data, 'route', [
+          'inj', 'oral', 'sublingual', 'patch', 'gel',
+          'implant', 'supp', 'spray', 'drops', 'other'
+        ]) &&
+        isOptString(data, 'pk', 64) &&
+        isOptBool(data, 'rolling') &&
+        isOptEnum(data, 'injType', ['im', 'subq', '']) &&
+        isOptList(data, 'times', 24) &&
+        isOptWeekdays(data, 'weekdays') &&
+        isOptInt(data, 'monthDay', 1, 31) &&
+        isOptEnum(data, 'kind', ['interval', 'weekly', 'monthly', 'asneeded']) &&
+        isOptString(data, 'secondaryHormoneId', 40) &&
+        isOptNumber(data, 'secondaryDose', 0, 100000) &&
+        isOptString(data, 'secondaryDoseUnit', 32) &&
+        isOptString(data, 'secondaryPk', 64) &&
+        isOptString(data, 'compound', 64) &&
+        isOptString(data, 'secondaryCompound', 64);
+    }
+
+    function isValidDoseLog(data) {
+      return hasOnlyAllowedFields(data, [
+          'therapyId', 'at', 'places', 'site', 'dose', 'secondaryDose',
+          'note', 'wasted', 'dead', 'injType', 'slot',
+          'usedSupplies', 'used', 'skipped'
+        ]) &&
+        isReqString(data, 'therapyId', 1, 128) &&
+        isReqDate(data, 'at') &&
+        isOptList(data, 'places', 20) &&
+        isOptString(data, 'site', 128) &&
+        isOptNumber(data, 'dose', 0, 100000) &&
+        isOptNumber(data, 'secondaryDose', 0, 100000) &&
+        isOptString(data, 'note', 2000) &&
+        isOptNumber(data, 'wasted', 0, 100000) &&
+        isOptNumber(data, 'dead', 0, 100000) &&
+        isOptEnum(data, 'injType', ['im', 'subq', '']) &&
+        isOptString(data, 'slot', 64) &&
+        isOptMap(data, 'usedSupplies', 50) &&
+        isOptMap(data, 'used', 50) &&
+        isOptBool(data, 'skipped');
+    }
+
+    function isValidLab(data) {
+      return hasOnlyAllowedFields(data, [
+          'hormoneId', 'at', 'value', 'unit', 'note', 'cmp'
+        ]) &&
+        isReqString(data, 'hormoneId', 1, 40) &&
+        isReqDate(data, 'at') &&
+        isReqNumber(data, 'value', 0, 1000000) &&
+        isOptString(data, 'unit', 32) &&
+        isOptString(data, 'note', 2000) &&
+        isOptEnum(data, 'cmp', ['<', '>']);
+    }
+
+    function isValidSupply(data) {
+      return hasOnlyAllowedFields(data, [
+          'name', 'qty', 'initial', 'perDose', 'unitLabel', 'expiry',
+          'kind', 'gtype', 'dosePerUnit', 'openedAt', 'beyondUseDays',
+          'deadSpace', 'syringeType', 'needleType'
+        ]) &&
+        isReqString(data, 'name', 0, 200) &&
+        isReqNumber(data, 'qty', -10000, 1000000) &&
+        isOptNumber(data, 'initial', 0, 1000000) &&
+        isOptNumber(data, 'perDose', 0, 100000) &&
+        isOptString(data, 'unitLabel', 32) &&
+        isOptDate(data, 'expiry') &&
+        isOptEnum(data, 'kind', ['med', 'generic']) &&
+        isOptEnum(data, 'gtype', ['syringe', 'wipe', 'needle', 'gloves', 'bandage', '']) &&
+        isOptNumber(data, 'dosePerUnit', 0, 1000000) &&
+        isOptDate(data, 'openedAt') &&
+        isOptInt(data, 'beyondUseDays', 1, 3650) &&
+        isOptNumber(data, 'deadSpace', 0, 10000) &&
+        isOptEnum(data, 'syringeType', ['standard', 'low_dead_space', 'fixed_needle']) &&
+        isOptEnum(data, 'needleType', ['standard', 'low_dead_space']);
+    }
+
+    function isValidTarget(data) {
+      return hasOnlyAllowedFields(data, ['low', 'high']) &&
+        isReqNumber(data, 'low', 0, 1000000) &&
+        isReqNumber(data, 'high', 0, 1000000) &&
+        data.low <= data.high;
+    }
+
+    function isValidPrefs(data) {
+      return hasOnlyAllowedFields(data, [
+          'theme', 'units', 'places', 'hrtCounter', 'dayStart', 'accent',
+          'notify', 'widgetHide', 'locale', 'discreetNotify',
+          'showWorkoutHomeCard', 'nextLabDate', 'careAllergies', 'careClinicInfo'
+        ]) &&
+        isOptEnum(data, 'theme', ['system', 'light', 'dark']) &&
+        isOptMap(data, 'units', 20) &&
+        isOptList(data, 'places', 40) &&
+        isOptBool(data, 'hrtCounter') &&
+        isOptInt(data, 'dayStart', 0, 1440) &&
+        isOptString(data, 'accent', 32) &&
+        isOptBool(data, 'notify') &&
+        isOptBool(data, 'widgetHide') &&
+        isOptString(data, 'locale', 16) &&
+        isOptEnum(data, 'discreetNotify', ['off', 'wellness', 'minimal']) &&
+        isOptBool(data, 'showWorkoutHomeCard') &&
+        isOptDate(data, 'nextLabDate') &&
+        isOptString(data, 'careAllergies', 2000) &&
+        isOptString(data, 'careClinicInfo', 2000);
+    }
+
+    function isValidJournal(data) {
+      return hasOnlyAllowedFields(data, [
+          'at', 'mood', 'body', 'symptoms', 'text'
+        ]) &&
+        isReqDate(data, 'at') &&
+        isOptEnum(data, 'mood', ['happy', 'calm', 'neutral', 'low', 'anxious', '']) &&
+        isOptMap(data, 'body', 30) &&
+        isOptList(data, 'symptoms', 30) &&
+        isOptString(data, 'text', 10000);
+    }
+
+    function isValidMeasurement(data) {
+      return hasOnlyAllowedFields(data, [
+          'at', 'unit', 'bust', 'underbust', 'waist', 'hips', 'shoulder',
+          'thigh', 'calf', 'inseam', 'footLength', 'shoeSize',
+          'weight', 'height', 'note'
+        ]) &&
+        isReqDate(data, 'at') &&
+        isOptEnum(data, 'unit', ['cm', 'in']) &&
+        isOptNumber(data, 'bust', 0, 500) &&
+        isOptNumber(data, 'underbust', 0, 500) &&
+        isOptNumber(data, 'waist', 0, 500) &&
+        isOptNumber(data, 'hips', 0, 500) &&
+        isOptNumber(data, 'shoulder', 0, 500) &&
+        isOptNumber(data, 'thigh', 0, 500) &&
+        isOptNumber(data, 'calf', 0, 500) &&
+        isOptNumber(data, 'inseam', 0, 500) &&
+        isOptNumber(data, 'footLength', 0, 100) &&
+        isOptString(data, 'shoeSize', 64) &&
+        isOptNumber(data, 'weight', 0, 1000) &&
+        isOptNumber(data, 'height', 0, 350) &&
+        isOptString(data, 'note', 2000);
+    }
+
+    function isValidVoiceResult(data) {
+      return hasOnlyAllowedFields(data, [
+          'at', 'avgHz', 'minHz', 'maxHz', 'category', 'contextTag'
+        ]) &&
+        isReqDate(data, 'at') &&
+        'avgHz' in data && data.avgHz is number && data.avgHz > 0 && data.avgHz <= 2000 &&
+        'minHz' in data && data.minHz is number && data.minHz > 0 && data.minHz <= 2000 &&
+        'maxHz' in data && data.maxHz is number && data.maxHz > 0 && data.maxHz <= 2000 &&
+        isOptEnum(data, 'category', [
+          'veryDeep', 'deep', 'low', 'midLow', 'neutral',
+          'softHigh', 'bright', 'veryHigh', 'high'
+        ]) &&
+        isOptString(data, 'contextTag', 64);
+    }
+
+    function isValidMoment(data) {
+      return hasOnlyAllowedFields(data, [
+          'at', 'title', 'note', 'photoBase64', 'category'
+        ]) &&
+        isReqDate(data, 'at') &&
+        isReqString(data, 'title', 0, 200) &&
+        isOptString(data, 'note', 5000) &&
+        isOptString(data, 'photoBase64', 700000) &&
+        isOptEnum(data, 'category', ['milestone', 'physical', 'style', 'reflection']);
+    }
+
+    function isValidCompanionChat(data) {
+      return hasOnlyAllowedFields(data, [
+          'title', 'mode', 'createdAt', 'updatedAt', 'messages'
+        ]) &&
+        isReqString(data, 'title', 0, 120) &&
+        'mode' in data && data.mode is string && data.mode in ['listen', 'discuss'] &&
+        isReqDate(data, 'createdAt') &&
+        isReqDate(data, 'updatedAt') &&
+        'messages' in data && data.messages is list && data.messages.size() <= 120;
+    }
+
+    function isValidCompanionProfile(data) {
+      return hasOnlyAllowedFields(data, [
+          'nickname', 'tone', 'customNote', 'memories', 'updatedAt'
+        ]) &&
+        isReqString(data, 'nickname', 0, 80) &&
+        'tone' in data && data.tone is string &&
+        data.tone in ['casual', 'warm', 'playful', 'thoughtful', 'calm'] &&
+        isReqString(data, 'customNote', 0, 1000) &&
+        'memories' in data && data.memories is list && data.memories.size() <= 20 &&
+        isReqDate(data, 'updatedAt');
+    }
+
+    function isValidChatMedia(data) {
+      return hasOnlyAllowedFields(data, [
+          'data', 'mimeType', 'sessionId', 'createdAt'
+        ]) &&
+        isReqString(data, 'data', 1, 700000) &&
+        'mimeType' in data && data.mimeType is string &&
+        data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
+        isOptString(data, 'sessionId', 128) &&
+        isReqDate(data, 'createdAt');
+    }
+
+    function isValidWorkoutProfile(p) {
+      return p is map &&
+        hasOnlyAllowedFields(p, [
+          'id', 'onboarded', 'focus', 'level', 'equipment', 'weekdays',
+          'reminderTime', 'notifyWorkout', 'consecutiveEasyCount',
+          'baselineAt', 'skippedDateIso'
+        ]) &&
+        isReqString(p, 'id', 1, 64) &&
+        'onboarded' in p && p.onboarded is bool &&
+        'focus' in p && p.focus is string &&
+        p.focus in ['feminizing', 'masculinizing', 'bone_heart', 'recovery'] &&
+        'level' in p && p.level is string &&
+        p.level in ['gentle', 'steady', 'active'] &&
+        'equipment' in p && p.equipment is list && p.equipment.size() <= 10 &&
+        p.equipment.hasOnly(['bodyweight', 'dumbbells', 'bands']) &&
+        'weekdays' in p && p.weekdays is list && p.weekdays.size() <= 7 &&
+        p.weekdays.hasOnly([1, 2, 3, 4, 5, 6, 7]) &&
+        isReqString(p, 'reminderTime', 3, 16) &&
+        'notifyWorkout' in p && p.notifyWorkout is bool &&
+        isReqInt(p, 'consecutiveEasyCount', 0, 100) &&
+        isOptDate(p, 'baselineAt') &&
+        isOptString(p, 'skippedDateIso', 16);
+    }
+
+    function isValidWorkoutState(data) {
+      return hasOnlyAllowedFields(data, ['profile', 'customRoutines', 'logs']) &&
+        hasRequiredFields(data, ['profile', 'customRoutines', 'logs']) &&
+        isValidWorkoutProfile(data.profile) &&
+        data.customRoutines is list && data.customRoutines.size() <= 100 &&
+        data.logs is list && data.logs.size() <= 1000;
+    }
+
+    function isValidSecurityMeta(data) {
+      return hasOnlyAllowedFields(data, [
+          'enabled', 'salt', 'hash', 'delayMin', 'decoyCalculator', 'updatedAt'
+        ]) &&
+        isReqInt(data, 'updatedAt', 0, 9999999999999) &&
+        isOptBool(data, 'enabled') &&
+        isOptString(data, 'salt', 128) &&
+        isOptString(data, 'hash', 256) &&
+        isOptInt(data, 'delayMin', 0, 60) &&
+        isOptBool(data, 'decoyCalculator') &&
+        (!('enabled' in data) ||
+         data.enabled != true ||
+         (isReqString(data, 'salt', 1, 128) && isReqString(data, 'hash', 1, 256)));
+    }
+
+    function isValidUserProfile(data) {
+      return hasOnlyAllowedFields(data, ['nickname', 'photo', 'updatedAt']) &&
+        isOptString(data, 'nickname', 100) &&
+        isOptString(data, 'photo', 950000) &&
+        isReqInt(data, 'updatedAt', 0, 9999999999999);
+    }
+
+    function isValidBackupMeta(data) {
+      return hasOnlyAllowedFields(data, ['at', 'bytes', 'count']) &&
+        hasRequiredFields(data, ['at', 'bytes', 'count']) &&
+        data.at is timestamp &&
+        isReqInt(data, 'bytes', 0, 900000) &&
+        isReqInt(data, 'count', 0, 100000);
+    }
+
+    function isValidBackupData(data) {
+      return hasOnlyAllowedFields(data, ['json']) &&
+        isReqString(data, 'json', 2, 900000);
+    }
+
+    // ===============================================================
+    // Default Deny & Closed Legacy Collections
+    // ===============================================================
+
+    // Legacy username->email lookup table is permanently closed
+    // (Email + Password auth only; eliminates public PII / enumeration).
     match /usernames/{name} {
-      allow get: if true;
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['uid', 'email'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.email == request.auth.token.email.lower()
-        && name.matches('^[a-z0-9_.]{3,20}$');
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Per-User Private Collections (/users/{uid}/...)
+    // ===============================================================
+
+    match /users/{uid} {
+      // Root user document is unused by Lunera; deny direct access.
+      allow read, write: if false;
+
+      match /therapies/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidTherapy(request.resource.data);
+        allow update: if isOwner(uid) && isValidDocId(docId) && isValidTherapy(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /logs/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidDoseLog(request.resource.data);
+        allow update: if isOwner(uid) && isValidDocId(docId) && isValidDoseLog(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /labs/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidLab(request.resource.data);
+        allow update: if isOwner(uid) && isValidDocId(docId) && isValidLab(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /supplies/{docId} {
+        allow read: if isOwner(uid);
+        // New supplies must start with non-negative qty; updates allow slight negative
+        // balances from FieldValue.increment(-e.value) when finishing a vial.
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidSupply(request.resource.data) && request.resource.data.qty >= 0;
+        allow update: if isOwner(uid) && isValidDocId(docId) && isValidSupply(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /targets/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidTarget(request.resource.data);
+        allow update: if isOwner(uid) && isValidDocId(docId) && isValidTarget(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /prefs/{docId} {
+        // Collection-level read/delete support exportJson() and importData(replace: true).
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && docId == 'main' && isValidPrefs(request.resource.data);
+        allow update: if isOwner(uid) && docId == 'main' && isValidPrefs(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /journal/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidJournal(request.resource.data);
+        allow update: if isOwner(uid) && isValidDocId(docId) && isValidJournal(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /measurements/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidMeasurement(request.resource.data);
+        allow update: if isOwner(uid) && isValidDocId(docId) && isValidMeasurement(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /voiceResults/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidVoiceResult(request.resource.data);
+        allow update: if isOwner(uid) && isValidDocId(docId) && isValidVoiceResult(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /moments/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidMoment(request.resource.data);
+        allow update: if isOwner(uid) && isValidDocId(docId) && isValidMoment(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /companionChats/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidCompanionChat(request.resource.data);
+        allow update: if isOwner(uid) && isValidDocId(docId) && isValidCompanionChat(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /companionProfile/main {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidCompanionProfile(request.resource.data);
+        allow update: if isOwner(uid) && isValidCompanionProfile(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /companionChatMedia/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidChatMedia(request.resource.data);
+        allow update: if isOwner(uid) && isValidDocId(docId) && isValidChatMedia(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /workout/main {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidWorkoutState(request.resource.data);
+        allow update: if isOwner(uid) && isValidWorkoutState(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /meta/security {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidSecurityMeta(request.resource.data);
+        allow update: if isOwner(uid) && isValidSecurityMeta(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /meta/profile {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidUserProfile(request.resource.data);
+        allow update: if isOwner(uid) && isValidUserProfile(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /backups/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidBackupMeta(request.resource.data);
+        allow update: if false;
+        allow delete: if isOwner(uid);
+      }
+
+      match /backupData/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidBackupData(request.resource.data);
+        allow update: if false;
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // Explicit catch-all default deny for all unmatched paths.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

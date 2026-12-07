@@ -722,6 +722,15 @@ class WorkoutController extends Notifier<WorkoutState> {
         : _kWorkoutPrefsKey;
     await prefs.setString(key, jsonEncode(next.toMap()));
   }
+
+  /// Purges local stored workout profile, routines, and logs for [uid] on sign-out.
+  static Future<void> clearLocal([String? uid, SharedPreferences? prefs]) async {
+    final p = prefs ?? await SharedPreferences.getInstance();
+    if (uid != null && uid.isNotEmpty) {
+      await p.remove('${_kWorkoutPrefsKey}_$uid');
+    }
+    await p.remove(_kWorkoutPrefsKey);
+  }
 }
 
 final workoutProvider =

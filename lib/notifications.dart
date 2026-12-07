@@ -232,6 +232,7 @@ String snoozePayload({
   required String title,
   required String body,
   bool isInjection = false,
+  String? discreetMode,
 }) =>
     jsonEncode({
       'k': _snoozeTag,
@@ -240,6 +241,7 @@ String snoozePayload({
       'title': title,
       'body': body,
       if (isInjection) 'inj': true,
+      if (discreetMode != null) 'dm': discreetMode,
     });
 
 Map<String, dynamic>? parseSnoozePayload(String? payload) {
@@ -268,9 +270,20 @@ int? snoozeMinutes(String? actionId) => switch (actionId) {
 bool isQuickLogResponse(String? actionId) =>
     actionId == markTakenActionId || actionId == null || actionId.isEmpty;
 
-bool keepSnooze(String? payload, Set<String> pendingKeys) {
+bool keepSnooze(
+  String? payload,
+  Set<String> pendingKeys, {
+  String? discreetMode,
+}) {
   final p = parseSnoozePayload(payload);
-  return p != null && pendingKeys.contains('${p['tid']}|${p['slot']}');
+  if (p == null || !pendingKeys.contains('${p['tid']}|${p['slot']}')) {
+    return false;
+  }
+  if (discreetMode != null) {
+    final payloadMode = p['dm'] as String?;
+    if (payloadMode != discreetMode) return false;
+  }
+  return true;
 }
 
 NotificationDetails buildDoseNotificationDetails({
@@ -284,6 +297,7 @@ NotificationDetails buildDoseNotificationDetails({
         channelDescription: tr('Medication and injection schedule reminders'),
         importance: Importance.max,
         priority: Priority.max,
+        visibility: NotificationVisibility.private,
         sound: _luneraSound,
         playSound: true,
         ongoing: ongoing,
@@ -373,6 +387,31 @@ class AppNotifier {
 
   /// Incremented when the user taps "+1 Cup" from a Hydration notification in foreground.
   static final quickWaterLogged = ValueNotifier<int>(0);
+
+  /// Clears in-memory pending notification routes on sign-out.
+  static void clearPendingState() {
+    pendingQuickDose.value = null;
+    pendingCompanionChat.value = null;
+    pendingCheckInStep.value = null;
+    pendingWorkoutNotifyAction.value = null;
+  }
+
+  /// Clears locally stored notification schedules/preferences on sign-out.
+  static Future<void> clearLocalReminderPrefs() async {
+    try {
+      final sp = await SharedPreferences.getInstance();
+      for (final k in const [
+        _troughReminderPrefKey,
+        _troughReminderModePrefKey,
+        _hydrationPrefKey,
+        _hydrationTimesPrefKey,
+        _dailyCheckInPrefKey,
+        _dailyCheckInTimePrefKey,
+      ]) {
+        await sp.remove(k);
+      }
+    } catch (_) {}
+  }
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
@@ -655,6 +694,7 @@ class AppNotifier {
   }
 
   static const _troughReminderPrefKey = 'labs.trough_reminder_at';
+  static const _troughReminderModePrefKey = 'labs.trough_reminder_discreet';
   static const _troughPayload = 'trough_lab';
   static const _workoutPayload = 'workout_reminder';
   static const _hydrationPrefKey = 'hydration_notify_enabled';
@@ -674,6 +714,7 @@ class AppNotifier {
               tr('Gentle optional movement reminders in your comfort window'),
           importance: Importance.high,
           priority: Priority.high,
+          visibility: NotificationVisibility.private,
           sound: _luneraSound,
           playSound: true,
           ongoing: false,
@@ -709,6 +750,7 @@ class AppNotifier {
           channelDescription: tr('Gentle daily water check-in reminders'),
           importance: Importance.high,
           priority: Priority.high,
+          visibility: NotificationVisibility.private,
           sound: _luneraSound,
           playSound: true,
           ongoing: false,
@@ -739,6 +781,7 @@ class AppNotifier {
               tr('Gentle evening check-in reminders for mood and reflection'),
           importance: Importance.high,
           priority: Priority.high,
+          visibility: NotificationVisibility.private,
           sound: _luneraSound,
           playSound: true,
           ongoing: false,
@@ -760,6 +803,7 @@ class AppNotifier {
               'Notifies you when your companion finishes replying while you are away'),
           importance: Importance.high,
           priority: Priority.high,
+          visibility: NotificationVisibility.private,
           sound: _luneraSound,
           playSound: true,
           ongoing: false,
@@ -1007,6 +1051,7 @@ class AppNotifier {
     }
     final sp = await SharedPreferences.getInstance();
     await sp.setString(_troughReminderPrefKey, alertAt.toIso8601String());
+    await sp.setString(_troughReminderModePrefKey, prefs.discreetNotify);
 
     if (supported) {
       try {
@@ -1036,6 +1081,7 @@ class AppNotifier {
   Future<void> cancelTroughLabReminder() async {
     final sp = await SharedPreferences.getInstance();
     await sp.remove(_troughReminderPrefKey);
+    await sp.remove(_troughReminderModePrefKey);
     if (!supported) return;
     try {
       await init();
@@ -1112,8 +1158,7 @@ class AppNotifier {
     await init();
     if (!prefs.notify) {
       for (final req in await _plugin.pendingNotificationRequests()) {
-        if (req.payload != _troughPayload &&
-            req.payload != _workoutPayload &&
+        if (req.payload != _workoutPayload &&
             req.payload != _hydrationPayload &&
             req.payload != _dailyCheckInPayload) {
           await _plugin.cancel(id: req.id);
@@ -1122,6 +1167,42 @@ class AppNotifier {
       await _syncAuxiliaryReminders(prefs, uid: uid);
       return;
     }
+    // If the user switched discreetNotify (e.g. off -> wellness/minimal), re-mask any
+    // pending trough lab alert so old plaintext medication/bloodwork copy cannot leak on lockscreen.
+    try {
+      final sp = await SharedPreferences.getInstance();
+      final scheduledTrough = await getScheduledTroughReminder();
+      final troughMode = sp.getString(_troughReminderModePrefKey);
+      if (scheduledTrough != null && troughMode != prefs.discreetNotify) {
+        await _plugin.cancel(id: _troughReminderId);
+        final mode = await _canExact()
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle;
+        final maskedTitle = prefs.discreetNotify == 'minimal'
+            ? 'Lunera ✦'
+            : tr('Routine Reminder ✦');
+        final maskedBody = prefs.discreetNotify == 'minimal'
+            ? tr('Gentle reminder.')
+            : tr('Friendly reminder for your upcoming scheduled check-in.');
+        await _plugin.zonedSchedule(
+          id: _troughReminderId,
+          title: maskedTitle,
+          body: maskedBody,
+          scheduledDate: tz.TZDateTime(
+            tz.local,
+            scheduledTrough.year,
+            scheduledTrough.month,
+            scheduledTrough.day,
+            scheduledTrough.hour,
+            scheduledTrough.minute,
+          ),
+          notificationDetails: _details,
+          androidScheduleMode: mode,
+          payload: _troughPayload,
+        );
+        await sp.setString(_troughReminderModePrefKey, prefs.discreetNotify);
+      }
+    } catch (_) {}
     final pendingKeys = {
       for (final s in buildSlots(ths, logs, prefs, back: 2, ahead: 1))
         if (s.pending) '${s.t.id}|${slotKey(s.at)}',
@@ -1138,7 +1219,8 @@ class AppNotifier {
       }
     } catch (_) {}
     for (final req in await _plugin.pendingNotificationRequests()) {
-      if (!keepSnooze(req.payload, pendingKeys) &&
+      if (!keepSnooze(req.payload, pendingKeys,
+              discreetMode: prefs.discreetNotify) &&
           req.payload != _troughPayload &&
           req.payload != _workoutPayload &&
           req.payload != _hydrationPayload &&
@@ -1177,6 +1259,7 @@ class AppNotifier {
           title: title,
           body: body,
           isInjection: isInj,
+          discreetMode: prefs.discreetNotify,
         ),
       );
     }

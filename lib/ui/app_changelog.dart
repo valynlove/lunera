@@ -42,10 +42,25 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
-      version: '3.0.16',
+      version: '3.0.17',
       dateEn: 'December 7, 2026',
       dateId: '7 Desember 2026',
       isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.fixed,
+          textEn:
+              'Comprehensive Security Hardening: Tightened Firestore rules & switched to email-only login (closing public email lookup), enforced monotonic PIN lockout & Keystore-reset Cloud PIN recovery, added app-switcher privacy veil & auto Privacy Shield, completed full local/Firestore cache wipe on sign-out, disabled Android Auto Backup & exported widget receiver, hardened backup/import validation with encrypted default exports, and pinned official GitHub update URLs.',
+          textId:
+              'Penguatan Keamanan Menyeluruh: Memperketat Firestore rules & beralih ke login email saja (menutup lookup email publik), menambahkan lockout PIN monotonik & pemulihan Cloud PIN pasca-reset Keystore, tirai privasi app-switcher & Privacy Shield otomatis, pembersihan total cache lokal/Firestore saat keluar, menonaktifkan Android Auto Backup & receiver widget terekspor, memperketat validasi impor dengan default ekspor terenkripsi, serta mengunci URL pembaruan resmi GitHub.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.16',
+      dateEn: 'December 7, 2026',
+      dateId: '7 Desember 2026',
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.added,

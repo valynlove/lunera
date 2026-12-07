@@ -356,6 +356,18 @@ class CompanionProfileStore {
       return 0;
     }
   }
+
+  /// Clears locally stored companion profile & bond counter for [uid] on sign-out.
+  static Future<void> clearLocal([String? uid]) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (uid != null && uid.trim().isNotEmpty) {
+        await prefs.remove(_keyFor(uid));
+      }
+      await prefs.remove(_keyFor(null));
+      await prefs.remove(_patsKey);
+    } catch (_) {}
+  }
 }
 
 /// Parses bulleted memory suggestions returned by Gemini, filtering empty,
@@ -1010,6 +1022,19 @@ class CompanionChatStore {
     final merged = mergeSessionLists(existing, incoming);
     await saveSessions(merged.sessions, uid: uid);
   }
+
+  /// Clears locally stored chat sessions & chat preferences for [uid] on sign-out.
+  static Future<void> clearLocal([String? uid]) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (uid != null && uid.trim().isNotEmpty) {
+        await prefs.remove(_keyFor(uid));
+      }
+      await prefs.remove(_keyFor(null));
+      await prefs.remove(_privacyAckKey);
+      await prefs.remove(_enterToSendKey);
+    } catch (_) {}
+  }
 }
 
 /// Offline-first local + memory LRU cache for Moonlight Chat photos synced via
@@ -1128,6 +1153,32 @@ class CompanionChatMediaStore {
         idx.remove(id);
       }
       await prefs.setStringList(idxKey, idx);
+    } catch (_) {}
+  }
+
+  /// Clears all locally cached chat photos (disk + RAM) for [uid] on sign-out.
+  static Future<void> clearLocal([String? uid]) async {
+    _memCache.clear();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final scopes = <String>{
+        'guest',
+        if (uid != null && uid.trim().isNotEmpty) uid.trim(),
+      };
+      for (final scope in scopes) {
+        final idxKey = '$_indexPrefix$scope';
+        final idx = prefs.getStringList(idxKey) ?? const <String>[];
+        for (final id in idx) {
+          await prefs.remove('$_mediaPrefix${scope}_$id');
+        }
+        await prefs.remove(idxKey);
+        final prefix = '$_mediaPrefix${scope}_';
+        for (final key in prefs.getKeys().toList()) {
+          if (key.startsWith(prefix)) {
+            await prefs.remove(key);
+          }
+        }
+      }
     } catch (_) {}
   }
 

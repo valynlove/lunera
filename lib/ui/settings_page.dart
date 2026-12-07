@@ -233,7 +233,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         openFile(acceptedTypeGroups: onAndroid ? const [] : const [group]));
     if (f == null) return;
     try {
-      var raw = jsonDecode(utf8.decode(await f.readAsBytes()));
+      final bytes = await f.readAsBytes();
+      if (bytes.length > Repo.maxImportBytes) {
+        throw FormatException(tr('This file is too large to import.'));
+      }
+      var raw = jsonDecode(utf8.decode(bytes));
       if (isEncryptedBackup(raw)) {
         if (!mounted) return;
         final p = await askImportPassphrase(context);
