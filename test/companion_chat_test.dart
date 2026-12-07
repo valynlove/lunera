@@ -88,7 +88,7 @@ void main() {
   group('ChatSessionRecord & CompanionChatStore', () {
     test('serializes, sanitizes caps, and derives concise title', () {
       final now = DateTime.utc(2026, 12, 4, 7, 30);
-      final longText = 'A' * 5000;
+      final longText = 'A' * (ChatSessionRecord.maxMessageChars + 500);
       final session = ChatSessionRecord(
         id: 'chat_1',
         title: '',
@@ -608,6 +608,23 @@ void main() {
       expect(parseMemorySuggestions('NONE'), isEmpty);
     });
 
+    test('thinkingConfigJsonForModel selects level for Gemini 3+, budget for 2.5, null otherwise',
+        () {
+      expect(
+        thinkingConfigJsonForModel('gemini-3.8-flash'),
+        {'thinkingLevel': 'LOW'},
+      );
+      expect(
+        thinkingConfigJsonForModel('gemini-4-hydrogen'),
+        {'thinkingLevel': 'LOW'},
+      );
+      expect(
+        thinkingConfigJsonForModel('gemini-2.5-flash'),
+        {'thinkingBudget': kCompanionGemini25ThinkingBudget},
+      );
+      expect(thinkingConfigJsonForModel('gemini-2.0-flash'), isNull);
+    });
+
     test('Repo.validate accepts valid companionProfile and rejects bad rows',
         () {
       final repo = Repo('u_profile_test');
@@ -748,10 +765,9 @@ void main() {
           .toList();
 
       expect(out.join(), 'Wah hangat banget suasananya!');
-      expect(
-        (capturedBody?['generationConfig'] as Map)['maxOutputTokens'],
-        2048,
-      );
+      final genCfg = capturedBody?['generationConfig'] as Map;
+      expect(genCfg['maxOutputTokens'], kCompanionMaxOutputTokens);
+      expect(genCfg['thinkingConfig'], {'thinkingLevel': 'LOW'});
       final contents = capturedBody?['contents'] as List;
       final parts = (contents.last as Map)['parts'] as List;
       expect(parts.length, 2);

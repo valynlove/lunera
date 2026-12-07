@@ -22,7 +22,9 @@ const ALLOWED_INLINE_MIME_TYPES = new Set([
   'image/webp',
 ]);
 const MAX_TURNS = 30;
-const MAX_OUTPUT_TOKENS = 2048;
+const MAX_OUTPUT_TOKENS = 8192;
+const MAX_THINKING_BUDGET = 24576;
+const ALLOWED_THINKING_LEVELS = new Set(['MINIMAL', 'LOW', 'MEDIUM', 'HIGH']);
 
 let jwksCache = { keys: null, expiresAt: 0 };
 
@@ -146,11 +148,16 @@ export default {
         ? Math.min(Math.floor(rawMaxTokens), MAX_OUTPUT_TOKENS)
         : MAX_OUTPUT_TOKENS;
 
+    const thinkingConfig = sanitizeThinkingConfig(
+      payload?.generationConfig?.thinkingConfig,
+    );
+
     const geminiBody = {
       contents,
       generationConfig: {
         temperature,
         maxOutputTokens,
+        ...(thinkingConfig ? { thinkingConfig } : {}),
       },
     };
     if (
@@ -165,14 +172,41 @@ export default {
       `https://generativelanguage.googleapis.com/v1beta/models/` +
       `${encodeURIComponent(requestedModel)}:streamGenerateContent?alt=sse`;
 
-    const upstream = await fetch(upstreamUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': env.GEMINI_API_KEY,
-      },
-      body: JSON.stringify(geminiBody),
-    });
+    const sendUpstream = (body) =>
+      fetch(upstreamUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': env.GEMINI_API_KEY,
+        },
+        body: JSON.stringify(body),
+      });
+
+    let upstream = await sendUpstream(geminiBody);
+
+    // Graceful fallback if a model rejects thinkingConfig with HTTP 400.
+    if (!upstream.ok && upstream.status === 400 && thinkingConfig) {
+      const errText = await upstream.text();
+      if (/thinking/i.test(errText)) {
+        const retryBody = {
+          ...geminiBody,
+          generationConfig: {
+            temperature,
+            maxOutputTokens,
+          },
+        };
+        upstream = await sendUpstream(retryBody);
+      } else {
+        return new Response(errText, {
+          status: upstream.status,
+          headers: {
+            ...corsHeaders,
+            'Content-Type':
+              upstream.headers.get('Content-Type') || 'application/json',
+          },
+        });
+      }
+    }
 
     if (!upstream.ok) {
       const errText = await upstream.text();
@@ -196,6 +230,30 @@ export default {
     });
   },
 };
+
+function sanitizeThinkingConfig(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const out = {};
+  if (typeof raw.thinkingLevel === 'string') {
+    const level = raw.thinkingLevel.trim().toUpperCase();
+    if (ALLOWED_THINKING_LEVELS.has(level)) {
+      out.thinkingLevel = level;
+    }
+  }
+  if (!out.thinkingLevel && raw.thinkingBudget !== undefined && raw.thinkingBudget !== null) {
+    const budget = Number(raw.thinkingBudget);
+    if (Number.isFinite(budget)) {
+      const clamped = Math.floor(budget);
+      if (clamped >= -1 && clamped <= MAX_THINKING_BUDGET) {
+        out.thinkingBudget = clamped;
+      }
+    }
+  }
+  if (typeof raw.includeThoughts === 'boolean') {
+    out.includeThoughts = raw.includeThoughts;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
 
 function parseAllowedModels(raw) {
   if (!raw || typeof raw !== 'string') {

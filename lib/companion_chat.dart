@@ -548,7 +548,7 @@ class ChatSessionRecord {
   });
 
   static const int maxMessagesPerSession = 120;
-  static const int maxMessageChars = 4000;
+  static const int maxMessageChars = 12000;
   static const int maxSessions = 30;
 
   final String id;
@@ -1122,6 +1122,37 @@ abstract interface class CompanionAiBackend {
   });
 }
 
+/// Default max output tokens for companion replies (shared across thinking + visible text).
+const int kCompanionMaxOutputTokens = 8192;
+
+/// Lightweight thinking budget for Gemini 2.5 models so internal thoughts stay snappy
+/// without consuming the visible reply budget.
+const int kCompanionGemini25ThinkingBudget = 512;
+
+/// Returns a model-appropriate [ThinkingConfig] for Firebase AI Logic:
+/// - Gemini 3.x/4.x models use `ThinkingLevel.low`
+/// - Gemini 2.5 models use a capped `thinkingBudget` (512 tokens)
+/// - Older/other models omit `thinkingConfig` to avoid unsupported-field errors.
+@visibleForTesting
+ThinkingConfig? thinkingConfigForModel(String modelName) {
+  final lower = modelName.trim().toLowerCase();
+  if (lower.startsWith('gemini-3') || lower.startsWith('gemini-4')) {
+    return ThinkingConfig.withThinkingLevel(ThinkingLevel.low);
+  }
+  if (lower.startsWith('gemini-2.5')) {
+    return ThinkingConfig.withThinkingBudget(kCompanionGemini25ThinkingBudget);
+  }
+  return null;
+}
+
+/// JSON representation of [thinkingConfigForModel] for the Cloudflare Worker proxy.
+@visibleForTesting
+Map<String, dynamic>? thinkingConfigJsonForModel(String modelName) {
+  final cfg = thinkingConfigForModel(modelName);
+  if (cfg == null) return null;
+  return cfg.toJson().cast<String, dynamic>();
+}
+
 /// Default backend powered by Firebase AI Logic (`FirebaseAI.googleAI` — Gemini Developer API).
 class FirebaseCompanionAiBackend implements CompanionAiBackend {
   const FirebaseCompanionAiBackend();
@@ -1141,7 +1172,8 @@ class FirebaseCompanionAiBackend implements CompanionAiBackend {
       systemInstruction: Content.system(systemInstruction),
       generationConfig: GenerationConfig(
         temperature: temperature,
-        maxOutputTokens: 2048,
+        maxOutputTokens: kCompanionMaxOutputTokens,
+        thinkingConfig: thinkingConfigForModel(modelName),
       ),
     );
     final geminiHistory = buildGeminiHistory(history);
@@ -1238,6 +1270,7 @@ class ProxyCompanionAiBackend implements CompanionAiBackend {
       },
     ];
 
+    final thinkingJson = thinkingConfigJsonForModel(modelName);
     final request = http.Request('POST', _buildStreamUri())
       ..headers['Authorization'] = 'Bearer ${idToken.trim()}'
       ..headers['Content-Type'] = 'application/json'
@@ -1251,7 +1284,8 @@ class ProxyCompanionAiBackend implements CompanionAiBackend {
         'contents': contents,
         'generationConfig': {
           'temperature': temperature,
-          'maxOutputTokens': 2048,
+          'maxOutputTokens': kCompanionMaxOutputTokens,
+          if (thinkingJson != null) 'thinkingConfig': thinkingJson,
         },
       });
 

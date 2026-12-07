@@ -4,6 +4,11 @@ All notable changes to **Lunera**, a private offline-first personal wellness and
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.15] - 2026-12-07
+
+### Fixed
+- **Prevented Mid-Sentence Cutoff in Chatroom Replies (`lib/companion_chat.dart`, `cloudflare/lunera-chat-proxy/worker.js`, `test/companion_chat_test.dart`):** Raised `maxOutputTokens` to `8192` across both `FirebaseCompanionAiBackend` and `ProxyCompanionAiBackend` (and Cloudflare Worker `MAX_OUTPUT_TOKENS`), increased stored `ChatSessionRecord.maxMessageChars` from `4000` to `12000`, and added model-aware lightweight `thinkingConfig` (`ThinkingLevel.low` for Gemini 3.x/4.x, `thinkingBudget: 512` for Gemini 2.5, with automatic HTTP 400 fallback in the proxy) so internal thinking tokens no longer exhaust the visible reply budget mid-sentence.
+
 ## [3.0.14] - 2026-12-07
 
 ### Added

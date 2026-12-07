@@ -42,10 +42,25 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
-      version: '3.0.14',
+      version: '3.0.15',
       dateEn: 'December 7, 2026',
       dateId: '7 Desember 2026',
       isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.fixed,
+          textEn:
+              'Prevented Mid-Sentence Cutoff in Chatroom Replies: Raised output token limit to 8192 across app backends and Cloudflare proxy, expanded saved message capacity to 12,000 characters, and applied lightweight model-aware thinking settings (LOW for Gemini 3+, 512 budget for Gemini 2.5) so replies finish cleanly without cutting off.',
+          textId:
+              'Perbaikan Balasan Ruang Obrolan Terpotong di Tengah Kalimat: Menaikkan batas token output ke 8192 di aplikasi dan proxy Cloudflare, memperluas kapasitas simpan pesan ke 12.000 karakter, serta mengatur thinking ringan adaptif (LOW untuk Gemini 3+, budget 512 untuk Gemini 2.5) agar balasan selalu selesai utuh.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.14',
+      dateEn: 'December 7, 2026',
+      dateId: '7 Desember 2026',
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.added,
