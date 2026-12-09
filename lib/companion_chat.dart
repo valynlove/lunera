@@ -839,6 +839,8 @@ class CompanionChatStore {
   CompanionChatStore._();
 
   static const _sessionsPrefix = 'companion_chat_sessions_v1_';
+  static const _draftsPrefix = 'companion_chat_drafts_v1_';
+  static const int _maxStoredDrafts = 12;
   static const _privacyAckKey = 'companion_chat_privacy_ack_v1';
   static const _enterToSendKey = 'companion_chat_enter_to_send_v1';
 
@@ -846,6 +848,73 @@ class CompanionChatStore {
     final clean = uid?.trim() ?? '';
     return '$_sessionsPrefix${clean.isEmpty ? 'guest' : clean}';
   }
+
+  static String _draftsKeyFor(String? uid) {
+    final clean = uid?.trim() ?? '';
+    return '$_draftsPrefix${clean.isEmpty ? 'guest' : clean}';
+  }
+
+  /// Loads locally saved unsent input draft for [draftKey].
+  static Future<String> loadDraft(String draftKey, {String? uid}) async {
+    final id = draftKey.trim();
+    if (id.isEmpty) return '';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_draftsKeyFor(uid));
+      if (raw == null || raw.isEmpty) return '';
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return '';
+      final value = decoded[id];
+      return value is String ? value : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Persists (or clears when blank) an unsent input draft for [draftKey].
+  static Future<void> saveDraft(
+    String draftKey,
+    String text, {
+    String? uid,
+  }) async {
+    final id = draftKey.trim();
+    if (id.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _draftsKeyFor(uid);
+      final map = <String, String>{};
+      final raw = prefs.getString(key);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          decoded.forEach((k, v) {
+            if (k is String && v is String && v.isNotEmpty) {
+              map[k] = v;
+            }
+          });
+        }
+      }
+      final capped = text.length > ChatSessionRecord.maxMessageChars
+          ? text.substring(0, ChatSessionRecord.maxMessageChars)
+          : text;
+      map.remove(id);
+      if (capped.trim().isNotEmpty) {
+        map[id] = capped;
+      }
+      while (map.length > _maxStoredDrafts) {
+        map.remove(map.keys.first);
+      }
+      if (map.isEmpty) {
+        await prefs.remove(key);
+      } else {
+        await prefs.setString(key, jsonEncode(map));
+      }
+    } catch (_) {}
+  }
+
+  /// Clears a single saved draft (e.g. after sending or deleting a chat).
+  static Future<void> clearDraft(String draftKey, {String? uid}) =>
+      saveDraft(draftKey, '', uid: uid);
 
   static Future<bool> isEnterToSendEnabled() async {
     try {
@@ -939,6 +1008,7 @@ class CompanionChatStore {
     final current = await loadSessions(uid: uid);
     final remaining = current.where((s) => s.id != sessionId).toList();
     await saveSessions(remaining, uid: uid);
+    await clearDraft(sessionId, uid: uid);
     return remaining;
   }
 
@@ -1023,14 +1093,16 @@ class CompanionChatStore {
     await saveSessions(merged.sessions, uid: uid);
   }
 
-  /// Clears locally stored chat sessions & chat preferences for [uid] on sign-out.
+  /// Clears locally stored chat sessions, drafts & chat preferences for [uid] on sign-out.
   static Future<void> clearLocal([String? uid]) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (uid != null && uid.trim().isNotEmpty) {
         await prefs.remove(_keyFor(uid));
+        await prefs.remove(_draftsKeyFor(uid));
       }
       await prefs.remove(_keyFor(null));
+      await prefs.remove(_draftsKeyFor(null));
       await prefs.remove(_privacyAckKey);
       await prefs.remove(_enterToSendKey);
     } catch (_) {}
@@ -1196,6 +1268,10 @@ class CompanionModelConfig {
 
   static const String defaultPrimaryModel = 'gemini-3.8-flash';
   static const String defaultFallbackModel = 'gemini-3.5-flash-lite';
+  static const List<String> stableFallbackModels = [
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+  ];
   static const String compileTimeProxyUrl =
       String.fromEnvironment('LUNERA_CHAT_PROXY_URL');
 
@@ -1210,6 +1286,25 @@ class CompanionModelConfig {
   bool get hasProxyUrl {
     final u = proxyUrl?.trim() ?? '';
     return u.startsWith('https://');
+  }
+
+  /// Ordered, deduplicated fallback chain starting with Remote Config primary &
+  /// fallback models followed by high-capacity Gemini 2.5 fallbacks.
+  @visibleForTesting
+  List<String> modelChain() {
+    final candidates = <String>[
+      primaryModel.trim(),
+      fallbackModel.trim(),
+      ...stableFallbackModels,
+    ];
+    final seen = <String>{};
+    final ordered = <String>[];
+    for (final m in candidates) {
+      if (m.isNotEmpty && seen.add(m)) {
+        ordered.add(m);
+      }
+    }
+    return ordered;
   }
 }
 
@@ -1556,11 +1651,20 @@ class CompanionChatService {
   CompanionChatService({
     CompanionAiBackend? backend,
     Future<CompanionModelConfig> Function()? configLoader,
+    Duration firstTokenTimeoutText = const Duration(seconds: 15),
+    Duration firstTokenTimeoutVision = const Duration(seconds: 22),
+    Duration finalAttemptTimeout = const Duration(seconds: 28),
   })  : _injectedBackend = backend,
-        _configLoader = configLoader ?? _loadRemoteModelConfig;
+        _configLoader = configLoader ?? _loadRemoteModelConfig,
+        _firstTokenTimeoutText = firstTokenTimeoutText,
+        _firstTokenTimeoutVision = firstTokenTimeoutVision,
+        _finalAttemptTimeout = finalAttemptTimeout;
 
   final CompanionAiBackend? _injectedBackend;
   final Future<CompanionModelConfig> Function() _configLoader;
+  final Duration _firstTokenTimeoutText;
+  final Duration _firstTokenTimeoutVision;
+  final Duration _finalAttemptTimeout;
 
   static CompanionModelConfig? _cachedConfig;
 
@@ -1695,9 +1799,10 @@ Safety Boundaries (keep natural and unobtrusive in everyday chat):
     return buf.toString();
   }
 
-  /// Whether an error from the primary model warrants falling back to the lighter model.
+  /// Whether an error from a model attempt warrants falling back to the next model in the chain.
   @visibleForTesting
   static bool shouldFallbackForError(Object error) {
+    if (error is TimeoutException) return true;
     final msg = error.toString().toLowerCase();
     return msg.contains('429') ||
         msg.contains('quota') ||
@@ -1711,12 +1816,20 @@ Safety Boundaries (keep natural and unobtrusive in everyday chat):
         msg.contains('does not exist') ||
         msg.contains('invalid argument') ||
         msg.contains('overloaded') ||
+        msg.contains('high demand') ||
+        msg.contains('timeout') ||
+        msg.contains('timed out') ||
+        msg.contains('deadline') ||
+        msg.contains('502') ||
         msg.contains('503') ||
+        msg.contains('504') ||
+        msg.contains('bad gateway') ||
+        msg.contains('gateway') ||
         msg.contains('unavailable');
   }
 
-  /// Streams the companion's reply, transparently falling back to the secondary
-  /// free-tier model if the primary hits rate limits or is unavailable.
+  /// Streams the companion's reply, transparently falling back across the
+  /// configured model chain if an attempt hits rate limits, high demand, or timeout.
   Stream<CompanionStreamChunk> sendMessageStream({
     ChatMode mode = ChatMode.listen,
     required List<ChatMessage> history,
@@ -1762,49 +1875,64 @@ Safety Boundaries (keep natural and unobtrusive in everyday chat):
       CompanionTone.calm => 0.85,
     };
 
-    var yieldedAny = false;
-    try {
-      await for (final delta in backend.streamReply(
-        modelName: config.primaryModel,
+    final chain = config.modelChain();
+    final earlyTimeout = allImages.isNotEmpty
+        ? _firstTokenTimeoutVision
+        : _firstTokenTimeoutText;
+
+    for (var i = 0; i < chain.length; i++) {
+      final modelName = chain[i];
+      final isLastAttempt = i == chain.length - 1;
+      final attemptTimeout =
+          isLastAttempt ? _finalAttemptTimeout : earlyTimeout;
+      var yieldedAny = false;
+      final rawStream = backend.streamReply(
+        modelName: modelName,
         systemInstruction: prompt,
         history: history,
         userMessage: outboundInput,
         temperature: temperature,
         image: allImages.isNotEmpty ? allImages.first : null,
         images: allImages,
-      )) {
-        yieldedAny = true;
-        yield CompanionStreamChunk(
-          delta: delta,
-          modelUsed: config.primaryModel,
+      );
+      final iterator = StreamIterator<String>(rawStream);
+      try {
+        while (true) {
+          final bool hasNext;
+          if (!yieldedAny) {
+            hasNext = await iterator.moveNext().timeout(
+              attemptTimeout,
+              onTimeout: () => throw TimeoutException(
+                'Model $modelName timed out before first token',
+                attemptTimeout,
+              ),
+            );
+          } else {
+            hasNext = await iterator.moveNext();
+          }
+          if (!hasNext) break;
+          final delta = iterator.current;
+          if (delta.isNotEmpty) {
+            yieldedAny = true;
+            yield CompanionStreamChunk(
+              delta: delta,
+              modelUsed: modelName,
+            );
+          }
+        }
+        if (yieldedAny) return;
+      } catch (e) {
+        final canFallback =
+            !yieldedAny && !isLastAttempt && shouldFallbackForError(e);
+        if (!canFallback) rethrow;
+        final nextModel = chain[i + 1];
+        debugPrint(
+          'Model ($modelName) unavailable/slow; '
+          'falling back to $nextModel: $e',
         );
+      } finally {
+        unawaited(iterator.cancel().catchError((_) {}));
       }
-      if (yieldedAny) return;
-    } catch (e) {
-      final canFallback = !yieldedAny &&
-          config.fallbackModel.isNotEmpty &&
-          config.fallbackModel != config.primaryModel &&
-          shouldFallbackForError(e);
-      if (!canFallback) rethrow;
-      debugPrint(
-        'Primary model (${config.primaryModel}) unavailable/rate-limited; '
-        'falling back to ${config.fallbackModel}: $e',
-      );
-    }
-
-    await for (final delta in backend.streamReply(
-      modelName: config.fallbackModel,
-      systemInstruction: prompt,
-      history: history,
-      userMessage: outboundInput,
-      temperature: temperature,
-      image: allImages.isNotEmpty ? allImages.first : null,
-      images: allImages,
-    )) {
-      yield CompanionStreamChunk(
-        delta: delta,
-        modelUsed: config.fallbackModel,
-      );
     }
   }
 
@@ -1870,15 +1998,16 @@ SUMMARY:
         return buf.toString();
       }
 
-      String raw;
-      try {
-        raw = await runWithModel(config.primaryModel);
-      } catch (e) {
-        final canFallback = config.fallbackModel.isNotEmpty &&
-            config.fallbackModel != config.primaryModel &&
-            shouldFallbackForError(e);
-        if (!canFallback) rethrow;
-        raw = await runWithModel(config.fallbackModel);
+      final chain = config.modelChain();
+      var raw = '';
+      for (var i = 0; i < chain.length; i++) {
+        try {
+          raw = await runWithModel(chain[i]).timeout(_firstTokenTimeoutText);
+          if (raw.trim().isNotEmpty) break;
+        } catch (e) {
+          final isLast = i == chain.length - 1;
+          if (isLast || !shouldFallbackForError(e)) rethrow;
+        }
       }
 
       final parsed = parseJournalSummaryResponse(raw);
@@ -1953,15 +2082,16 @@ $existingBlock''';
       return buf.toString();
     }
 
-    String raw;
-    try {
-      raw = await runWithModel(config.primaryModel);
-    } catch (e) {
-      final canFallback = config.fallbackModel.isNotEmpty &&
-          config.fallbackModel != config.primaryModel &&
-          shouldFallbackForError(e);
-      if (!canFallback) rethrow;
-      raw = await runWithModel(config.fallbackModel);
+    final chain = config.modelChain();
+    var raw = '';
+    for (var i = 0; i < chain.length; i++) {
+      try {
+        raw = await runWithModel(chain[i]).timeout(_firstTokenTimeoutText);
+        if (raw.trim().isNotEmpty) break;
+      } catch (e) {
+        final isLast = i == chain.length - 1;
+        if (isLast || !shouldFallbackForError(e)) rethrow;
+      }
     }
 
     return parseMemorySuggestions(raw, existing: existingMemories);

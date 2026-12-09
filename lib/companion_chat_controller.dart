@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 
@@ -53,6 +54,10 @@ class CompanionChatController extends ChangeNotifier
   int _visiblePageCount = 0;
   bool _appInForeground = true;
   int _sessionEpoch = 0;
+
+  StreamSubscription<CompanionStreamChunk>? _activeSub;
+  Completer<void>? _streamDone;
+  bool _stopRequested = false;
 
   String? _sendingSessionId;
   bool _sendingHasImage = false;
@@ -213,6 +218,182 @@ class CompanionChatController extends ChangeNotifier
       messages: [...historyBefore, userMsg],
     );
 
+    return _streamForPreparedTurn(
+      epoch: epoch,
+      service: service,
+      withUser: withUser,
+      historyBefore: historyBefore,
+      userMsg: userMsg,
+      allImages: allImages,
+      cleanContext: cleanContext,
+      contextTags: contextTags,
+      profile: profile,
+      bondLevel: bondLevel,
+      repo: repo,
+      prefs: prefs,
+    );
+  }
+
+  /// Stops an active streaming response early, keeping any partial text generated so far.
+  void stopGenerating() {
+    if (!isSending) return;
+    _stopRequested = true;
+    final sub = _activeSub;
+    _activeSub = null;
+    if (sub != null) {
+      unawaited(sub.cancel().catchError((_) {}));
+    }
+    final done = _streamDone;
+    if (done != null && !done.isCompleted) {
+      done.complete();
+    }
+  }
+
+  /// Drops the latest model reply (if any) and generates a fresh response for the last user turn.
+  Future<ChatSessionRecord?> regenerateLastReply({
+    required CompanionChatService service,
+    required ChatSessionRecord session,
+    CompanionProfile? profile,
+    int bondLevel = 1,
+    Repo? repo,
+    Prefs prefs = const Prefs(),
+  }) async {
+    if (isSending || session.messages.isEmpty) return null;
+    final epoch = _sessionEpoch;
+    final msgs = List<ChatMessage>.from(session.messages);
+    while (msgs.isNotEmpty && !msgs.last.isUser) {
+      msgs.removeLast();
+    }
+    if (msgs.isEmpty) return null;
+
+    final userMsg = msgs.last;
+    final historyBefore = msgs.sublist(0, msgs.length - 1);
+    final images = await _reloadMessageImages(userMsg, repo: repo);
+    if (epoch != _sessionEpoch) return null;
+    if (userMsg.text.trim().isEmpty && images.isEmpty) return null;
+
+    final withUser = session.copyWith(
+      updatedAt: DateTime.now(),
+      messages: msgs,
+    );
+
+    return _streamForPreparedTurn(
+      epoch: epoch,
+      service: service,
+      withUser: withUser,
+      historyBefore: historyBefore,
+      userMsg: userMsg,
+      allImages: images,
+      cleanContext: '',
+      contextTags: userMsg.contextTags,
+      profile: profile,
+      bondLevel: bondLevel,
+      repo: repo,
+      prefs: prefs,
+    );
+  }
+
+  /// Updates the last user message's text, trims any reply after it, and sends it again.
+  Future<ChatSessionRecord?> editAndResendLastUserMessage({
+    required CompanionChatService service,
+    required ChatSessionRecord session,
+    required String newText,
+    CompanionProfile? profile,
+    int bondLevel = 1,
+    Repo? repo,
+    Prefs prefs = const Prefs(),
+  }) async {
+    if (isSending || session.messages.isEmpty) return null;
+    final epoch = _sessionEpoch;
+    final lastUserIdx = session.messages.lastIndexWhere((m) => m.isUser);
+    if (lastUserIdx < 0) return null;
+
+    final original = session.messages[lastUserIdx];
+    final raw = newText.trim();
+    final images = await _reloadMessageImages(original, repo: repo);
+    if (epoch != _sessionEpoch) return null;
+    if (raw.isEmpty && images.isEmpty) return null;
+
+    final cappedText = raw.length > ChatSessionRecord.maxMessageChars
+        ? raw.substring(0, ChatSessionRecord.maxMessageChars)
+        : raw;
+    final now = DateTime.now();
+    final editedUserMsg = ChatMessage(
+      id: original.id,
+      role: 'user',
+      text: cappedText,
+      at: now,
+      imageId: original.imageId,
+      imageIds: original.imageIds,
+      contextTags: original.contextTags,
+    );
+
+    final historyBefore = session.messages.sublist(0, lastUserIdx);
+    final nextMessages = [...historyBefore, editedUserMsg];
+    final nextTitle = lastUserIdx == 0
+        ? ChatSessionRecord.deriveTitleFromMessages([editedUserMsg])
+        : session.title;
+    final withUser = session.copyWith(
+      title: nextTitle,
+      updatedAt: now,
+      messages: nextMessages,
+    );
+
+    return _streamForPreparedTurn(
+      epoch: epoch,
+      service: service,
+      withUser: withUser,
+      historyBefore: historyBefore,
+      userMsg: editedUserMsg,
+      allImages: images,
+      cleanContext: '',
+      contextTags: editedUserMsg.contextTags,
+      profile: profile,
+      bondLevel: bondLevel,
+      repo: repo,
+      prefs: prefs,
+    );
+  }
+
+  Future<List<ChatImageAttachment>> _reloadMessageImages(
+    ChatMessage msg, {
+    Repo? repo,
+  }) async {
+    if (!msg.hasImage) return const [];
+    final result = <ChatImageAttachment>[];
+    for (final id in msg.allImageIds.take(kMaxChatPhotosPerMessage)) {
+      final bytes = await CompanionChatMediaStore.loadBytes(
+        id,
+        uid: repo?.uid,
+        remoteLoader: repo?.loadCompanionChatMedia,
+      );
+      if (bytes != null && bytes.isNotEmpty) {
+        result.add(
+          ChatImageAttachment(
+            bytes: bytes,
+            base64Data: base64Encode(bytes),
+          ),
+        );
+      }
+    }
+    return result;
+  }
+
+  Future<ChatSessionRecord?> _streamForPreparedTurn({
+    required int epoch,
+    required CompanionChatService service,
+    required ChatSessionRecord withUser,
+    required List<ChatMessage> historyBefore,
+    required ChatMessage userMsg,
+    required List<ChatImageAttachment> allImages,
+    required String cleanContext,
+    required List<String> contextTags,
+    CompanionProfile? profile,
+    int bondLevel = 1,
+    Repo? repo,
+    Prefs prefs = const Prefs(),
+  }) async {
+    _stopRequested = false;
     _sendingSessionId = withUser.id;
     _sendingHasImage = allImages.isNotEmpty;
     _streamingText = '';
@@ -227,30 +408,93 @@ class CompanionChatController extends ChangeNotifier
     notifyListeners();
 
     await _persistSession(withUser, repo: repo);
+    if (epoch != _sessionEpoch) return null;
 
     final buffer = StringBuffer();
     String? modelUsed;
 
     try {
-      final stream = service.sendMessageStream(
-        mode: withUser.mode,
-        history: historyBefore,
-        userMessage: userMsg.text,
-        image: allImages.isNotEmpty ? allImages.first : null,
-        images: allImages,
-        attachedContext: cleanContext.isEmpty ? null : cleanContext,
-        profile: profile,
-        bondLevel: bondLevel,
-        appLanguage: L10n.code,
-      );
-      await for (final chunk in stream) {
+      if (!_stopRequested) {
+        Object? streamError;
+        final done = Completer<void>();
+        _streamDone = done;
+
+        final stream = service.sendMessageStream(
+          mode: withUser.mode,
+          history: historyBefore,
+          userMessage: userMsg.text,
+          image: allImages.isNotEmpty ? allImages.first : null,
+          images: allImages,
+          attachedContext: cleanContext.isEmpty ? null : cleanContext,
+          profile: profile,
+          bondLevel: bondLevel,
+          appLanguage: L10n.code,
+        );
+        _activeSub = stream.listen(
+          (chunk) {
+            if (epoch != _sessionEpoch || _stopRequested) return;
+            buffer.write(chunk.delta);
+            modelUsed = chunk.modelUsed;
+            _streamingText = buffer.toString();
+            notifyListeners();
+          },
+          onError: (Object err, StackTrace _) {
+            if (epoch != _sessionEpoch || _stopRequested) return;
+            streamError = err;
+            if (!done.isCompleted) done.complete();
+          },
+          onDone: () {
+            if (!done.isCompleted) done.complete();
+          },
+          cancelOnError: true,
+        );
+
+        await done.future;
+        final sub = _activeSub;
+        _activeSub = null;
+        _streamDone = null;
+        if (sub != null) {
+          unawaited(sub.cancel().catchError((_) {}));
+        }
         if (epoch != _sessionEpoch) return null;
-        buffer.write(chunk.delta);
-        modelUsed = chunk.modelUsed;
-        _streamingText = buffer.toString();
-        notifyListeners();
+        if (!_stopRequested && streamError != null) {
+          throw streamError!;
+        }
       }
-      if (epoch != _sessionEpoch) return null;
+
+      if (_stopRequested) {
+        final partial = buffer.toString().trim();
+        final stopTime = DateTime.now();
+        final stoppedSession = partial.isNotEmpty
+            ? withUser
+                .copyWith(
+                  updatedAt: stopTime,
+                  messages: [
+                    ...withUser.messages,
+                    ChatMessage(
+                      id: 'm_${stopTime.microsecondsSinceEpoch}',
+                      role: 'model',
+                      text: partial,
+                      at: stopTime,
+                      modelUsed: modelUsed,
+                    ),
+                  ],
+                )
+                .sanitized()
+            : withUser.copyWith(updatedAt: stopTime).sanitized();
+
+        _stopRequested = false;
+        _sendingSessionId = null;
+        _sendingHasImage = false;
+        _streamingText = '';
+        _inFlightSession = null;
+        _lastCompletedSession = stoppedSession;
+
+        await _persistSession(stoppedSession, repo: repo);
+        if (epoch != _sessionEpoch) return null;
+        notifyListeners();
+        return stoppedSession;
+      }
 
       final replyText = buffer.toString().trim();
       if (replyText.isEmpty) {
@@ -301,7 +545,15 @@ class CompanionChatController extends ChangeNotifier
       return completed;
     } catch (e) {
       if (epoch != _sessionEpoch) return null;
+      final sub = _activeSub;
+      _activeSub = null;
+      _streamDone = null;
+      _stopRequested = false;
+      if (sub != null) {
+        unawaited(sub.cancel().catchError((_) {}));
+      }
       final rawDetail = e.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+      debugPrint('Chatroom request error: $rawDetail');
       _sendingSessionId = null;
       _sendingHasImage = false;
       _streamingText = '';
@@ -336,33 +588,54 @@ class CompanionChatController extends ChangeNotifier
         s.contains('failed host lookup') ||
         s.contains('network') ||
         s.contains('offline') ||
-        s.contains('connection')) {
+        s.contains('connection') ||
+        s.contains('clientexception')) {
       return tr(
-          'You seem to be offline. Past chats stay readable, and you can retry once back online.');
+          "Looks like the connection dropped for a moment. Your past chats are still here—try again whenever you're back online.");
     }
-    if (s.contains('429') ||
+    if (e is TimeoutException ||
+        s.contains('timeout') ||
+        s.contains('timed out') ||
+        s.contains('deadline') ||
+        s.contains('high demand') ||
+        s.contains('overloaded') ||
+        s.contains('unavailable') ||
+        s.contains('429') ||
         s.contains('quota') ||
-        s.contains('resource_exhausted')) {
+        s.contains('resource_exhausted') ||
+        s.contains('502') ||
+        s.contains('503') ||
+        s.contains('504') ||
+        s.contains('gateway')) {
       return tr(
-          'The companion is catching its breath (free-tier limit reached). Please try again in a moment.');
+          'Things are a little busy right now and the reply took too long. Give it a moment and try again.');
     }
     if (s.contains('413') || s.contains('payload too large')) {
       return tr(
-          'That photo was slightly too large for the chat proxy. Try another photo or update the proxy.');
+          'That photo is a bit too heavy to send right now. Try picking a slightly smaller one.');
     }
-    if (s.contains('permission_denied') ||
-        s.contains('api has not been used') ||
-        s.contains('not enabled') ||
-        s.contains('unauthenticated')) {
-      return tr(
-          'Chatroom service is not enabled on this project yet. Please check your cloud configuration and try again.');
+    return tr(
+        "Couldn't connect right now. Take a breath and try again in a moment.");
+  }
+
+  void _cancelActiveStream() {
+    _stopRequested = false;
+    final sub = _activeSub;
+    _activeSub = null;
+    if (sub != null) {
+      unawaited(sub.cancel().catchError((_) {}));
     }
-    return tr('Could not reach your companion right now. Please try again.');
+    final done = _streamDone;
+    _streamDone = null;
+    if (done != null && !done.isCompleted) {
+      done.complete();
+    }
   }
 
   /// Clears all in-memory conversation state and invalidates any in-flight stream on sign-out.
   void resetForSignOut() {
     _sessionEpoch++;
+    _cancelActiveStream();
     _sendingSessionId = null;
     _sendingHasImage = false;
     _streamingText = '';
@@ -382,6 +655,7 @@ class CompanionChatController extends ChangeNotifier
   @visibleForTesting
   void resetForTest() {
     _sessionEpoch++;
+    _cancelActiveStream();
     _visiblePageCount = 0;
     _appInForeground = true;
     _sendingSessionId = null;

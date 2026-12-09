@@ -457,6 +457,60 @@ class Repo {
     }
   }
 
+  /// Saves a compressed, EXIF-stripped JPEG photo for a Journal entry under
+  /// `users/{uid}/journalMedia/{imageId}` so journal docs stay lightweight
+  /// while photos sync across devices.
+  Future<void> saveJournalMedia(
+    String imageId,
+    String base64Data, {
+    String? entryId,
+  }) async {
+    final cleanId = imageId.trim();
+    if (!_isValidDocId(cleanId) ||
+        base64Data.isEmpty ||
+        base64Data.length > 700000) {
+      return;
+    }
+    final ref = _c('journalMedia').doc(cleanId);
+    final payload = <String, dynamic>{
+      'data': base64Data,
+      'mimeType': 'image/jpeg',
+      if (entryId != null && entryId.trim().isNotEmpty)
+        'entryId': entryId.trim(),
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+    };
+    await _safeWrite(() => ref.set(payload), targetDocs: [ref]);
+  }
+
+  /// Loads a synced Journal photo attachment by [imageId] (offline-first).
+  Future<String?> loadJournalMedia(String imageId) async {
+    final cleanId = imageId.trim();
+    if (!_isValidDocId(cleanId)) return null;
+    try {
+      final ref = _c('journalMedia').doc(cleanId);
+      DocumentSnapshot<Map<String, dynamic>> snap;
+      try {
+        snap = await ref.get().timeout(_wait);
+      } catch (_) {
+        snap = await ref.get(const GetOptions(source: Source.cache));
+      }
+      final data = snap.data()?['data'];
+      if (data is String && data.isNotEmpty) return data;
+    } catch (_) {}
+    return null;
+  }
+
+  /// Removes synced Journal photo attachments when an entry or photo is deleted.
+  Future<void> deleteJournalMedia(Iterable<String> imageIds) async {
+    for (final raw in imageIds) {
+      final cleanId = raw.trim();
+      if (!_isValidDocId(cleanId)) continue;
+      try {
+        await _safeWrite(() => _c('journalMedia').doc(cleanId).delete());
+      } catch (_) {}
+    }
+  }
+
   Stream<Map<String, List<double>>> targets() =>
       _c('targets').snapshots().map((s) {
         final out = <String, List<double>>{};
@@ -575,8 +629,15 @@ class Repo {
     return _safeWrite(() => ref.set(e.toMap()), targetDocs: [ref]);
   }
 
-  Future<void> deleteJournal(String id) =>
-      _safeWrite(() => _c('journal').doc(id).delete());
+  Future<void> deleteJournal(
+    String id, {
+    Iterable<String> photoIds = const [],
+  }) async {
+    await _safeWrite(() => _c('journal').doc(id).delete());
+    if (photoIds.isNotEmpty) {
+      unawaited(deleteJournalMedia(photoIds).catchError((_) {}));
+    }
+  }
 
   Future<void> setMoment(Moment m) {
     final ref = _c('moments').doc(m.id);
@@ -1098,6 +1159,11 @@ class Repo {
             (r['symptoms'] == null ||
                 (r['symptoms'] is List &&
                     (r['symptoms'] as List).every((x) => x is String))) &&
+            (r['photoIds'] == null ||
+                (r['photoIds'] is List &&
+                    (r['photoIds'] as List).length <= JournalEntry.maxPhotos &&
+                    (r['photoIds'] as List).every(
+                        (x) => x is String && _isValidDocId(x.trim())))) &&
             (r['body'] == null ||
                 (r['body'] is Map &&
                     (r['body'] as Map).entries.every(

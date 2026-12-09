@@ -102,6 +102,7 @@ rules_version = '2';
 //   - body: map (optional/nullable, <= 30 keys)
 //   - symptoms: list (optional/nullable, <= 30)
 //   - text: string (optional/nullable, <= 10000)
+//   - photoIds: list<string> (optional/nullable, <= 4, each 1..128 safe doc ID)
 //
 // Collection: users/{uid}/measurements/{docId}
 //   - at: timestamp | ISO-8601 string (required)
@@ -149,6 +150,12 @@ rules_version = '2';
 //   - data: string (required, 1..700000, compressed base64 JPEG)
 //   - mimeType: string (required, enum: image/jpeg|image/png|image/webp)
 //   - sessionId: string (optional/nullable, <= 128)
+//   - createdAt: timestamp | ISO-8601 string (required)
+//
+// Collection: users/{uid}/journalMedia/{docId}
+//   - data: string (required, 1..700000, compressed base64 JPEG)
+//   - mimeType: string (required, enum: image/jpeg|image/png|image/webp)
+//   - entryId: string (optional/nullable, <= 128)
 //   - createdAt: timestamp | ISO-8601 string (required)
 //
 // Document: users/{uid}/workout/main
@@ -304,6 +311,27 @@ service cloud.firestore {
          data[field].hasOnly([1, 2, 3, 4, 5, 6, 7]));
     }
 
+    function isValidPhotoId(val) {
+      return val is string &&
+        val.size() > 0 &&
+        val.size() <= 128 &&
+        val.trim().size() > 0 &&
+        val.trim() != '.' &&
+        val.matches('^[^\\\\/\\r\\n]+$') &&
+        !val.matches('.*\\.\\..*');
+    }
+
+    function isOptPhotoIds(data, field) {
+      return !(field in data) ||
+        data[field] == null ||
+        (data[field] is list &&
+         data[field].size() <= 4 &&
+         (data[field].size() < 1 || isValidPhotoId(data[field][0])) &&
+         (data[field].size() < 2 || isValidPhotoId(data[field][1])) &&
+         (data[field].size() < 3 || isValidPhotoId(data[field][2])) &&
+         (data[field].size() < 4 || isValidPhotoId(data[field][3])));
+    }
+
     // ===============================================================
     // Domain Validators (Called in BOTH create and update rules)
     // ===============================================================
@@ -429,13 +457,14 @@ service cloud.firestore {
 
     function isValidJournal(data) {
       return hasOnlyAllowedFields(data, [
-          'at', 'mood', 'body', 'symptoms', 'text'
+          'at', 'mood', 'body', 'symptoms', 'text', 'photoIds'
         ]) &&
         isReqDate(data, 'at') &&
         isOptEnum(data, 'mood', ['happy', 'calm', 'neutral', 'low', 'anxious', '']) &&
         isOptMap(data, 'body', 30) &&
         isOptList(data, 'symptoms', 30) &&
-        isOptString(data, 'text', 10000);
+        isOptString(data, 'text', 10000) &&
+        isOptPhotoIds(data, 'photoIds');
     }
 
     function isValidMeasurement(data) {
@@ -527,6 +556,17 @@ service cloud.firestore {
         'mimeType' in data && data.mimeType is string &&
         data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
         isOptString(data, 'sessionId', 128) &&
+        isReqDate(data, 'createdAt');
+    }
+
+    function isValidJournalMedia(data) {
+      return hasOnlyAllowedFields(data, [
+          'data', 'mimeType', 'entryId', 'createdAt'
+        ]) &&
+        isReqString(data, 'data', 1, 700000) &&
+        'mimeType' in data && data.mimeType is string &&
+        data.mimeType in ['image/jpeg', 'image/png', 'image/webp'] &&
+        isOptString(data, 'entryId', 128) &&
         isReqDate(data, 'createdAt');
     }
 
@@ -706,6 +746,13 @@ service cloud.firestore {
         allow read: if isOwner(uid);
         allow create: if isOwner(uid) && isValidDocId(docId) && isValidChatMedia(request.resource.data);
         allow update: if isOwner(uid) && isValidDocId(docId) && isValidChatMedia(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /journalMedia/{docId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidDocId(docId) && isValidJournalMedia(request.resource.data);
+        allow update: if isOwner(uid) && isValidDocId(docId) && isValidJournalMedia(request.resource.data);
         allow delete: if isOwner(uid);
       }
 

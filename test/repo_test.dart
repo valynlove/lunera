@@ -494,6 +494,79 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('JournalEntry photoIds stays backward compatible and validated in Repo.validate',
+        () {
+      final repo = Repo('dummy_uid');
+      final now = DateTime.utc(2026, 12, 10, 6, 0);
+
+      // Legacy entry without photoIds omits key on toMap() and loads cleanly.
+      final legacy = JournalEntry(id: 'j_legacy', at: now, mood: 'calm');
+      expect(legacy.toMap().containsKey('photoIds'), isFalse);
+      final parsedLegacy = JournalEntry.from('j_legacy', legacy.toMap());
+      expect(parsedLegacy.photoIds, isEmpty);
+      expect(parsedLegacy.hasPhotos, isFalse);
+
+      // Entry with photos deduplicates and caps at JournalEntry.maxPhotos (4).
+      final withPhotos = JournalEntry.from('j_photos', {
+        'at': now.toIso8601String(),
+        'mood': 'happy',
+        'photoIds': ['jimg_1', 'jimg_1', 'jimg_2', 'jimg_3', 'jimg_4', 'jimg_5'],
+      });
+      expect(withPhotos.photoIds, ['jimg_1', 'jimg_2', 'jimg_3', 'jimg_4']);
+      expect(withPhotos.hasPhotos, isTrue);
+
+      expect(
+        repo.validate({
+          'metadata': {'app': 'lunera', 'version': 1},
+          'data': {
+            'journal': [
+              {
+                'id': 'j1',
+                'at': now.toIso8601String(),
+                'mood': 'calm',
+                'photoIds': ['jimg_1', 'jimg_2'],
+              },
+            ],
+          },
+        }),
+        1,
+      );
+
+      // More than 4 photoIds rejected.
+      expect(
+        () => repo.validate({
+          'metadata': {'app': 'lunera', 'version': 1},
+          'data': {
+            'journal': [
+              {
+                'id': 'j2',
+                'at': now.toIso8601String(),
+                'photoIds': ['j1', 'j2', 'j3', 'j4', 'j5'],
+              },
+            ],
+          },
+        }),
+        throwsFormatException,
+      );
+
+      // Traversal / invalid doc ID inside photoIds rejected.
+      expect(
+        () => repo.validate({
+          'metadata': {'app': 'lunera', 'version': 1},
+          'data': {
+            'journal': [
+              {
+                'id': 'j3',
+                'at': now.toIso8601String(),
+                'photoIds': ['../escape'],
+              },
+            ],
+          },
+        }),
+        throwsFormatException,
+      );
+    });
   });
 }
 

@@ -11,6 +11,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../companion_chat.dart';
 import '../../companion_chat_controller.dart';
 import '../../companion_context.dart';
+import '../../journal_media.dart';
 import '../../l10n.dart';
 import '../../lock.dart';
 import '../../models.dart';
@@ -50,6 +51,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
   late final CompanionChatService _service;
   late final CompanionChatController _controller;
   final TextEditingController _inputCtrl = TextEditingController();
+  final TextEditingController _editCtrl = TextEditingController();
   late final FocusNode _inputFocus;
   final ScrollController _scrollCtrl = ScrollController();
 
@@ -65,6 +67,10 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
   bool _privacyDismissed = false;
   bool _enterToSend = false;
   bool _preparingPhoto = false;
+  bool _showScrollToBottom = false;
+  bool _restoringDraft = false;
+  Timer? _draftSaveTimer;
+  String? _editingMessageId;
   List<ChatImageAttachment> _pendingPhotos = const [];
   Set<CompanionContextKind> _pendingContexts = <CompanionContextKind>{};
   LuneraContextSnapshot? _contextSnapshot;
@@ -79,8 +85,6 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
       _sendingActive ? _controller.streamingText : '';
   String? get _errorBanner =>
       _controller.errorSessionId == _active.id ? _controller.errorBanner : null;
-  String? get _errorDetail =>
-      _controller.errorSessionId == _active.id ? _controller.errorDetail : null;
   String? get _retryPrompt =>
       _controller.errorSessionId == _active.id ? _controller.retryPrompt : null;
   List<ChatImageAttachment> get _retryImages =>
@@ -102,9 +106,63 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
     _controller = widget.controller ?? CompanionChatController.instance;
     _inputFocus = FocusNode(onKeyEvent: _handleInputKeyEvent);
     _active = _createEmptySession(widget.initialMode);
+    _inputCtrl.addListener(_onInputChanged);
+    _scrollCtrl.addListener(_onScrollChanged);
     _controller.attachChatPage();
     _controller.addListener(_onControllerChanged);
     _bootstrap();
+  }
+
+  String _draftKeyFor(ChatSessionRecord s) =>
+      s.messages.isEmpty ? '__new__' : s.id;
+
+  void _onInputChanged() {
+    if (_restoringDraft || _loading) return;
+    _draftSaveTimer?.cancel();
+    final draftKey = _draftKeyFor(_active);
+    final text = _inputCtrl.text;
+    final uid = _repo?.uid;
+    _draftSaveTimer = Timer(const Duration(milliseconds: 300), () {
+      unawaited(CompanionChatStore.saveDraft(draftKey, text, uid: uid));
+    });
+  }
+
+  void _flushDraftNow() {
+    _draftSaveTimer?.cancel();
+    _draftSaveTimer = null;
+    if (_loading) return;
+    unawaited(
+      CompanionChatStore.saveDraft(
+        _draftKeyFor(_active),
+        _inputCtrl.text,
+        uid: _repo?.uid,
+      ),
+    );
+  }
+
+  Future<void> _restoreDraftFor(
+    ChatSessionRecord target, {
+    bool onlyIfEmpty = false,
+  }) async {
+    final draftKey = _draftKeyFor(target);
+    final saved = await CompanionChatStore.loadDraft(draftKey, uid: _repo?.uid);
+    if (!mounted || _draftKeyFor(_active) != draftKey) return;
+    if (onlyIfEmpty && _inputCtrl.text.isNotEmpty) return;
+    _restoringDraft = true;
+    _inputCtrl.value = TextEditingValue(
+      text: saved,
+      selection: TextSelection.collapsed(offset: saved.length),
+    );
+    _restoringDraft = false;
+  }
+
+  void _onScrollChanged() {
+    if (!_scrollCtrl.hasClients) return;
+    final pos = _scrollCtrl.position;
+    final away = pos.maxScrollExtent - pos.pixels > 160;
+    if (away != _showScrollToBottom) {
+      setState(() => _showScrollToBottom = away);
+    }
   }
 
   KeyEventResult _handleInputKeyEvent(FocusNode node, KeyEvent event) {
@@ -138,11 +196,15 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
 
   @override
   void dispose() {
+    _flushDraftNow();
     _controller.removeListener(_onControllerChanged);
     _controller.detachChatPage();
     _remoteSub?.cancel();
     _profileSub?.cancel();
+    _inputCtrl.removeListener(_onInputChanged);
+    _scrollCtrl.removeListener(_onScrollChanged);
     _inputCtrl.dispose();
+    _editCtrl.dispose();
     _inputFocus.dispose();
     _scrollCtrl.dispose();
     super.dispose();
@@ -155,25 +217,25 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
 
     setState(() {
       if (inFlight != null && inFlight.id == _active.id) {
-        if (inFlight.messages.length >= _active.messages.length) {
-          _active = inFlight;
-        }
+        _active = inFlight;
+        _editingMessageId = null;
       }
       if (completed != null) {
-        final key = '${completed.id}:${completed.messages.length}';
-        if (completed.id == _active.id &&
-            completed.messages.length >= _active.messages.length) {
-          _active = completed;
-        }
+        final key =
+            '${completed.id}:${completed.messages.length}:${completed.updatedAt.microsecondsSinceEpoch}';
         if (_lastSyncedCompletedId != key) {
           _lastSyncedCompletedId = key;
+          if (completed.id == _active.id) {
+            _active = completed;
+          }
           unawaited(_refreshLocalSessionsList());
         }
       }
     });
 
-    if (_sendingActive ||
-        (completed != null && completed.id == _active.id)) {
+    if (!_showScrollToBottom &&
+        (_sendingActive ||
+            (completed != null && completed.id == _active.id))) {
       _scrollToBottom(immediate: _streamingText.isNotEmpty);
     }
   }
@@ -230,28 +292,164 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
   }
 
   Future<bool> _openJournalSummaryPreviewSheet(
-    ChatSessionRecord target,
-  ) async {
+    ChatSessionRecord target, {
+    bool deleteAfterSave = true,
+  }) async {
     final saved = await showSheet<bool>(
       context,
       _JournalSummaryPreviewSheet(
         session: target,
         service: _service,
-        onSaveAndDelete: (entry) async {
+        deleteAfterSave: deleteAfterSave,
+        candidateChatImageIds: target.imageIds,
+        uid: _repo?.uid,
+        repo: _repo,
+        onSave: (entry) async {
           await _saveJournalEntry(entry);
-          await _deleteSession(target);
+          if (deleteAfterSave) {
+            await _deleteSession(target);
+          }
         },
       ),
     );
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(tr('Saved summary to Journal and deleted conversation.')),
+          content: Text(
+            deleteAfterSave
+                ? tr('Saved summary to Journal and deleted conversation.')
+                : tr('Saved summary to Journal.'),
+          ),
         ),
       );
       return true;
     }
     return false;
+  }
+
+  Future<void> _openSaveMessageToJournalSheet(
+    String messageText, {
+    List<String> chatImageIds = const [],
+  }) async {
+    if (!_canSaveJournal) return;
+    final clean = messageText.trim();
+    if (clean.isEmpty && chatImageIds.isEmpty) return;
+    HapticFeedback.selectionClick();
+    final saved = await showSheet<bool>(
+      context,
+      _JournalSummaryPreviewSheet(
+        session: _active,
+        service: _service,
+        deleteAfterSave: false,
+        initialText: clean,
+        candidateChatImageIds: chatImageIds,
+        uid: _repo?.uid,
+        repo: _repo,
+        onSave: _saveJournalEntry,
+      ),
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('Saved note to Journal.'))),
+      );
+    }
+  }
+
+  Future<void> _openRememberMessageDialog(String rawText) async {
+    final compact = rawText.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (compact.isEmpty) return;
+    if (_profile.memories.length >= CompanionProfile.maxMemories) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr('Memory limit reached ({0}). Remove one in Companion Profile to add more.',
+                [CompanionProfile.maxMemories]),
+          ),
+        ),
+      );
+      return;
+    }
+    HapticFeedback.selectionClick();
+    final initial = compact.length > CompanionMemoryItem.maxChars
+        ? '${compact.substring(0, CompanionMemoryItem.maxChars - 1)}…'
+        : compact;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (_) => _TextPromptDialog(
+        title: tr('Remember this'),
+        subtitle: tr(
+          'Edit this note before saving it to Companion Memories so it stays concise and personal.',
+        ),
+        fieldKey: const ValueKey('remember_memory_field'),
+        initialText: initial,
+        hintText: tr('What should your companion remember?'),
+        confirmLabel: tr('Save memory'),
+        maxLength: CompanionMemoryItem.maxChars,
+        minLines: 2,
+        maxLines: 4,
+      ),
+    );
+    if (!mounted || result == null || result.isEmpty) return;
+    final norm = result.toLowerCase();
+    final alreadyExists =
+        _profile.memories.any((m) => m.text.trim().toLowerCase() == norm);
+    if (alreadyExists) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('Already saved in Companion Memories.'))),
+      );
+      return;
+    }
+    final item = CompanionMemoryItem(
+      id: CompanionMemoryItem.generateId(),
+      text: result,
+      createdAt: DateTime.now(),
+    ).sanitized();
+    await _saveProfile(
+      _profile.copyWith(memories: [item, ..._profile.memories]),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(tr('Saved to Companion Memories.'))),
+    );
+  }
+
+  Future<void> _renameSession(ChatSessionRecord target, String newTitle) async {
+    final clean = newTitle.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (clean.isEmpty) return;
+    final capped = clean.length > 60 ? clean.substring(0, 60) : clean;
+    final updated = target.copyWith(title: capped).sanitized();
+    final nextList = await CompanionChatStore.upsertSession(
+      updated,
+      uid: _repo?.uid,
+    );
+    try {
+      await _repo?.saveCompanionChat(updated);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _sessions = nextList;
+      if (_active.id == updated.id) {
+        _active = updated;
+      }
+    });
+  }
+
+  Future<String?> _openRenameSessionDialog(
+    BuildContext ctx,
+    ChatSessionRecord target,
+  ) {
+    return showDialog<String>(
+      context: ctx,
+      builder: (_) => _TextPromptDialog(
+        title: tr('Rename conversation'),
+        fieldKey: const ValueKey('rename_session_field'),
+        initialText: target.title,
+        hintText: tr('Conversation title'),
+        confirmLabel: tr('Save'),
+        maxLength: 60,
+        submitOnDone: true,
+      ),
+    );
   }
 
   Future<void> _loadLocalForUid(String? uid) async {
@@ -283,6 +481,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
         _loading = false;
       }
     });
+    unawaited(_restoreDraftFor(_active, onlyIfEmpty: true));
     _scrollToBottom();
   }
 
@@ -386,12 +585,17 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
   void _startNewChat([ChatMode? mode]) {
     if (_sending) return;
     HapticFeedback.selectionClick();
+    _flushDraftNow();
     _controller.clearError();
+    final fresh = _createEmptySession(mode ?? ChatMode.listen);
     setState(() {
-      _active = _createEmptySession(mode ?? ChatMode.listen);
+      _active = fresh;
+      _editingMessageId = null;
+      _showScrollToBottom = false;
       _pendingPhotos = const [];
       _pendingContexts = <CompanionContextKind>{};
     });
+    unawaited(_restoreDraftFor(fresh));
   }
 
   void _dismissPrivacyBanner() {
@@ -564,14 +768,26 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
 
     HapticFeedback.lightImpact();
     if (presetText == null) {
+      _draftSaveTimer?.cancel();
+      _draftSaveTimer = null;
+      final clearKey = _draftKeyFor(_active);
+      _restoringDraft = true;
       _inputCtrl.clear();
+      _restoringDraft = false;
+      unawaited(CompanionChatStore.clearDraft(clearKey, uid: _repo?.uid));
+      if (clearKey != '__new__') {
+        unawaited(CompanionChatStore.clearDraft('__new__', uid: _repo?.uid));
+      }
     }
     if (presetImages == null &&
         (_pendingPhotos.isNotEmpty || _pendingContexts.isNotEmpty)) {
       setState(() {
         _pendingPhotos = const [];
         _pendingContexts = <CompanionContextKind>{};
+        _editingMessageId = null;
       });
+    } else if (_editingMessageId != null) {
+      setState(() => _editingMessageId = null);
     }
 
     final bond = companionChatBondInfo(_bondPats);
@@ -627,213 +843,438 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
     await _sendMessage(prompt ?? '', retryImgs, retryCtx, retryTags);
   }
 
+  void _stopGenerating() {
+    if (!_sending) return;
+    HapticFeedback.selectionClick();
+    _controller.stopGenerating();
+  }
+
+  Future<void> _regenerateLastReply() async {
+    if (_sending || _preparingPhoto || _active.messages.isEmpty) return;
+    HapticFeedback.lightImpact();
+    if (_editingMessageId != null) {
+      setState(() => _editingMessageId = null);
+    }
+    final prefs = maybePrefsFrom(context);
+    final bond = companionChatBondInfo(_bondPats);
+    final completed = await _controller.regenerateLastReply(
+      service: _service,
+      session: _active,
+      profile: _profile,
+      bondLevel: bond.level,
+      repo: _repo,
+      prefs: prefs,
+    );
+    if (!mounted) return;
+    if (completed != null) {
+      final loaded = await CompanionChatStore.loadSessions(uid: _repo?.uid);
+      final nextPats = await CompanionProfileStore.loadBondPats();
+      if (!mounted) return;
+      setState(() {
+        _active = completed;
+        _sessions = loaded;
+        _bondPats = nextPats;
+      });
+      _scrollToBottom();
+    }
+  }
+
+  void _beginEditMessage(ChatMessage msg) {
+    if (_sending || _preparingPhoto) return;
+    HapticFeedback.selectionClick();
+    _editCtrl.text = msg.text;
+    _editCtrl.selection = TextSelection.collapsed(offset: msg.text.length);
+    setState(() => _editingMessageId = msg.id);
+  }
+
+  void _cancelEditMessage() {
+    if (_editingMessageId == null) return;
+    setState(() => _editingMessageId = null);
+  }
+
+  Future<void> _submitEditedMessage() async {
+    if (_sending || _preparingPhoto || _editingMessageId == null) return;
+    final editedText = _editCtrl.text.trim();
+    final lastUserIdx = _active.messages.lastIndexWhere((m) => m.isUser);
+    if (lastUserIdx < 0) return;
+    final targetMsg = _active.messages[lastUserIdx];
+    if (editedText.isEmpty && !targetMsg.hasImage) return;
+
+    HapticFeedback.lightImpact();
+    setState(() => _editingMessageId = null);
+
+    final prefs = maybePrefsFrom(context);
+    final bond = companionChatBondInfo(_bondPats);
+    final completed = await _controller.editAndResendLastUserMessage(
+      service: _service,
+      session: _active,
+      newText: editedText,
+      profile: _profile,
+      bondLevel: bond.level,
+      repo: _repo,
+      prefs: prefs,
+    );
+    if (!mounted) return;
+    if (completed != null) {
+      final loaded = await CompanionChatStore.loadSessions(uid: _repo?.uid);
+      final nextPats = await CompanionProfileStore.loadBondPats();
+      if (!mounted) return;
+      setState(() {
+        _active = completed;
+        _sessions = loaded;
+        _bondPats = nextPats;
+      });
+      _scrollToBottom();
+    }
+  }
+
   void _openHistorySheet() {
     HapticFeedback.selectionClick();
     final tokens = context.lunera;
+    var searchQuery = '';
     showSheet<void>(
       context,
       StatefulBuilder(
-        builder: (sheetCtx, setSheetState) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Icon(LucideIcons.messagesSquare,
-                    size: 18, color: tokens.brandLavender),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    tr('Conversations'),
-                    style: display(20, color: tokens.textPrimary),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: () {
-                    Navigator.pop(sheetCtx);
-                    _startNewChat();
-                  },
-                  icon: const Icon(LucideIcons.plus, size: 16),
-                  label: Text(tr('New chat')),
-                ),
-              ],
-            ),
-            gap(8),
-            if (_sessions.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Text(
-                  tr('No saved conversations yet. Start talking whenever you feel ready.'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: tokens.textSecondary, fontSize: 13),
-                ),
-              )
-            else
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 340),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: _sessions.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (ctx, i) {
-                    final s = _sessions[i];
-                    final isCurrent = s.id == _active.id;
-                    final dateLabel = DateFormat('d MMM, HH:mm', L10n.code)
-                        .format(s.updatedAt);
-                    final countLabel = tr(
-                      '{0} {0?message|messages}',
-                      [s.messages.length],
-                    );
-                    return Material(
-                      color: isCurrent
-                          ? tokens.primary.withValues(alpha: 0.18)
-                          : tokens.surface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(
-                          color: isCurrent
-                              ? tokens.brandLavender.withValues(alpha: 0.55)
-                              : tokens.border,
-                        ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          if (_sending) return;
-                          HapticFeedback.selectionClick();
-                          _controller.clearError();
-                          setState(() {
-                            _active = s;
-                            _pendingPhotos = const [];
-                            _pendingContexts = <CompanionContextKind>{};
-                          });
-                          _scrollToBottom();
-                        },
-                        title: Text(
-                          s.title.isEmpty ? tr('Quiet conversation') : s.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: tokens.textPrimary,
+        builder: (sheetCtx, setSheetState) {
+          final q = searchQuery.trim().toLowerCase();
+          final visibleSessions = q.isEmpty
+              ? _sessions
+              : _sessions.where((s) {
+                  if (s.title.toLowerCase().contains(q)) return true;
+                  return s.messages.any((m) => m.text.toLowerCase().contains(q));
+                }).toList();
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Icon(LucideIcons.messagesSquare,
+                      size: 18, color: tokens.brandLavender),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            tr('Conversations'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: display(20, color: tokens.textPrimary),
                           ),
                         ),
-                        subtitle: Text(
-                          '$dateLabel • $countLabel',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: tokens.textSecondary,
-                          ),
-                        ),
-                        trailing: IconButton(
-                          tooltip: tr('Delete conversation'),
-                          icon: Icon(LucideIcons.trash2,
-                              size: 16, color: tokens.textSecondary),
-                          onPressed: () async {
-                            final canSummarize =
-                                s.messages.isNotEmpty && _canSaveJournal;
-                            final action = await showDialog<String>(
-                              context: ctx,
-                              builder: (dCtx) => AlertDialog(
-                                title: Text(tr('Delete conversation?')),
-                                content: Text(
-                                  canSummarize
-                                      ? tr('You can summarize this chat into a Journal entry first, or delete it right away. Deleting removes the conversation and its photos from your device and cloud sync.')
-                                      : tr('This removes the conversation and its photos from your device and cloud sync.'),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.pop(dCtx, 'cancel'),
-                                    child: Text(tr('Cancel')),
-                                  ),
-                                  if (canSummarize)
-                                    TextButton(
-                                      style: TextButton.styleFrom(
-                                        foregroundColor: tokens.error,
-                                      ),
-                                      onPressed: () =>
-                                          Navigator.pop(dCtx, 'delete'),
-                                      child: Text(tr('Delete only')),
-                                    ),
-                                  FilledButton.icon(
-                                    onPressed: () => Navigator.pop(
-                                      dCtx,
-                                      canSummarize ? 'summarize' : 'delete',
-                                    ),
-                                    icon: Icon(
-                                      canSummarize
-                                          ? LucideIcons.bookHeart
-                                          : LucideIcons.trash2,
-                                      size: 16,
-                                    ),
-                                    label: Text(
-                                      canSummarize
-                                          ? tr('Summarize to Journal & Delete')
-                                          : tr('Delete'),
-                                    ),
-                                  ),
-                                ],
+                        if (_sessions.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: tokens.surface,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: tokens.border),
+                            ),
+                            child: Text(
+                              '${_sessions.length}/${ChatSessionRecord.maxSessions}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: tokens.textSecondary,
                               ),
-                            );
-                            if (action == 'delete') {
-                              await _deleteSession(s);
-                              if (ctx.mounted) Navigator.pop(ctx);
-                            } else if (action == 'summarize') {
-                              if (ctx.mounted) Navigator.pop(ctx);
-                              if (mounted) {
-                                await _openJournalSummaryPreviewSheet(s);
-                              }
-                            }
-                          },
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(sheetCtx);
+                      _startNewChat();
+                    },
+                    icon: const Icon(LucideIcons.plus, size: 16),
+                    label: Text(tr('New chat')),
+                  ),
+                ],
+              ),
+              gap(8),
+              if (_sessions.isNotEmpty) ...[
+                TextField(
+                  key: const ValueKey('history_search_field'),
+                  onChanged: (v) => setSheetState(() => searchQuery = v),
+                  style: TextStyle(fontSize: 13, color: tokens.textPrimary),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: tr('Search conversations...'),
+                    prefixIcon: Icon(
+                      LucideIcons.search,
+                      size: 16,
+                      color: tokens.textSecondary,
+                    ),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 38,
+                      minHeight: 36,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                  ),
+                ),
+                gap(8),
+              ],
+              if (_sessions.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Text(
+                    tr('No saved conversations yet. Start talking whenever you feel ready.'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: tokens.textSecondary, fontSize: 13),
+                  ),
+                )
+              else if (visibleSessions.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Text(
+                    tr('No matching conversations.'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: tokens.textSecondary, fontSize: 13),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 340),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: visibleSessions.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (ctx, i) {
+                      final s = visibleSessions[i];
+                      final isCurrent = s.id == _active.id;
+                      final canSummarize =
+                          s.messages.isNotEmpty && _canSaveJournal;
+                      final dateLabel = DateFormat('d MMM, HH:mm', L10n.code)
+                          .format(s.updatedAt);
+                      final countLabel = tr(
+                        '{0} {0?message|messages}',
+                        [s.messages.length],
+                      );
+                      return Material(
+                        color: isCurrent
+                            ? tokens.primary.withValues(alpha: 0.18)
+                            : tokens.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(
+                            color: isCurrent
+                                ? tokens.brandLavender.withValues(alpha: 0.55)
+                                : tokens.border,
+                          ),
                         ),
-                      ),
-                    );
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          contentPadding:
+                              const EdgeInsets.fromLTRB(14, 4, 4, 4),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            if (_sending) return;
+                            HapticFeedback.selectionClick();
+                            _flushDraftNow();
+                            _controller.clearError();
+                            setState(() {
+                              _active = s;
+                              _editingMessageId = null;
+                              _showScrollToBottom = false;
+                              _pendingPhotos = const [];
+                              _pendingContexts = <CompanionContextKind>{};
+                            });
+                            unawaited(_restoreDraftFor(s));
+                            _scrollToBottom();
+                          },
+                          title: Text(
+                            s.title.isEmpty
+                                ? tr('Quiet conversation')
+                                : s.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: tokens.textPrimary,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '$dateLabel • $countLabel',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: tr('Rename conversation'),
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 34,
+                                  height: 34,
+                                ),
+                                padding: EdgeInsets.zero,
+                                icon: Icon(LucideIcons.pencil,
+                                    size: 15, color: tokens.textSecondary),
+                                onPressed: () async {
+                                  final renamed =
+                                      await _openRenameSessionDialog(ctx, s);
+                                  if (renamed != null && renamed.isNotEmpty) {
+                                    await _renameSession(s, renamed);
+                                    if (sheetCtx.mounted) {
+                                      setSheetState(() {});
+                                    }
+                                  }
+                                },
+                              ),
+                              if (canSummarize)
+                                IconButton(
+                                  tooltip: tr('Summarize to Journal'),
+                                  constraints: const BoxConstraints.tightFor(
+                                    width: 34,
+                                    height: 34,
+                                  ),
+                                  padding: EdgeInsets.zero,
+                                  icon: Icon(LucideIcons.bookHeart,
+                                      size: 15.5,
+                                      color: tokens.brandLavender),
+                                  onPressed: () async {
+                                    Navigator.pop(ctx);
+                                    if (mounted) {
+                                      await _openJournalSummaryPreviewSheet(
+                                        s,
+                                        deleteAfterSave: false,
+                                      );
+                                    }
+                                  },
+                                ),
+                              IconButton(
+                                tooltip: tr('Delete conversation'),
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 34,
+                                  height: 34,
+                                ),
+                                padding: EdgeInsets.zero,
+                                icon: Icon(LucideIcons.trash2,
+                                    size: 15.5, color: tokens.textSecondary),
+                                onPressed: () async {
+                                  final action = await showDialog<String>(
+                                    context: ctx,
+                                    builder: (dCtx) => AlertDialog(
+                                      title: Text(tr('Delete conversation?')),
+                                      content: Text(
+                                        canSummarize
+                                            ? tr('You can summarize this chat into a Journal entry first, or delete it right away. Deleting removes the conversation and its photos from your device and cloud sync.')
+                                            : tr('This removes the conversation and its photos from your device and cloud sync.'),
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(dCtx, 'cancel'),
+                                          child: Text(tr('Cancel')),
+                                        ),
+                                        if (canSummarize)
+                                          TextButton(
+                                            style: TextButton.styleFrom(
+                                              foregroundColor: tokens.error,
+                                            ),
+                                            onPressed: () =>
+                                                Navigator.pop(dCtx, 'delete'),
+                                            child: Text(tr('Delete only')),
+                                          ),
+                                        FilledButton.icon(
+                                          onPressed: () => Navigator.pop(
+                                            dCtx,
+                                            canSummarize
+                                                ? 'summarize'
+                                                : 'delete',
+                                          ),
+                                          icon: Icon(
+                                            canSummarize
+                                                ? LucideIcons.bookHeart
+                                                : LucideIcons.trash2,
+                                            size: 16,
+                                          ),
+                                          label: Text(
+                                            canSummarize
+                                                ? tr(
+                                                    'Summarize to Journal & Delete')
+                                                : tr('Delete'),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (action == 'delete') {
+                                    await _deleteSession(s);
+                                    if (ctx.mounted) Navigator.pop(ctx);
+                                  } else if (action == 'summarize') {
+                                    if (ctx.mounted) Navigator.pop(ctx);
+                                    if (mounted) {
+                                      await _openJournalSummaryPreviewSheet(
+                                        s,
+                                        deleteAfterSave: true,
+                                      );
+                                    }
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              gap(10),
+              Material(
+                color: tokens.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: tokens.border),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: SwitchListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                  title: Text(
+                    tr('Press Enter to send'),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    tr('When off, Enter adds a new line so you do not send by accident.'),
+                    style:
+                        TextStyle(fontSize: 11.5, color: tokens.textSecondary),
+                  ),
+                  value: _enterToSend,
+                  onChanged: (v) async {
+                    await _setEnterToSend(v);
+                    setSheetState(() {});
                   },
                 ),
               ),
-            gap(10),
-            Material(
-              color: tokens.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: tokens.border),
+              gap(10),
+              Text(
+                _repo != null
+                    ? tr('Saved locally for offline reading and synced to your private account.')
+                    : tr('Saved locally on this device.'),
+                style: TextStyle(fontSize: 11.5, color: tokens.textSecondary),
               ),
-              clipBehavior: Clip.antiAlias,
-              child: SwitchListTile(
-                dense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-                title: Text(
-                  tr('Press Enter to send'),
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: tokens.textPrimary,
-                  ),
-                ),
-                subtitle: Text(
-                  tr('When off, Enter adds a new line so you do not send by accident.'),
-                  style: TextStyle(fontSize: 11.5, color: tokens.textSecondary),
-                ),
-                value: _enterToSend,
-                onChanged: (v) async {
-                  await _setEnterToSend(v);
-                  setSheetState(() {});
-                },
-              ),
-            ),
-            gap(10),
-            Text(
-              _repo != null
-                  ? tr('Saved locally for offline reading and synced to your private account.')
-                  : tr('Saved locally on this device.'),
-              style: TextStyle(fontSize: 11.5, color: tokens.textSecondary),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1078,43 +1519,135 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                     ),
                   ),
 
-                // Messages Area
+                // Messages Area + Floating Scroll-to-Bottom Button
                 Expanded(
                   child: _loading
                       ? const LuneraChatSkeleton()
                       : _active.messages.isEmpty && !_sendingActive
                           ? _buildWelcomeEmptyState(tokens, accent)
-                          : ListView.builder(
-                              controller: _scrollCtrl,
-                              padding:
-                                  const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                              itemCount: _active.messages.length +
-                                  (_sendingActive ? 1 : 0),
-                              itemBuilder: (context, index) {
-                                if (index == _active.messages.length) {
-                                  return _MessageBubble(
-                                    text: _streamingText,
-                                    isUser: false,
-                                    isStreaming: true,
-                                    loadingLabel: loadingLabel,
-                                    timestamp: DateTime.now(),
-                                    accent: accent,
-                                    uid: _repo?.uid,
-                                    repo: _repo,
-                                  );
-                                }
-                                final msg = _active.messages[index];
-                                return _MessageBubble(
-                                  text: msg.text,
-                                  imageIds: msg.allImageIds,
-                                  contextTags: msg.contextTags,
-                                  isUser: msg.isUser,
-                                  isStreaming: false,
-                                  loadingLabel: loadingLabel,
-                                  timestamp: msg.at,
-                                  accent: accent,
-                                  uid: _repo?.uid,
-                                  repo: _repo,
+                          : Builder(
+                              builder: (context) {
+                                final lastUserIdx = _active.messages
+                                    .lastIndexWhere((m) => m.isUser);
+                                final lastIdx = _active.messages.length - 1;
+                                return Stack(
+                                  children: [
+                                    ListView.builder(
+                                      controller: _scrollCtrl,
+                                      padding: const EdgeInsets.fromLTRB(
+                                          16, 10, 16, 16),
+                                      itemCount: _active.messages.length +
+                                          (_sendingActive ? 1 : 0),
+                                      itemBuilder: (context, index) {
+                                        if (index == _active.messages.length) {
+                                          return _MessageBubble(
+                                            text: _streamingText,
+                                            isUser: false,
+                                            isStreaming: true,
+                                            loadingLabel: loadingLabel,
+                                            timestamp: DateTime.now(),
+                                            accent: accent,
+                                            uid: _repo?.uid,
+                                            repo: _repo,
+                                          );
+                                        }
+                                        final msg = _active.messages[index];
+                                        final isLastUser =
+                                            msg.isUser && index == lastUserIdx;
+                                        final isLastMsg = index == lastIdx;
+                                        final canAct =
+                                            !_sending && !_preparingPhoto;
+                                        final canRegenerate = canAct &&
+                                            isLastMsg &&
+                                            (!msg.isUser || isLastUser);
+                                        return _MessageBubble(
+                                          text: msg.text,
+                                          imageIds: msg.allImageIds,
+                                          contextTags: msg.contextTags,
+                                          isUser: msg.isUser,
+                                          isStreaming: false,
+                                          loadingLabel: loadingLabel,
+                                          timestamp: msg.at,
+                                          accent: accent,
+                                          uid: _repo?.uid,
+                                          repo: _repo,
+                                          isEditing:
+                                              _editingMessageId == msg.id,
+                                          editController: _editCtrl,
+                                          onEdit: canAct && isLastUser
+                                              ? () => _beginEditMessage(msg)
+                                              : null,
+                                          onCancelEdit: _cancelEditMessage,
+                                          onSubmitEdit: _submitEditedMessage,
+                                          onRegenerate: canRegenerate
+                                              ? _regenerateLastReply
+                                              : null,
+                                          onRemember: canAct &&
+                                                  msg.text.trim().isNotEmpty
+                                              ? () =>
+                                                  _openRememberMessageDialog(
+                                                      msg.text)
+                                              : null,
+                                          onSaveToJournal: canAct &&
+                                                  _canSaveJournal &&
+                                                  (msg.text.trim().isNotEmpty ||
+                                                      msg.hasImage)
+                                              ? () =>
+                                                  _openSaveMessageToJournalSheet(
+                                                    msg.text,
+                                                    chatImageIds:
+                                                        msg.allImageIds,
+                                                  )
+                                              : null,
+                                        );
+                                      },
+                                    ),
+                                    Positioned(
+                                      right: 16,
+                                      bottom: 10,
+                                      child: IgnorePointer(
+                                        ignoring: !_showScrollToBottom,
+                                        child: AnimatedOpacity(
+                                          duration: MediaQuery
+                                                  .disableAnimationsOf(context)
+                                              ? Duration.zero
+                                              : const Duration(
+                                                  milliseconds: 180),
+                                          opacity:
+                                              _showScrollToBottom ? 1.0 : 0.0,
+                                          child: Material(
+                                            color: tokens.elevatedSurface,
+                                            elevation: 4,
+                                            shadowColor: Colors.black
+                                                .withValues(alpha: 0.4),
+                                            shape: CircleBorder(
+                                              side: BorderSide(
+                                                color: accent.withValues(
+                                                    alpha: 0.45),
+                                              ),
+                                            ),
+                                            clipBehavior: Clip.antiAlias,
+                                            child: IconButton(
+                                              tooltip: tr('Scroll to bottom'),
+                                              constraints:
+                                                  const BoxConstraints.tightFor(
+                                                width: 38,
+                                                height: 38,
+                                              ),
+                                              padding: EdgeInsets.zero,
+                                              onPressed: () =>
+                                                  _scrollToBottom(),
+                                              icon: Icon(
+                                                LucideIcons.arrowDown,
+                                                size: 18,
+                                                color: accent,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 );
                               },
                             ),
@@ -1140,31 +1673,13 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                               size: 16, color: tokens.warning),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  _errorBanner!,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: tokens.textPrimary,
-                                  ),
-                                ),
-                                if (_errorDetail != null &&
-                                    _errorDetail!.isNotEmpty) ...[
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    _errorDetail!,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      color: tokens.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ],
+                            child: Text(
+                              _errorBanner!,
+                              style: TextStyle(
+                                fontSize: 12,
+                                height: 1.4,
+                                color: tokens.textPrimary,
+                              ),
                             ),
                           ),
                           if (_retryPrompt != null ||
@@ -1402,12 +1917,14 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                           const SizedBox(width: 8),
                           Semantics(
                             button: true,
-                            enabled: !(_sending || _preparingPhoto),
+                            enabled: _sending || !_preparingPhoto,
                             label: _sending
-                                ? tr('Sending message')
+                                ? tr('Stop generating')
                                 : tr('Send message'),
                             child: Tooltip(
-                              message: tr('Send message'),
+                              message: _sending
+                                  ? tr('Stop generating')
+                                  : tr('Send message'),
                               child: AnimatedContainer(
                                 duration: MediaQuery.disableAnimationsOf(context)
                                     ? Duration.zero
@@ -1424,7 +1941,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: _sending
-                                    ? accent.withValues(alpha: 0.55)
+                                    ? accent.withValues(alpha: 0.65)
                                     : (_preparingPhoto
                                         ? tokens.border
                                         : Colors.transparent),
@@ -1432,7 +1949,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                               boxShadow: _sending
                                   ? [
                                       BoxShadow(
-                                        color: accent.withValues(alpha: 0.22),
+                                        color: accent.withValues(alpha: 0.25),
                                         blurRadius: 12,
                                         spreadRadius: -2,
                                       ),
@@ -1443,22 +1960,26 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                               color: Colors.transparent,
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(14),
-                                onTap: (_sending || _preparingPhoto)
-                                    ? null
-                                    : () => _sendMessage(),
+                                onTap: _sending
+                                    ? _stopGenerating
+                                    : (_preparingPhoto
+                                        ? null
+                                        : () => _sendMessage()),
                                 child: Center(
                                   child: AnimatedSwitcher(
                                     duration: MediaQuery.disableAnimationsOf(context)
                                         ? Duration.zero
                                         : const Duration(milliseconds: 180),
                                     child: _sending
-                                        ? LuneraTypingDots(
-                                            key: const ValueKey('send_loading'),
-                                            dotSize: 5.0,
-                                            spacing: 3.5,
-                                            bounceHeight: 3.5,
-                                            color: tokens.textPrimary,
-                                            accent: accent,
+                                        ? Container(
+                                            key: const ValueKey('send_stop'),
+                                            width: 14,
+                                            height: 14,
+                                            decoration: BoxDecoration(
+                                              color: accent,
+                                              borderRadius:
+                                                  BorderRadius.circular(3.5),
+                                            ),
                                           )
                                         : Icon(
                                             LucideIcons.sendHorizontal,
@@ -2892,6 +3413,14 @@ class _MessageBubble extends StatelessWidget {
     required this.accent,
     required this.uid,
     required this.repo,
+    this.isEditing = false,
+    this.editController,
+    this.onEdit,
+    this.onCancelEdit,
+    this.onSubmitEdit,
+    this.onRegenerate,
+    this.onRemember,
+    this.onSaveToJournal,
   });
 
   final String text;
@@ -2904,6 +3433,14 @@ class _MessageBubble extends StatelessWidget {
   final Color accent;
   final String? uid;
   final Repo? repo;
+  final bool isEditing;
+  final TextEditingController? editController;
+  final VoidCallback? onEdit;
+  final VoidCallback? onCancelEdit;
+  final VoidCallback? onSubmitEdit;
+  final VoidCallback? onRegenerate;
+  final VoidCallback? onRemember;
+  final VoidCallback? onSaveToJournal;
 
   @override
   Widget build(BuildContext context) {
@@ -2915,6 +3452,12 @@ class _MessageBubble extends StatelessWidget {
         if (CompanionContextKind.fromKey(raw) != null)
           CompanionContextKind.fromKey(raw)!.labelFor(L10n.code),
     ];
+
+    final baseTextStyle = TextStyle(
+      fontSize: 13.5,
+      height: 1.48,
+      color: isUser ? Colors.white : tokens.textPrimary,
+    );
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -2966,7 +3509,7 @@ class _MessageBubble extends StatelessWidget {
                   uid: uid,
                   repo: repo,
                 ),
-                if (tagLabels.isNotEmpty || text.isNotEmpty)
+                if (tagLabels.isNotEmpty || text.isNotEmpty || isEditing)
                   const SizedBox(height: 8),
               ] else if (imgs.length > 1) ...[
                 GridView.builder(
@@ -2986,7 +3529,7 @@ class _MessageBubble extends StatelessWidget {
                     compact: true,
                   ),
                 ),
-                if (tagLabels.isNotEmpty || text.isNotEmpty)
+                if (tagLabels.isNotEmpty || text.isNotEmpty || isEditing)
                   const SizedBox(height: 8),
               ],
               if (tagLabels.isNotEmpty) ...[
@@ -3000,36 +3543,695 @@ class _MessageBubble extends StatelessWidget {
                         : tokens.brandLavender,
                   ),
                 ),
-                if (text.isNotEmpty) const SizedBox(height: 5),
+                if (text.isNotEmpty || isEditing) const SizedBox(height: 5),
               ],
-              if (isStreaming && text.isEmpty)
+              if (isEditing && editController != null)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      key: const ValueKey('edit_message_field'),
+                      controller: editController,
+                      autofocus: true,
+                      minLines: 1,
+                      maxLines: 5,
+                      maxLength: ChatSessionRecord.maxMessageChars,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        height: 1.45,
+                        color: Colors.white,
+                      ),
+                      cursorColor: Colors.white,
+                      decoration: InputDecoration(
+                        counterText: '',
+                        isDense: true,
+                        filled: true,
+                        fillColor:
+                            tokens.sectionBackground.withValues(alpha: 0.35),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: Colors.white),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor:
+                                Colors.white.withValues(alpha: 0.88),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: onCancelEdit,
+                          child: Text(
+                            tr('Cancel'),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: tokens.sectionBackground,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: onSubmitEdit,
+                          child: Text(
+                            tr('Save & Resend'),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                )
+              else if (isStreaming && text.isEmpty)
                 AiShimmerIndicator(
                   label: loadingLabel,
                   accent: accent,
                 )
               else if (text.isNotEmpty)
-                SelectableText(
-                  text,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    height: 1.48,
-                    color: isUser ? Colors.white : tokens.textPrimary,
-                  ),
+                isUser
+                    ? SelectableText(
+                        text,
+                        style: baseTextStyle,
+                      )
+                    : _MarkdownMessageText(
+                        text: text,
+                        style: baseTextStyle,
+                        accent: accent,
+                        tokens: tokens,
+                      ),
+              if (!isEditing) ...[
+                const SizedBox(height: 5),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isUser) ...[
+                      if (onEdit != null) ...[
+                        _BubbleActionIcon(
+                          icon: LucideIcons.pencil,
+                          tooltip: tr('Edit message'),
+                          color: Colors.white.withValues(alpha: 0.86),
+                          onTap: onEdit!,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      if (onRegenerate != null) ...[
+                        _BubbleActionIcon(
+                          icon: LucideIcons.rotateCcw,
+                          tooltip: tr('Regenerate'),
+                          color: Colors.white.withValues(alpha: 0.86),
+                          onTap: onRegenerate!,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      if (onRemember != null || onSaveToJournal != null) ...[
+                        _BubbleSaveMenu(
+                          color: Colors.white.withValues(alpha: 0.86),
+                          onRemember: onRemember,
+                          onSaveToJournal: onSaveToJournal,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Text(
+                        timeStr,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.white.withValues(alpha: 0.94),
+                        ),
+                      ),
+                    ] else ...[
+                      Text(
+                        timeStr,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: tokens.textSecondary,
+                        ),
+                      ),
+                      if (!isStreaming && text.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        _CopyActionButton(
+                          text: text,
+                          color: tokens.textSecondary,
+                          copiedColor: tokens.success,
+                        ),
+                        if (onRemember != null || onSaveToJournal != null) ...[
+                          const SizedBox(width: 2),
+                          _BubbleSaveMenu(
+                            color: tokens.textSecondary,
+                            onRemember: onRemember,
+                            onSaveToJournal: onSaveToJournal,
+                          ),
+                        ],
+                        if (onRegenerate != null) ...[
+                          const SizedBox(width: 2),
+                          _BubbleActionIcon(
+                            icon: LucideIcons.rotateCcw,
+                            tooltip: tr('Regenerate'),
+                            color: tokens.textSecondary,
+                            onTap: onRegenerate!,
+                          ),
+                        ],
+                      ],
+                    ],
+                  ],
                 ),
-              const SizedBox(height: 5),
-              Text(
-                timeStr,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: isUser
-                      ? Colors.white.withValues(alpha: 0.94)
-                      : tokens.textSecondary,
-                ),
-              ),
+              ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _BubbleActionIcon extends StatelessWidget {
+  const _BubbleActionIcon({
+    required this.icon,
+    required this.tooltip,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 16,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Icon(icon, size: 13.5, color: color),
+        ),
+      ),
+    );
+  }
+}
+
+class _BubbleSaveMenu extends StatelessWidget {
+  const _BubbleSaveMenu({
+    required this.color,
+    this.onRemember,
+    this.onSaveToJournal,
+  });
+
+  final Color color;
+  final VoidCallback? onRemember;
+  final VoidCallback? onSaveToJournal;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    return PopupMenuButton<String>(
+      tooltip: tr('Save message'),
+      padding: EdgeInsets.zero,
+      color: tokens.elevatedSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: tokens.border),
+      ),
+      onSelected: (value) {
+        if (value == 'remember') {
+          onRemember?.call();
+        } else if (value == 'journal') {
+          onSaveToJournal?.call();
+        }
+      },
+      itemBuilder: (_) => [
+        if (onRemember != null)
+          PopupMenuItem<String>(
+            value: 'remember',
+            child: Row(
+              children: [
+                Icon(LucideIcons.sparkles,
+                    size: 15, color: tokens.brandLavender),
+                const SizedBox(width: 10),
+                Text(
+                  tr('Remember this'),
+                  style: TextStyle(fontSize: 13, color: tokens.textPrimary),
+                ),
+              ],
+            ),
+          ),
+        if (onSaveToJournal != null)
+          PopupMenuItem<String>(
+            value: 'journal',
+            child: Row(
+              children: [
+                Icon(LucideIcons.bookHeart,
+                    size: 15, color: tokens.brandLavender),
+                const SizedBox(width: 10),
+                Text(
+                  tr('Save to Journal'),
+                  style: TextStyle(fontSize: 13, color: tokens.textPrimary),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Icon(LucideIcons.bookmarkPlus, size: 13.5, color: color),
+      ),
+    );
+  }
+}
+
+class _CopyActionButton extends StatefulWidget {
+  const _CopyActionButton({
+    required this.text,
+    required this.color,
+    required this.copiedColor,
+  });
+
+  final String text;
+  final Color color;
+  final Color copiedColor;
+
+  @override
+  State<_CopyActionButton> createState() => _CopyActionButtonState();
+}
+
+class _CopyActionButtonState extends State<_CopyActionButton> {
+  bool _copied = false;
+  Timer? _resetTimer;
+
+  @override
+  void dispose() {
+    _resetTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.text));
+    HapticFeedback.selectionClick();
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _resetTimer?.cancel();
+    _resetTimer = Timer(const Duration(milliseconds: 1400), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: _copied ? tr('Copied') : tr('Copy'),
+      child: InkResponse(
+        onTap: _copy,
+        radius: 16,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Icon(
+            _copied ? LucideIcons.check : LucideIcons.copy,
+            size: 13.5,
+            color: _copied ? widget.copiedColor : widget.color,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lightweight, dependency-free Markdown renderer for companion replies.
+/// Supports bold, italic, strikethrough, inline code, fenced code blocks,
+/// headings, bullet/numbered lists, blockquotes, and horizontal rules while
+/// remaining safe with incomplete syntax during streaming.
+class _MarkdownMessageText extends StatelessWidget {
+  const _MarkdownMessageText({
+    required this.text,
+    required this.style,
+    required this.accent,
+    required this.tokens,
+  });
+
+  final String text;
+  final TextStyle style;
+  final Color accent;
+  final LuneraColors tokens;
+
+  static final RegExp _inlinePattern = RegExp(
+    r'`([^`\n]+)`'
+    r'|\*\*\*([^*\n]+)\*\*\*'
+    r'|\*\*([^*\n]+(?:\*(?!\*)[^*\n]*)*)\*\*'
+    r'|__([^_\n]+)__'
+    r'|~~([^~\n]+)~~'
+    r'|\*([^*\n]+)\*'
+    r'|(?<!\w)_([^_\n]+)_(?!\w)',
+  );
+
+  static final RegExp _headingPattern = RegExp(r'^(#{1,3})\s+(.+)$');
+  static final RegExp _bulletPattern = RegExp(r'^\s*[-*•]\s+(.+)$');
+  static final RegExp _numberedPattern = RegExp(r'^\s*(\d+\.)\s+(.+)$');
+  static final RegExp _rulePattern = RegExp(r'^\s*(?:---+|\*\*\*+)\s*$');
+
+  List<InlineSpan> _buildInlineSpans(String input, TextStyle base) {
+    final spans = <InlineSpan>[];
+    var cursor = 0;
+    for (final m in _inlinePattern.allMatches(input)) {
+      if (m.start > cursor) {
+        spans.add(TextSpan(text: input.substring(cursor, m.start)));
+      }
+      if (m.group(1) != null) {
+        spans.add(
+          TextSpan(
+            text: ' ${m.group(1)!} ',
+            style: base.copyWith(
+              fontFamily: 'monospace',
+              fontSize: (base.fontSize ?? 13.5) - 1.0,
+              color: accent,
+              backgroundColor:
+                  tokens.sectionBackground.withValues(alpha: 0.72),
+            ),
+          ),
+        );
+      } else if (m.group(2) != null) {
+        spans.add(
+          TextSpan(
+            text: m.group(2)!,
+            style: base.copyWith(
+              fontWeight: FontWeight.w700,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        );
+      } else if (m.group(3) != null || m.group(4) != null) {
+        spans.add(
+          TextSpan(
+            text: m.group(3) ?? m.group(4)!,
+            style: base.copyWith(fontWeight: FontWeight.w700),
+          ),
+        );
+      } else if (m.group(5) != null) {
+        spans.add(
+          TextSpan(
+            text: m.group(5)!,
+            style: base.copyWith(decoration: TextDecoration.lineThrough),
+          ),
+        );
+      } else if (m.group(6) != null || m.group(7) != null) {
+        spans.add(
+          TextSpan(
+            text: m.group(6) ?? m.group(7)!,
+            style: base.copyWith(fontStyle: FontStyle.italic),
+          ),
+        );
+      }
+      cursor = m.end;
+    }
+    if (cursor < input.length) {
+      spans.add(TextSpan(text: input.substring(cursor)));
+    }
+    if (spans.isEmpty) {
+      spans.add(TextSpan(text: input));
+    }
+    return spans;
+  }
+
+  Widget _richLine(String content, {TextStyle? overrideStyle}) {
+    final effective = overrideStyle ?? style;
+    return SelectableText.rich(
+      TextSpan(
+        style: effective,
+        children: _buildInlineSpans(content, effective),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final normalized = text.replaceAll('\r\n', '\n');
+    final lines = normalized.split('\n');
+    final blocks = <Widget>[];
+    final paraBuf = <String>[];
+
+    void flushParagraph() {
+      if (paraBuf.isEmpty) return;
+      blocks.add(_richLine(paraBuf.join('\n')));
+      paraBuf.clear();
+    }
+
+    var i = 0;
+    while (i < lines.length) {
+      final line = lines[i];
+      final trimmed = line.trim();
+
+      if (trimmed.isEmpty) {
+        flushParagraph();
+        i++;
+        continue;
+      }
+
+      // Fenced code block
+      if (trimmed.startsWith('```')) {
+        flushParagraph();
+        final lang = trimmed.substring(3).trim();
+        final codeLines = <String>[];
+        i++;
+        while (i < lines.length && !lines[i].trim().startsWith('```')) {
+          codeLines.add(lines[i]);
+          i++;
+        }
+        if (i < lines.length) i++;
+        final codeText = codeLines.join('\n');
+        blocks.add(
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            decoration: BoxDecoration(
+              color: tokens.sectionBackground.withValues(alpha: 0.85),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: tokens.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (lang.isNotEmpty || codeText.isNotEmpty)
+                  Row(
+                    children: [
+                      if (lang.isNotEmpty)
+                        Expanded(
+                          child: Text(
+                            lang,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                        )
+                      else
+                        const Spacer(),
+                      if (codeText.isNotEmpty)
+                        _CopyActionButton(
+                          text: codeText,
+                          color: tokens.textSecondary,
+                          copiedColor: tokens.success,
+                        ),
+                    ],
+                  ),
+                if (codeText.isNotEmpty)
+                  SelectableText(
+                    codeText,
+                    style: style.copyWith(
+                      fontFamily: 'monospace',
+                      fontSize: 12.2,
+                      height: 1.45,
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+        continue;
+      }
+
+      // Horizontal rule
+      if (_rulePattern.hasMatch(trimmed)) {
+        flushParagraph();
+        blocks.add(
+          Divider(
+            height: 10,
+            thickness: 1,
+            color: tokens.border.withValues(alpha: 0.8),
+          ),
+        );
+        i++;
+        continue;
+      }
+
+      // Heading
+      final headingMatch = _headingPattern.firstMatch(trimmed);
+      if (headingMatch != null) {
+        flushParagraph();
+        final level = headingMatch.group(1)!.length;
+        final headingSize = level == 1 ? 15.5 : (level == 2 ? 14.5 : 14.0);
+        blocks.add(
+          _richLine(
+            headingMatch.group(2)!,
+            overrideStyle: style.copyWith(
+              fontSize: headingSize,
+              fontWeight: FontWeight.w700,
+              height: 1.35,
+            ),
+          ),
+        );
+        i++;
+        continue;
+      }
+
+      // Blockquote (group consecutive '>' lines)
+      if (trimmed.startsWith('>')) {
+        flushParagraph();
+        final quoteLines = <String>[];
+        while (i < lines.length && lines[i].trim().startsWith('>')) {
+          final q = lines[i].trim().substring(1).trimLeft();
+          quoteLines.add(q);
+          i++;
+        }
+        blocks.add(
+          Container(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.08),
+              borderRadius: const BorderRadius.only(
+                topRight: Radius.circular(8),
+                bottomRight: Radius.circular(8),
+              ),
+              border: Border(
+                left: BorderSide(
+                  color: accent.withValues(alpha: 0.78),
+                  width: 2.5,
+                ),
+              ),
+            ),
+            child: _richLine(
+              quoteLines.join('\n'),
+              overrideStyle: style.copyWith(
+                fontSize: 13,
+                color: tokens.textPrimary.withValues(alpha: 0.92),
+              ),
+            ),
+          ),
+        );
+        continue;
+      }
+
+      // Bullet list item
+      final bulletMatch = _bulletPattern.firstMatch(line);
+      if (bulletMatch != null) {
+        flushParagraph();
+        blocks.add(
+          Padding(
+            padding: const EdgeInsets.only(left: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 7, top: 1),
+                  child: Text(
+                    '•',
+                    style: style.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Expanded(child: _richLine(bulletMatch.group(1)!)),
+              ],
+            ),
+          ),
+        );
+        i++;
+        continue;
+      }
+
+      // Numbered list item
+      final numMatch = _numberedPattern.firstMatch(line);
+      if (numMatch != null) {
+        flushParagraph();
+        blocks.add(
+          Padding(
+            padding: const EdgeInsets.only(left: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Text(
+                    numMatch.group(1)!,
+                    style: style.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Expanded(child: _richLine(numMatch.group(2)!)),
+              ],
+            ),
+          ),
+        );
+        i++;
+        continue;
+      }
+
+      paraBuf.add(line);
+      i++;
+    }
+    flushParagraph();
+
+    if (blocks.isEmpty) {
+      return SelectableText(text, style: style);
+    }
+    if (blocks.length == 1) {
+      return blocks.first;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var idx = 0; idx < blocks.length; idx++) ...[
+          if (idx > 0) const SizedBox(height: 6),
+          blocks[idx],
+        ],
+      ],
     );
   }
 }
@@ -3202,16 +4404,117 @@ class _ChatPhotoPreviewState extends State<_ChatPhotoPreview> {
   }
 }
 
+class _TextPromptDialog extends StatefulWidget {
+  const _TextPromptDialog({
+    required this.title,
+    this.subtitle,
+    required this.fieldKey,
+    required this.initialText,
+    required this.hintText,
+    required this.confirmLabel,
+    required this.maxLength,
+    this.minLines = 1,
+    this.maxLines = 1,
+    this.submitOnDone = false,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Key fieldKey;
+  final String initialText;
+  final String hintText;
+  final String confirmLabel;
+  final int maxLength;
+  final int minLines;
+  final int maxLines;
+  final bool submitOnDone;
+
+  @override
+  State<_TextPromptDialog> createState() => _TextPromptDialogState();
+}
+
+class _TextPromptDialogState extends State<_TextPromptDialog> {
+  late final TextEditingController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: widget.initialText);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.subtitle != null) ...[
+            Text(
+              widget.subtitle!,
+              style: TextStyle(fontSize: 12, color: tokens.textSecondary),
+            ),
+            const SizedBox(height: 10),
+          ],
+          TextField(
+            key: widget.fieldKey,
+            controller: _ctrl,
+            autofocus: true,
+            minLines: widget.minLines,
+            maxLines: widget.maxLines,
+            maxLength: widget.maxLength,
+            textInputAction: widget.submitOnDone
+                ? TextInputAction.done
+                : TextInputAction.newline,
+            onSubmitted: widget.submitOnDone
+                ? (v) => Navigator.pop(context, v.trim())
+                : null,
+            decoration: InputDecoration(hintText: widget.hintText),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(tr('Cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
+          child: Text(widget.confirmLabel),
+        ),
+      ],
+    );
+  }
+}
+
 class _JournalSummaryPreviewSheet extends StatefulWidget {
   const _JournalSummaryPreviewSheet({
     required this.session,
     required this.service,
-    required this.onSaveAndDelete,
+    required this.onSave,
+    this.deleteAfterSave = true,
+    this.initialText,
+    this.candidateChatImageIds = const [],
+    this.uid,
+    this.repo,
   });
 
   final ChatSessionRecord session;
   final CompanionChatService service;
-  final Future<void> Function(JournalEntry entry) onSaveAndDelete;
+  final Future<void> Function(JournalEntry entry) onSave;
+  final bool deleteAfterSave;
+  final String? initialText;
+  final List<String> candidateChatImageIds;
+  final String? uid;
+  final Repo? repo;
 
   @override
   State<_JournalSummaryPreviewSheet> createState() =>
@@ -3221,10 +4524,14 @@ class _JournalSummaryPreviewSheet extends StatefulWidget {
 class _JournalSummaryPreviewSheetState
     extends State<_JournalSummaryPreviewSheet> {
   final TextEditingController _textCtrl = TextEditingController();
+  late final List<String> _availableChatImageIds;
+  late final List<String> _selectedChatImageIds;
   bool _summarizing = true;
   bool _saving = false;
   bool _usedFallback = false;
   String? _mood;
+
+  bool get _isDirectQuote => widget.initialText != null;
 
   static const _moodOptions = <(String, String)>[
     ('happy', 'Happy'),
@@ -3237,13 +4544,42 @@ class _JournalSummaryPreviewSheetState
   @override
   void initState() {
     super.initState();
-    _generate();
+    final seen = <String>{};
+    _availableChatImageIds = [
+      for (final raw in widget.candidateChatImageIds)
+        if (raw.trim().isNotEmpty && seen.add(raw.trim())) raw.trim(),
+    ];
+    // Pre-select up to the latest 4 photos so 1-tap saving carries moments into Journal.
+    _selectedChatImageIds = _availableChatImageIds.length >
+            JournalEntry.maxPhotos
+        ? _availableChatImageIds
+            .sublist(_availableChatImageIds.length - JournalEntry.maxPhotos)
+        : List<String>.from(_availableChatImageIds);
+
+    if (_isDirectQuote) {
+      _summarizing = false;
+      _textCtrl.text = widget.initialText!;
+    } else {
+      _generate();
+    }
   }
 
   @override
   void dispose() {
     _textCtrl.dispose();
     super.dispose();
+  }
+
+  void _toggleChatPhoto(String imageId) {
+    if (_saving) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_selectedChatImageIds.contains(imageId)) {
+        _selectedChatImageIds.remove(imageId);
+      } else if (_selectedChatImageIds.length < JournalEntry.maxPhotos) {
+        _selectedChatImageIds.add(imageId);
+      }
+    });
   }
 
   Future<void> _generate() async {
@@ -3257,19 +4593,34 @@ class _JournalSummaryPreviewSheetState
     });
   }
 
-  Future<void> _saveAndDelete() async {
+  Future<void> _submit() async {
     if (_saving) return;
     final cleanText = _textCtrl.text.trim();
-    if (cleanText.isEmpty && _mood == null) return;
+    if (cleanText.isEmpty && _mood == null && _selectedChatImageIds.isEmpty) {
+      return;
+    }
     setState(() => _saving = true);
     try {
+      // Copy selected chat photos into independent JournalMediaStore records BEFORE
+      // onSave() potentially deletes the chat session and its companionChatMedia.
+      final copiedPhotoIds = _selectedChatImageIds.isEmpty
+          ? const <String>[]
+          : await JournalMediaStore.copyFromChatMedia(
+              _selectedChatImageIds,
+              uid: widget.uid,
+              remoteChatLoader: widget.repo?.loadCompanionChatMedia,
+              remoteJournalSaver: widget.repo != null
+                  ? (id, b64) => widget.repo!.saveJournalMedia(id, b64)
+                  : null,
+            );
       final entry = JournalEntry(
         id: '',
         at: DateTime.now(),
         mood: _mood,
         text: cleanText.isEmpty ? null : cleanText,
+        photoIds: copiedPhotoIds,
       );
-      await widget.onSaveAndDelete(entry);
+      await widget.onSave(entry);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
@@ -3283,6 +4634,18 @@ class _JournalSummaryPreviewSheetState
   @override
   Widget build(BuildContext context) {
     final tokens = context.lunera;
+    final headingText = _isDirectQuote
+        ? tr('Save Note to Journal')
+        : tr('Journal Summary Preview');
+    final subtitleText = _isDirectQuote
+        ? tr('Edit this excerpt and pick a mood before saving it to your Journal.')
+        : (widget.deleteAfterSave
+            ? tr('Review or edit your reflection before saving it to Journal and deleting this conversation.')
+            : tr('Review or edit your reflection before saving it to Journal. Your conversation will be kept.'));
+    final primaryButtonLabel = widget.deleteAfterSave
+        ? tr('Save to Journal & Delete')
+        : tr('Save to Journal');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -3293,7 +4656,7 @@ class _JournalSummaryPreviewSheetState
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                tr('Journal Summary Preview'),
+                headingText,
                 style: display(19, color: tokens.textPrimary),
               ),
             ),
@@ -3301,7 +4664,7 @@ class _JournalSummaryPreviewSheetState
         ),
         gap(6),
         Text(
-          tr('Review or edit your reflection before saving it to Journal and deleting this conversation.'),
+          subtitleText,
           style: TextStyle(fontSize: 12, color: tokens.textSecondary),
         ),
         gap(14),
@@ -3374,6 +4737,55 @@ class _JournalSummaryPreviewSheetState
               alignLabelWithHint: true,
             ),
           ),
+          if (_availableChatImageIds.isNotEmpty) ...[
+            gap(12),
+            Row(
+              children: [
+                Icon(LucideIcons.image,
+                    size: 14, color: tokens.brandLavender),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    tr('Include photos from chat'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${_selectedChatImageIds.length}/${JournalEntry.maxPhotos}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            gap(8),
+            SizedBox(
+              height: 74,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _availableChatImageIds.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, idx) {
+                  final id = _availableChatImageIds[idx];
+                  final selected = _selectedChatImageIds.contains(id);
+                  return _SelectableChatPhotoTile(
+                    key: ValueKey('journal_bridge_photo_$id'),
+                    imageId: id,
+                    uid: widget.uid,
+                    repo: widget.repo,
+                    selected: selected,
+                    onTap: () => _toggleChatPhoto(id),
+                  );
+                },
+              ),
+            ),
+          ],
           gap(16),
           Row(
             children: [
@@ -3387,17 +4799,131 @@ class _JournalSummaryPreviewSheetState
               Expanded(
                 flex: 2,
                 child: FilledButton.icon(
-                  onPressed: _saving ? null : _saveAndDelete,
+                  onPressed: _saving ? null : _submit,
                   icon: _saving
                       ? const LuneraProgressRing(size: 16, strokeWidth: 2)
                       : const Icon(LucideIcons.check, size: 17),
-                  label: Text(tr('Save to Journal & Delete')),
+                  label: Text(primaryButtonLabel),
                 ),
               ),
             ],
           ),
         ],
       ],
+    );
+  }
+}
+
+class _SelectableChatPhotoTile extends StatefulWidget {
+  const _SelectableChatPhotoTile({
+    super.key,
+    required this.imageId,
+    required this.uid,
+    required this.repo,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String imageId;
+  final String? uid;
+  final Repo? repo;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_SelectableChatPhotoTile> createState() =>
+      _SelectableChatPhotoTileState();
+}
+
+class _SelectableChatPhotoTileState extends State<_SelectableChatPhotoTile> {
+  Uint8List? _bytes;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _bytes =
+        CompanionChatMediaStore.getCachedBytes(widget.imageId, uid: widget.uid);
+    if (_bytes != null) {
+      _loading = false;
+    } else {
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final loaded = await CompanionChatMediaStore.loadBytes(
+      widget.imageId,
+      uid: widget.uid,
+      remoteLoader: widget.repo?.loadCompanionChatMedia,
+    );
+    if (!mounted) return;
+    setState(() {
+      _bytes = loaded;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.lunera;
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: Stack(
+        children: [
+          AnimatedOpacity(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 150),
+            opacity: widget.selected ? 1.0 : 0.45,
+            child: Container(
+              width: 74,
+              height: 74,
+              decoration: BoxDecoration(
+                color: tokens.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: widget.selected ? tokens.brandLavender : tokens.border,
+                  width: widget.selected ? 2 : 1,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: _bytes != null
+                  ? Image.memory(_bytes!, fit: BoxFit.cover)
+                  : Center(
+                      child: _loading
+                          ? const LuneraProgressRing(size: 16, strokeWidth: 2)
+                          : Icon(LucideIcons.imageOff,
+                              size: 16, color: tokens.textSecondary),
+                    ),
+            ),
+          ),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                color: widget.selected
+                    ? tokens.primary
+                    : Colors.black.withValues(alpha: 0.65),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: widget.selected
+                      ? Colors.white
+                      : Colors.white.withValues(alpha: 0.55),
+                  width: 1.5,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: widget.selected
+                  ? const Icon(LucideIcons.check, size: 11, color: Colors.white)
+                  : null,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

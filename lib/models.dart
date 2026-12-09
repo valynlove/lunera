@@ -1079,18 +1079,24 @@ class JournalEntry {
     this.body = const {},
     this.symptoms = const [],
     this.text,
+    this.photoIds = const [],
   });
+
+  static const int maxPhotos = 4;
+
   final String id;
   final DateTime at;
   final String? mood; // happy | calm | neutral | low | anxious
   final Map<String, String> body; // area -> catatan
   final List<String> symptoms; // daftar kunci dari symptomPresets
   final String? text; // catatan umum bebas
+  final List<String> photoIds; // daftar ID foto pada journalMedia (maks 4)
 
   bool get hasMood => mood != null && mood!.isNotEmpty;
   bool get hasBody => body.isNotEmpty;
   bool get hasSymptoms => symptoms.isNotEmpty;
   bool get hasText => text != null && text!.trim().isNotEmpty;
+  bool get hasPhotos => photoIds.isNotEmpty;
 
   Map<String, dynamic> toMap() => {
         'at': _t(at),
@@ -1098,26 +1104,43 @@ class JournalEntry {
         'body': body,
         if (symptoms.isNotEmpty) 'symptoms': symptoms,
         'text': text,
+        if (photoIds.isNotEmpty) 'photoIds': photoIds.take(maxPhotos).toList(),
       };
 
-  factory JournalEntry.from(String id, Map<String, dynamic> m) => JournalEntry(
-        id: id,
-        at: _d(m['at']),
-        mood: m['mood'],
-        body: m['body'] is Map
-            ? {
-                for (final e in (m['body'] as Map).entries)
-                  _key(e.key as String): e.value as String
-              }
-            : const <String, String>{},
-        symptoms: m['symptoms'] is List
-            ? [
-                for (final x in m['symptoms'] as List)
-                  if (x is String && x.trim().isNotEmpty) x.trim()
-              ]
-            : const <String>[],
-        text: m['text'],
-      );
+  factory JournalEntry.from(String id, Map<String, dynamic> m) {
+    final parsedPhotos = <String>[];
+    if (m['photoIds'] is List) {
+      final seen = <String>{};
+      for (final x in m['photoIds'] as List) {
+        if (x is String) {
+          final clean = x.trim();
+          if (clean.isNotEmpty && seen.add(clean)) {
+            parsedPhotos.add(clean);
+            if (parsedPhotos.length >= maxPhotos) break;
+          }
+        }
+      }
+    }
+    return JournalEntry(
+      id: id,
+      at: _d(m['at']),
+      mood: m['mood'],
+      body: m['body'] is Map
+          ? {
+              for (final e in (m['body'] as Map).entries)
+                _key(e.key as String): e.value as String
+            }
+          : const <String, String>{},
+      symptoms: m['symptoms'] is List
+          ? [
+              for (final x in m['symptoms'] as List)
+                if (x is String && x.trim().isNotEmpty) x.trim()
+            ]
+          : const <String>[],
+      text: m['text'],
+      photoIds: parsedPhotos,
+    );
+  }
 }
 
 /// Skor suasana hati untuk menghitung pola (1 terendah, 5 tertinggi).

@@ -42,10 +42,46 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
+      version: '3.0.19',
+      dateEn: 'December 10, 2026',
+      dateId: '10 Desember 2026',
+      isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Richer Chatroom Controls & Formatting: Added formatted Markdown rendering on companion replies (bold, italic, inline code, fenced code blocks, headings, lists, and blockquotes), an interactive Stop Generating button during streaming, one-tap Copy and Regenerate actions on replies, inline Edit & Resend on your latest message, and a floating Scroll-to-Bottom button—while keeping the existing Chatroom layout and all privacy/offline features intact.',
+          textId:
+              'Kontrol & Format Chatroom Lebih Kaya: Menambahkan tampilan Markdown rapi pada balasan companion (tebal, miring, kode sebaris, blok kode, judul, daftar, dan kutipan), tombol Hentikan Balasan saat streaming, tombol cepat Salin dan Buat Ulang jawaban, Edit & Kirim Ulang inline pada pesan terakhirmu, serta tombol Gulir ke Bawah—dengan tetap mempertahankan layout Chatroom dan seluruh fitur privasi/offline yang ada.',
+        ),
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Chat Drafts, History Search & Rename, and One-Tap Save: Auto-saves unsent drafts locally (cleared on send/sign-out), adds offline search, conversation renaming, X/30 session counter, and Save-to-Journal without deleting in Conversations, plus a quick per-bubble menu to Remember a detail or save a quote directly to Journal.',
+          textId:
+              'Draft Otomatis, Cari & Ganti Nama Riwayat, serta Simpan Cepat: Menyimpan draft pesan yang belum terkirim secara lokal (terhapus otomatis saat dikirim/keluar akun), menambahkan pencarian offline, ganti nama obrolan, indikator kapasitas X/30, dan Rangkum ke Jurnal tanpa menghapus chat, serta menu cepat di tiap pesan untuk "Ingat ini" atau simpan kutipan langsung ke Jurnal.',
+        ),
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Journal Photos & Chatroom Photo Bridge: Attach up to 4 EXIF-stripped photos directly in Journal entries (with Photos filter, thumbnail strips, fullscreen zoom viewer, and private cross-device sync), and automatically carry selected photos from Chatroom into Journal when summarizing or saving a message—even if the chat is deleted afterward.',
+          textId:
+              'Foto di Jurnal & Jembatan Foto dari Chatroom: Lampirkan hingga 4 foto bebas EXIF langsung di entri Jurnal (lengkap dengan filter Foto, pratinjau thumbnail, zoom layar penuh, dan sinkronisasi privat lintas perangkat), serta bawa foto pilihan dari Chatroom langsung ke Jurnal saat merangkum atau menyimpan pesan—tetap aman meski obrolannya dihapus.',
+        ),
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'Smoother Chatroom Recovery & Warmer Notices: Added automatic multi-tier fallback with faster recovery when traffic is busy, plus softer, human-friendly connection notices in both English and Indonesian without exposing raw technical error codes.',
+          textId:
+              'Pemulihan Chatroom Lebih Lancar & Pesan Gangguan Lebih Hangat: Menambahkan perpindahan cadangan otomatis bertahap saat lalu lintas ramai agar balasan lebih cepat pulih, serta memperhalus pesan gangguan dalam bahasa Indonesia dan Inggris tanpa menampilkan kode error teknis.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
       version: '3.0.18',
       dateEn: 'December 9, 2026',
       dateId: '9 Desember 2026',
-      isCurrent: true,
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.added,

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../companion_chat.dart';
 import '../companion_chat_controller.dart';
 import '../consultation_prep.dart';
+import '../journal_media.dart';
 import '../lock.dart';
 import '../milestones.dart';
 import '../moments.dart';
@@ -82,6 +83,7 @@ Future<void> signOutAll() async {
   await CompanionChatStore.clearLocal(uid);
   await CompanionChatMediaStore.clearLocal(uid);
   await CompanionProfileStore.clearLocal(uid);
+  await JournalMediaStore.clearLocal(uid);
 
   try {
     final prefs = await SharedPreferences.getInstance();

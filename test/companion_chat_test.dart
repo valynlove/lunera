@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -12,12 +13,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:lunera/companion_chat.dart';
 import 'package:lunera/companion_chat_controller.dart';
 import 'package:lunera/companion_context.dart';
+import 'package:lunera/journal_media.dart';
 import 'package:lunera/l10n.dart';
 import 'package:lunera/milestones.dart';
 import 'package:lunera/models.dart';
 import 'package:lunera/moments.dart';
 import 'package:lunera/repo.dart';
 import 'package:lunera/theme.dart';
+import 'package:lunera/ui/journal.dart';
 import 'package:lunera/ui/loaders.dart';
 import 'package:lunera/ui/sanctuary/companion_chat_page.dart';
 import 'package:lunera/voice_pitch.dart';
@@ -90,6 +93,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     CompanionChatMediaStore.clearMemoryCache();
+    JournalMediaStore.clearMemoryCache();
     CompanionChatController.instance.resetForTest();
     await L10n.set('en');
   });
@@ -1576,6 +1580,8 @@ void main() {
       );
 
       // Save to Journal & Delete -> journal saved and conversation removed!
+      await tester.ensureVisible(find.text('Save to Journal & Delete'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Save to Journal & Delete'));
       await tester.pumpAndSettle();
 
@@ -1588,4 +1594,888 @@ void main() {
       expect(await CompanionChatStore.loadSessions(), isEmpty);
     });
   });
+
+  group('Gemini-style chat features (Markdown, Stop, Copy, Regenerate, Edit)',
+      () {
+    testWidgets(
+        'renders Markdown formatting, copies reply, regenerates, and edits & resends last user message',
+        (tester) async {
+      String? copiedClipboard;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          final args = call.arguments as Map<dynamic, dynamic>;
+          copiedClipboard = args['text'] as String?;
+        }
+        return null;
+      });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+
+      var callIndex = 0;
+      const mdReply = '## Gentle Plan\n'
+          'Take **deep breaths** and try *slow exhales* with `4-4-6`.\n'
+          '- Dim the lights\n'
+          '1. Sip warm water\n'
+          '> You are doing fine tonight.\n'
+          '```txt\ncalm()\n```';
+      final replies = [
+        [mdReply],
+        ['A **fresh** regenerated answer.'],
+        ['Updated response for your edited prompt.'],
+      ];
+      final receivedInputs = <String>[];
+      final backend = _SequenceFakeBackend(
+        replies: replies,
+        onCall: (input) {
+          callIndex++;
+          receivedInputs.add(input);
+        },
+      );
+      final service = CompanionChatService(
+        backend: backend,
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final ctrl = CompanionChatController(observeLifecycle: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(service: service, controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Send initial message and verify Markdown renders without raw markers.
+      await tester.enterText(find.byType(TextField), 'Initial prompt');
+      await tester.tap(find.byIcon(LucideIcons.sendHorizontal));
+      await tester.pumpAndSettle();
+
+      expect(callIndex, 1);
+      expect(find.text('Gentle Plan'), findsOneWidget);
+      expect(find.text('Dim the lights'), findsOneWidget);
+      expect(find.text('Sip warm water'), findsOneWidget);
+      expect(find.text('You are doing fine tonight.'), findsOneWidget);
+      expect(find.text('calm()'), findsOneWidget);
+      expect(find.textContaining('**deep breaths**'), findsNothing);
+
+      // 2. Tap Copy on the AI bubble (last copy button is the bubble copy button; first is code block).
+      await tester.tap(find.byIcon(LucideIcons.copy).last);
+      await tester.pump();
+      expect(copiedClipboard, mdReply);
+      expect(find.byIcon(LucideIcons.check), findsOneWidget);
+
+      // 3. Tap Regenerate on the AI bubble -> replaces reply with fresh response.
+      await tester.tap(find.byIcon(LucideIcons.rotateCcw));
+      await tester.pumpAndSettle();
+      expect(callIndex, 2);
+      expect(receivedInputs.last, 'Initial prompt');
+      expect(find.text('A fresh regenerated answer.'), findsOneWidget);
+      expect(find.text('Gentle Plan'), findsNothing);
+
+      // 4. Tap Edit on the last user message -> Save & Resend updates message & reply.
+      await tester.tap(find.byIcon(LucideIcons.pencil));
+      await tester.pumpAndSettle();
+      final editField = find.byKey(const ValueKey('edit_message_field'));
+      expect(editField, findsOneWidget);
+      await tester.enterText(editField, 'Edited prompt instead');
+      await tester.tap(find.text('Save & Resend'));
+      await tester.pumpAndSettle();
+
+      expect(callIndex, 3);
+      expect(receivedInputs.last, 'Edited prompt instead');
+      expect(find.text('Edited prompt instead'), findsOneWidget);
+      expect(
+        find.text('Updated response for your edited prompt.'),
+        findsOneWidget,
+      );
+      expect(find.text('A fresh regenerated answer.'), findsNothing);
+
+      final saved = await CompanionChatStore.loadSessions();
+      expect(saved.single.title, 'Edited prompt instead');
+      expect(saved.single.messages.length, 2);
+      expect(saved.single.messages.first.text, 'Edited prompt instead');
+      expect(
+        saved.single.messages.last.text,
+        'Updated response for your edited prompt.',
+      );
+    });
+
+    testWidgets('stops streaming early and keeps partial text without error',
+        (tester) async {
+      final firstChunkSent = Completer<void>();
+      final holdStream = Completer<void>();
+      final backend = _GatedStreamFakeBackend(
+        streamFactory: () async* {
+          yield 'Partial calm reply ';
+          if (!firstChunkSent.isCompleted) firstChunkSent.complete();
+          await holdStream.future;
+          yield 'that should never arrive.';
+        },
+      );
+      final service = CompanionChatService(
+        backend: backend,
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final ctrl = CompanionChatController(observeLifecycle: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(service: service, controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Tell me a long story');
+      await tester.tap(find.byIcon(LucideIcons.sendHorizontal));
+      await tester.pump();
+      await firstChunkSent.future;
+      await tester.pump();
+
+      // Send button has switched to Stop generating button while streaming.
+      final stopKey = find.byKey(const ValueKey('send_stop'));
+      expect(stopKey, findsOneWidget);
+
+      await tester.tap(stopKey);
+      await tester.pumpAndSettle();
+
+      expect(ctrl.isSending, isFalse);
+      expect(ctrl.errorBanner, isNull);
+      expect(find.text('Partial calm reply'), findsOneWidget);
+      expect(find.textContaining('never arrive'), findsNothing);
+
+      final saved = await CompanionChatStore.loadSessions();
+      expect(saved.single.messages.length, 2);
+      expect(saved.single.messages.last.text, 'Partial calm reply');
+
+      if (!holdStream.isCompleted) holdStream.complete();
+    });
+
+    test('stopGenerating before any chunk settles cleanly without error',
+        () async {
+      final gate = Completer<void>();
+      final fake = _FakeAiBackend(
+        chunks: const ['Never emitted'],
+        gate: gate,
+      );
+      final service = CompanionChatService(
+        backend: fake,
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final ctrl = CompanionChatController(observeLifecycle: false);
+      final now = DateTime.utc(2026, 12, 10, 0, 10);
+      final session = ChatSessionRecord(
+        id: 'stop_early_1',
+        title: '',
+        mode: ChatMode.listen,
+        createdAt: now,
+        updatedAt: now,
+        messages: const [],
+      );
+
+      final sendFuture = ctrl.sendMessage(
+        service: service,
+        session: session,
+        text: 'Hello before stop',
+      );
+      // Let sendMessage enter streaming wait on gate.
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(ctrl.isSending, isTrue);
+
+      ctrl.stopGenerating();
+      final result = await sendFuture;
+
+      expect(ctrl.isSending, isFalse);
+      expect(ctrl.errorBanner, isNull);
+      expect(result, isNotNull);
+      expect(result!.messages.length, 1);
+      expect(result.messages.single.text, 'Hello before stop');
+
+      if (!gate.isCompleted) gate.complete();
+    });
+  });
+
+  group('Gemini resilience (fallback chain, fail-fast timeout & soft error copy)',
+      () {
+    test(
+        'shouldFallbackForError recognizes timeout, 502, 504, deadline & high demand',
+        () {
+      expect(
+        CompanionChatService.shouldFallbackForError(
+          TimeoutException('Request timed out'),
+        ),
+        isTrue,
+      );
+      expect(
+        CompanionChatService.shouldFallbackForError(
+          Exception('HTTP 503: This model is experiencing high demand'),
+        ),
+        isTrue,
+      );
+      expect(
+        CompanionChatService.shouldFallbackForError(
+          Exception('HTTP 502: Bad Gateway'),
+        ),
+        isTrue,
+      );
+      expect(
+        CompanionChatService.shouldFallbackForError(
+          Exception('HTTP 504: Upstream request timed out'),
+        ),
+        isTrue,
+      );
+      expect(
+        CompanionChatService.shouldFallbackForError(
+          Exception('DEADLINE_EXCEEDED'),
+        ),
+        isTrue,
+      );
+    });
+
+    test(
+        'falls back across generations (3.x -> 2.5-flash) on high demand and deduplicates chain',
+        () async {
+      const cfg = CompanionModelConfig(
+        primaryModel: 'gemini-3.8-flash',
+        fallbackModel: 'gemini-3.5-flash-lite',
+      );
+      expect(cfg.modelChain(), [
+        'gemini-3.8-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-2.5-flash',
+        'gemini-2.5-flash-lite',
+      ]);
+
+      final fake = _FakeAiBackend(
+        failModels: {'gemini-3.8-flash', 'gemini-3.5-flash-lite'},
+        errorText: 'HTTP 503: model is currently experiencing high demand',
+        chunks: const ['Ready ', 'on 2.5 flash!'],
+      );
+      final service = CompanionChatService(
+        backend: fake,
+        configLoader: () async => cfg,
+      );
+
+      final chunks = await service
+          .sendMessageStream(
+            history: const [],
+            userMessage: 'Halo',
+          )
+          .toList();
+
+      expect(fake.calledModels, [
+        'gemini-3.8-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-2.5-flash',
+      ]);
+      expect(chunks.map((c) => c.delta).join(), 'Ready on 2.5 flash!');
+      expect(chunks.last.modelUsed, 'gemini-2.5-flash');
+    });
+
+    test('fails fast on slow primary model and falls back before hanging',
+        () async {
+      final hangGate = Completer<void>();
+      final called = <String>[];
+      final backend = _PerModelFakeBackend(
+        handler: (modelName) async* {
+          called.add(modelName);
+          if (modelName == 'gemini-3.8-flash') {
+            await hangGate.future;
+            yield 'too late';
+          } else {
+            yield 'Fast fallback worked!';
+          }
+        },
+      );
+      final service = CompanionChatService(
+        backend: backend,
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+        firstTokenTimeoutText: const Duration(milliseconds: 60),
+        finalAttemptTimeout: const Duration(milliseconds: 200),
+      );
+
+      final chunks = await service
+          .sendMessageStream(
+            history: const [],
+            userMessage: 'Test timeout fallback',
+          )
+          .toList();
+
+      expect(called, ['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+      expect(chunks.map((c) => c.delta).join(), 'Fast fallback worked!');
+      if (!hangGate.isCompleted) hangGate.complete();
+    });
+
+    testWidgets(
+        'softens timeout/502/high-demand errors in EN/ID and hides raw technical codes in Chatroom UI',
+        (tester) async {
+      final enMsg = CompanionChatController.friendlyErrorMessage(
+        Exception('HTTP 502: Bad Gateway / high demand timeout'),
+      );
+      expect(enMsg.toLowerCase(), isNot(contains('502')));
+      expect(enMsg.toLowerCase(), isNot(contains('timeout')));
+      expect(enMsg.toLowerCase(), isNot(contains('high demand')));
+      expect(enMsg.toLowerCase(), isNot(contains('proxy')));
+
+      await L10n.set('id');
+      final idMsg = CompanionChatController.friendlyErrorMessage(
+        TimeoutException('Model timed out'),
+      );
+      expect(idMsg, contains('ramai'));
+      expect(idMsg.toLowerCase(), isNot(contains('timeout')));
+      await L10n.set('en');
+
+      final fake = _FakeAiBackend(
+        failModels: {
+          'gemini-3.8-flash',
+          'gemini-3.5-flash-lite',
+          'gemini-2.5-flash',
+          'gemini-2.5-flash-lite',
+        },
+        errorText: 'HTTP 502: Bad Gateway high demand',
+      );
+      final service = CompanionChatService(
+        backend: fake,
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final ctrl = CompanionChatController(observeLifecycle: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(service: service, controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Checking error banner');
+      await tester.tap(find.byIcon(LucideIcons.sendHorizontal));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Things are a little busy right now and the reply took too long. Give it a moment and try again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('502'), findsNothing);
+      expect(find.textContaining('Bad Gateway'), findsNothing);
+      expect(find.textContaining('high demand'), findsNothing);
+    });
+  });
+
+  group('Chatroom quality-of-life (Drafts, Search/Rename, Keep-Journal, Bubble Save)',
+      () {
+    testWidgets(
+        'auto-saves unsent draft across page reopen, clears on send, and wipes on clearLocal',
+        (tester) async {
+      final fake = _FakeAiBackend(chunks: const ['Draft received!']);
+      final service = CompanionChatService(
+        backend: fake,
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final ctrl = CompanionChatController(observeLifecycle: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(service: service, controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+          find.byType(TextField), 'Long unsent reflection draft');
+      // Leave page immediately (tests dispose flush without waiting for debounce).
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pumpAndSettle();
+
+      expect(await CompanionChatStore.loadDraft('__new__'),
+          'Long unsent reflection draft');
+
+      // Reopen page -> draft should restore automatically.
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(service: service, controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.controller?.text, 'Long unsent reflection draft');
+
+      // Send message -> draft clears cleanly.
+      await tester.tap(find.byIcon(LucideIcons.sendHorizontal));
+      await tester.pumpAndSettle();
+      expect(await CompanionChatStore.loadDraft('__new__'), isEmpty);
+
+      // Save another draft and verify clearLocal wipes it on sign-out.
+      await CompanionChatStore.saveDraft('s_1', 'Secret draft', uid: 'u1');
+      expect(await CompanionChatStore.loadDraft('s_1', uid: 'u1'),
+          'Secret draft');
+      await CompanionChatStore.clearLocal('u1');
+      expect(await CompanionChatStore.loadDraft('s_1', uid: 'u1'), isEmpty);
+    });
+
+    testWidgets(
+        'searches and renames conversations offline, and summarizes to Journal without deleting',
+        (tester) async {
+      final now = DateTime.utc(2026, 12, 10, 5, 0);
+      await CompanionChatStore.saveSessions([
+        ChatSessionRecord(
+          id: 's_1',
+          title: 'Evening check-in',
+          mode: ChatMode.listen,
+          createdAt: now,
+          updatedAt: now,
+          messages: [
+            ChatMessage(
+                id: 'u1',
+                role: 'user',
+                text: 'Feeling cozy with chamomile tea',
+                at: now),
+            ChatMessage(
+                id: 'm1', role: 'model', text: 'Sounds really peaceful.', at: now),
+          ],
+        ),
+        ChatSessionRecord(
+          id: 's_2',
+          title: 'Morning routine',
+          mode: ChatMode.listen,
+          createdAt: now.subtract(const Duration(hours: 3)),
+          updatedAt: now.subtract(const Duration(hours: 3)),
+          messages: [
+            ChatMessage(
+                id: 'u2',
+                role: 'user',
+                text: 'Started the day with stretching',
+                at: now.subtract(const Duration(hours: 3))),
+          ],
+        ),
+      ]);
+
+      final savedJournals = <JournalEntry>[];
+      final fake = _FakeAiBackend(
+        chunks: const ['MOOD: calm\nSUMMARY:\nA peaceful evening with tea.'],
+      );
+      final service = CompanionChatService(
+        backend: fake,
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final ctrl = CompanionChatController(observeLifecycle: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(
+            service: service,
+            controller: ctrl,
+            onSaveJournal: (e) async => savedJournals.add(e),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open Conversations sheet -> verify 2/30 capacity badge & search by message text.
+      await tester.tap(find.byIcon(LucideIcons.history));
+      await tester.pumpAndSettle();
+      expect(find.text('2/30'), findsOneWidget);
+      expect(find.text('Evening check-in'), findsOneWidget);
+      expect(find.text('Morning routine'), findsOneWidget);
+
+      await tester.enterText(
+          find.byKey(const ValueKey('history_search_field')), 'chamomile');
+      await tester.pumpAndSettle();
+      expect(find.text('Evening check-in'), findsOneWidget);
+      expect(find.text('Morning routine'), findsNothing);
+
+      // Rename filtered session.
+      await tester.tap(find.byTooltip('Rename conversation'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byKey(const ValueKey('rename_session_field')), 'Chamomile night');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chamomile night'), findsOneWidget);
+
+      final afterRename = await CompanionChatStore.loadSessions();
+      expect(
+        afterRename.firstWhere((s) => s.id == 's_1').title,
+        'Chamomile night',
+      );
+
+      // Summarize to Journal WITHOUT deleting the conversation.
+      await tester.tap(find.byTooltip('Summarize to Journal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Journal Summary Preview'), findsOneWidget);
+      expect(find.text('Save to Journal'), findsOneWidget);
+      await tester.tap(find.text('Save to Journal'));
+      await tester.pumpAndSettle();
+
+      expect(savedJournals.length, 1);
+      expect(savedJournals.single.mood, 'calm');
+      expect(savedJournals.single.text, 'A peaceful evening with tea.');
+      // Both conversations must remain intact!
+      expect((await CompanionChatStore.loadSessions()).length, 2);
+    });
+
+    testWidgets(
+        'saves a bubble excerpt to Companion Memories and saves a single bubble note to Journal',
+        (tester) async {
+      final now = DateTime.utc(2026, 12, 10, 5, 10);
+      await CompanionChatStore.saveSessions([
+        ChatSessionRecord(
+          id: 's_save',
+          title: 'Calm talk',
+          mode: ChatMode.listen,
+          createdAt: now,
+          updatedAt: now,
+          messages: [
+            ChatMessage(
+              id: 'u1',
+              role: 'user',
+              text: 'I love listening to rain lo-fi before bed',
+              at: now,
+            ),
+            ChatMessage(
+              id: 'm1',
+              role: 'model',
+              text: 'Gentle rain sounds are such a cozy anchor for sleep.',
+              at: now,
+            ),
+          ],
+        ),
+      ]);
+
+      final savedJournals = <JournalEntry>[];
+      final service = CompanionChatService(
+        backend: _FakeAiBackend(),
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final ctrl = CompanionChatController(observeLifecycle: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(
+            service: service,
+            controller: ctrl,
+            onSaveJournal: (e) async => savedJournals.add(e),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Open bubble save menu on user bubble -> Remember this -> Save memory.
+      await tester.tap(find.byIcon(LucideIcons.bookmarkPlus).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remember this'));
+      await tester.pumpAndSettle();
+      expect(
+          find.byKey(const ValueKey('remember_memory_field')), findsOneWidget);
+      await tester.tap(find.text('Save memory'));
+      await tester.pumpAndSettle();
+
+      final profile = await CompanionProfileStore.loadProfile();
+      expect(profile.memories.length, 1);
+      expect(profile.memories.single.text,
+          'I love listening to rain lo-fi before bed');
+
+      // 2. Open bubble save menu on AI bubble -> Save to Journal -> Save directly.
+      await tester.tap(find.byIcon(LucideIcons.bookmarkPlus).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save to Journal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save Note to Journal'), findsOneWidget);
+      await tester.tap(find.text('Calm'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save to Journal'));
+      await tester.pumpAndSettle();
+
+      expect(savedJournals.length, 1);
+      expect(savedJournals.single.mood, 'calm');
+      expect(
+        savedJournals.single.text,
+        'Gentle rain sounds are such a cozy anchor for sleep.',
+      );
+      expect((await CompanionChatStore.loadSessions()).length, 1);
+    });
+  });
+
+  group('Journal photos & Chatroom-to-Journal photo bridge', () {
+    test(
+        'JournalMediaStore copies chat photos into independent IDs that survive chat media deletion and wipe on clearLocal',
+        () async {
+      final png = _createSamplePngBytes();
+      final b64 = base64Encode(png);
+      await CompanionChatMediaStore.saveLocal('cimg_1', b64, uid: 'u_j');
+
+      final uploaded = <String>[];
+      final copiedIds = await JournalMediaStore.copyFromChatMedia(
+        ['cimg_1'],
+        uid: 'u_j',
+        remoteJournalSaver: (id, data) async => uploaded.add(id),
+      );
+      expect(copiedIds.length, 1);
+      expect(copiedIds.single, startsWith('jimg_'));
+      expect(uploaded, copiedIds);
+
+      // Deleting original chat photo must NOT break the copied journal photo!
+      await CompanionChatMediaStore.deleteLocal(['cimg_1'], uid: 'u_j');
+      expect(
+        await CompanionChatMediaStore.loadBytes('cimg_1', uid: 'u_j'),
+        isNull,
+      );
+
+      JournalMediaStore.clearMemoryCache();
+      final loaded =
+          await JournalMediaStore.loadBytes(copiedIds.single, uid: 'u_j');
+      expect(loaded, isNotNull);
+      expect(loaded, equals(png));
+
+      // Sign-out clearLocal wipes journal photos cleanly.
+      await JournalMediaStore.clearLocal('u_j');
+      expect(
+        await JournalMediaStore.loadBytes(copiedIds.single, uid: 'u_j'),
+        isNull,
+      );
+    });
+
+    testWidgets(
+        'Summarize to Journal & Delete carries selected chat photos safely into JournalEntry',
+        (tester) async {
+      final png = _createSamplePngBytes();
+      final compressed = await tester.runAsync(
+        () => compressCompanionPhoto(png, fileName: 'tea.png'),
+      );
+      expect(compressed, isNotNull);
+      await CompanionChatMediaStore.saveLocal(
+        'chat_photo_1',
+        compressed!.base64Data,
+        predecodedBytes: compressed.bytes,
+      );
+
+      final now = DateTime.utc(2026, 12, 10, 6, 15);
+      await CompanionChatStore.saveSessions([
+        ChatSessionRecord(
+          id: 's_photo_bridge',
+          title: 'Tea & calm',
+          mode: ChatMode.listen,
+          createdAt: now,
+          updatedAt: now,
+          messages: [
+            ChatMessage(
+              id: 'u1',
+              role: 'user',
+              text: 'Made myself warm tea tonight',
+              imageIds: const ['chat_photo_1'],
+              at: now,
+            ),
+            ChatMessage(
+              id: 'm1',
+              role: 'model',
+              text: 'That looks so comforting.',
+              at: now,
+            ),
+          ],
+        ),
+      ]);
+
+      final savedJournals = <JournalEntry>[];
+      final fake = _FakeAiBackend(
+        chunks: const ['MOOD: calm\nSUMMARY:\nWarm tea helped me unwind.'],
+      );
+      final service = CompanionChatService(
+        backend: fake,
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final ctrl = CompanionChatController(observeLifecycle: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(
+            service: service,
+            controller: ctrl,
+            onSaveJournal: (e) async => savedJournals.add(e),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open Conversations -> Delete -> Summarize to Journal & Delete.
+      await tester.tap(find.byIcon(LucideIcons.history));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(LucideIcons.trash2));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Summarize to Journal & Delete'));
+      await tester.pumpAndSettle();
+
+      // Verify chat photo bridge section appears with photo pre-selected (1/4).
+      expect(find.text('Include photos from chat'), findsOneWidget);
+      expect(find.text('1/4'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('journal_bridge_photo_chat_photo_1')),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(find.text('Save to Journal & Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save to Journal & Delete'));
+      await tester.pumpAndSettle();
+
+      // Chat & original chat photo are deleted, yet JournalEntry keeps an independent photo copy!
+      expect(await CompanionChatStore.loadSessions(), isEmpty);
+      expect(await CompanionChatMediaStore.loadBytes('chat_photo_1'), isNull);
+      expect(savedJournals.length, 1);
+      expect(savedJournals.single.photoIds.length, 1);
+      final copiedId = savedJournals.single.photoIds.single;
+      expect(copiedId, startsWith('jimg_'));
+      expect(await JournalMediaStore.loadBytes(copiedId), isNotNull);
+    });
+
+    testWidgets(
+        'JournalSheet attaches EXIF-stripped photo directly and saves photoIds',
+        (tester) async {
+      final png = _createSamplePngBytes();
+      JournalEntry? savedEntry;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [repoProvider.overrideWithValue(null)],
+          child: MaterialApp(
+            theme: buildTheme(Brightness.dark),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: JournalSheet(
+                  photoPicker: (_) async => png,
+                  onSaveEntry: (e) async => savedEntry = e,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Attach a photo directly via Gallery button and save photo-only entry.
+      await tester.ensureVisible(find.text('Gallery'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Gallery'));
+        await tester.pump();
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('1/4'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(savedEntry, isNotNull);
+      expect(savedEntry!.hasPhotos, isTrue);
+      expect(savedEntry!.photoIds.length, 1);
+      expect(
+        await JournalMediaStore.loadBytes(savedEntry!.photoIds.single),
+        isNotNull,
+      );
+    });
+  });
+}
+
+class _PerModelFakeBackend implements CompanionAiBackend {
+  _PerModelFakeBackend({required this.handler});
+
+  final Stream<String> Function(String modelName) handler;
+
+  @override
+  Stream<String> streamReply({
+    required String modelName,
+    required String systemInstruction,
+    required List<ChatMessage> history,
+    required String userMessage,
+    required double temperature,
+    ChatImageAttachment? image,
+    List<ChatImageAttachment> images = const [],
+  }) =>
+      handler(modelName);
+}
+
+class _SequenceFakeBackend implements CompanionAiBackend {
+  _SequenceFakeBackend({
+    required this.replies,
+    this.onCall,
+  });
+
+  final List<List<String>> replies;
+  final void Function(String userMessage)? onCall;
+  int _idx = 0;
+
+  @override
+  Stream<String> streamReply({
+    required String modelName,
+    required String systemInstruction,
+    required List<ChatMessage> history,
+    required String userMessage,
+    required double temperature,
+    ChatImageAttachment? image,
+    List<ChatImageAttachment> images = const [],
+  }) async* {
+    onCall?.call(userMessage);
+    final chunks = replies[_idx < replies.length ? _idx++ : replies.length - 1];
+    for (final c in chunks) {
+      yield c;
+    }
+  }
+}
+
+class _GatedStreamFakeBackend implements CompanionAiBackend {
+  _GatedStreamFakeBackend({required this.streamFactory});
+
+  final Stream<String> Function() streamFactory;
+
+  @override
+  Stream<String> streamReply({
+    required String modelName,
+    required String systemInstruction,
+    required List<ChatMessage> history,
+    required String userMessage,
+    required double temperature,
+    ChatImageAttachment? image,
+    List<ChatImageAttachment> images = const [],
+  }) =>
+      streamFactory();
 }

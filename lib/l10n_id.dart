@@ -2951,4 +2951,47 @@ const Map<String, String> idStrings = {
   'Posture, Core & Grace Flow': 'Aliran Postur, Core & Keseimbangan',
   'Balanced lower-body strength & posture in Movement Coach':
       'Kekuatan tubuh bawah seimbang & postur di Movement Coach',
+  'Stop generating': 'Hentikan balasan',
+  'Scroll to bottom': 'Gulir ke bawah',
+  'Edit message': 'Edit pesan',
+  'Save & Resend': 'Simpan & Kirim Ulang',
+  'Regenerate': 'Buat ulang jawaban',
+  'Copy': 'Salin',
+  'Copied': 'Disalin',
+  "Looks like the connection dropped for a moment. Your past chats are still here—try again whenever you're back online.":
+      'Kelihatannya koneksi sempat terputus. Obrolan lamamu tetap aman di sini—coba lagi nanti saat sudah tersambung ya.',
+  'Things are a little busy right now and the reply took too long. Give it a moment and try again.':
+      'Suasana lagi agak ramai jadi balasannya butuh waktu lebih lama. Tunggu sebentar lalu coba lagi ya.',
+  'That photo is a bit too heavy to send right now. Try picking a slightly smaller one.':
+      'Fotonya agak terlalu besar untuk dikirim sekarang. Coba pilih foto lain yang sedikit lebih ringan ya.',
+  "Couldn't connect right now. Take a breath and try again in a moment.":
+      'Belum bisa tersambung sekarang. Tunggu sebentar lalu coba kirim lagi ya.',
+  'Saved summary to Journal.': 'Ringkasan tersimpan ke Jurnal.',
+  'Saved note to Journal.': 'Catatan tersimpan ke Jurnal.',
+  'Memory limit reached ({0}). Remove one in Companion Profile to add more.':
+      'Batas ingatan tercapai ({0}). Hapus salah satu di Profil Teman untuk menambah lagi.',
+  'Remember this': 'Ingat ini',
+  'Edit this note before saving it to Companion Memories so it stays concise and personal.':
+      'Ubah catatan ini sebelum disimpan ke Ingatan Teman agar tetap ringkas dan personal.',
+  'What should your companion remember?':
+      'Apa yang ingin temanmu ingat?',
+  'Save memory': 'Simpan ingatan',
+  'Already saved in Companion Memories.':
+      'Sudah tersimpan di Ingatan Teman.',
+  'Saved to Companion Memories.': 'Tersimpan ke Ingatan Teman.',
+  'Rename conversation': 'Ganti nama obrolan',
+  'Conversation title': 'Judul obrolan',
+  'Search conversations...': 'Cari obrolan...',
+  'No matching conversations.': 'Tidak ada obrolan yang cocok.',
+  'Summarize to Journal': 'Rangkum ke Jurnal',
+  'Save message': 'Simpan pesan',
+  'Save to Journal': 'Simpan ke Jurnal',
+  'Save Note to Journal': 'Simpan Catatan ke Jurnal',
+  'Edit this excerpt and pick a mood before saving it to your Journal.':
+      'Ubah kutipan ini dan pilih suasana hati sebelum menyimpannya ke Jurnalmu.',
+  'Review or edit your reflection before saving it to Journal. Your conversation will be kept.':
+      'Tinjau atau ubah refleksimu sebelum disimpan ke Jurnal. Obrolanmu tetap tersimpan.',
+  'Include photos from chat': 'Sertakan foto dari obrolan',
+  'Fill in at least one: mood, symptoms, body changes, a note, or a photo.':
+      'Isi minimal satu: suasana hati, gejala, perubahan tubuh, catatan, atau foto.',
 };

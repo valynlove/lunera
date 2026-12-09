@@ -24,6 +24,8 @@ const ALLOWED_INLINE_MIME_TYPES = new Set([
 const MAX_TURNS = 30;
 const MAX_OUTPUT_TOKENS = 8192;
 const MAX_THINKING_BUDGET = 24576;
+const UPSTREAM_TIMEOUT_MS = 18000;
+const RETRY_503_DELAY_MS = 900;
 const ALLOWED_THINKING_LEVELS = new Set(['MINIMAL', 'LOW', 'MEDIUM', 'HIGH']);
 
 let jwksCache = { keys: null, expiresAt: 0 };
@@ -196,22 +198,53 @@ export default {
       }
     }
 
-    // 3. Proxy SSE stream to Gemini Developer API
+    // 3. Proxy SSE stream to Gemini Developer API (with fail-fast timeout & 1x 503 retry)
     const upstreamUrl =
       `https://generativelanguage.googleapis.com/v1beta/models/` +
       `${encodeURIComponent(requestedModel)}:streamGenerateContent?alt=sse`;
 
-    const sendUpstream = (body) =>
-      fetch(upstreamUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': env.GEMINI_API_KEY,
-        },
-        body: JSON.stringify(body),
-      });
+    const sendUpstream = async (body) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+      try {
+        const res = await fetch(upstreamUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': env.GEMINI_API_KEY,
+          },
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+        return res;
+      } catch (err) {
+        clearTimeout(timer);
+        if (err && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+          return null;
+        }
+        throw err;
+      }
+    };
 
     let upstream = await sendUpstream(geminiBody);
+
+    // Retry once after a brief pause on transient 503 high-demand bursts.
+    if (upstream && upstream.status === 503) {
+      try {
+        await upstream.body?.cancel();
+      } catch {}
+      await new Promise((resolve) => setTimeout(resolve, RETRY_503_DELAY_MS));
+      upstream = await sendUpstream(geminiBody);
+    }
+
+    if (!upstream) {
+      return jsonResponse(
+        { error: 'Upstream request timed out.' },
+        504,
+        corsHeaders,
+      );
+    }
 
     // Graceful fallback if a model rejects thinkingConfig with HTTP 400.
     if (!upstream.ok && upstream.status === 400 && thinkingConfig) {
@@ -225,6 +258,13 @@ export default {
           },
         };
         upstream = await sendUpstream(retryBody);
+        if (!upstream) {
+          return jsonResponse(
+            { error: 'Upstream request timed out.' },
+            504,
+            corsHeaders,
+          );
+        }
       } else {
         return new Response(errText, {
           status: upstream.status,
