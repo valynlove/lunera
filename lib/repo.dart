@@ -1103,10 +1103,36 @@ class Repo {
                     (r['body'] as Map).entries.every(
                         (e) => e.key is String && e.value is String)));
       case 'measurements':
+        bool optRange(String key, double maxVal) {
+          final v = r[key];
+          if (v == null) return true;
+          final n = _finiteNum(v);
+          return n != null && n >= 0 && n <= maxVal;
+        }
+        final unit = r['unit'];
         return _isValidDate(r['at']) &&
-            (r['unit'] == null || r['unit'] is String) &&
+            (unit == null || unit == 'cm' || unit == 'in') &&
             (r['note'] == null || r['note'] is String) &&
-            (r['shoeSize'] == null || r['shoeSize'] is String);
+            (r['shoeSize'] == null || r['shoeSize'] is String) &&
+            optRange('bust', 500) &&
+            optRange('underbust', 500) &&
+            optRange('waist', 500) &&
+            optRange('highHip', 500) &&
+            optRange('hips', 500) &&
+            optRange('shoulder', 500) &&
+            optRange('neck', 200) &&
+            optRange('upperArm', 200) &&
+            optRange('wrist', 100) &&
+            optRange('armLength', 250) &&
+            optRange('torsoLength', 250) &&
+            optRange('thigh', 500) &&
+            optRange('calf', 500) &&
+            optRange('ankle', 150) &&
+            optRange('inseam', 500) &&
+            optRange('outseam', 300) &&
+            optRange('footLength', 100) &&
+            optRange('weight', 1000) &&
+            optRange('height', 350);
       case 'voiceResults':
         final avg = _finiteNum(r['avgHz']);
         final min = _finiteNum(r['minHz']);

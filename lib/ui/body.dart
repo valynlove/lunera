@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../body_styling.dart';
 import '../lock.dart';
 import '../milestones.dart';
 import '../models.dart';
@@ -16,6 +17,7 @@ import '../theme.dart';
 import 'journal.dart';
 import 'companion_avatar.dart';
 import 'responsive.dart';
+import 'sanctuary/workout_page.dart';
 import '../l10n.dart';
 
 /// Tubuh & perubahan: ringkasan, garis waktu jurnal, ukuran badan, dan milestone privat.
@@ -336,11 +338,26 @@ class _SizeTab extends ConsumerWidget {
     }
 
     final latest = measurements.first;
+    final baseline = measurements.length >= 2 ? measurements.last : null;
+    final therapies = ref.watch(therapiesProvider).value ?? const <Therapy>[];
+    final defaultGoal = defaultStyleGoalFor(therapies);
+    final styling = analyzeBodyStyling(latest, goal: defaultGoal);
     final bra = latest.braSize;
     final top = latest.topSize;
     final bottom = latest.bottomSize;
     final whr = latest.waistToHipRatio;
     final fmtDate = DateFormat('d MMMM y', L10n.code);
+
+    String? deltaFor(double? cur, double? base, {bool convertUnits = true}) =>
+        baseline == null
+            ? null
+            : formatMeasurementDelta(measurementDelta(
+                cur,
+                base,
+                latestUnit: latest.unit,
+                baselineUnit: baseline.unit,
+                convertUnits: convertUnits,
+              ));
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       // Hero Card: Bra & Chest Fit
@@ -493,32 +510,152 @@ class _SizeTab extends ConsumerWidget {
       ),
       gap(14),
 
+      // Option B: Compact Silhouette & Styling Guide Banner
+      if (styling != null) ...[
+        _StylingBannerCard(
+          measurement: latest,
+          profile: styling,
+          initialGoal: defaultGoal,
+        ),
+        gap(14),
+      ],
+
       // Latest Measurements Detail Card
       Container(
         padding: const EdgeInsets.all(18),
         decoration: cardBox(context),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(tr('Latest Measurements'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-            Text(fmtDate.format(latest.at), style: Theme.of(context).textTheme.bodySmall),
-          ]),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(tr('Latest Measurements'),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 15)),
+                    const SizedBox(height: 2),
+                    Text(
+                      baseline == null
+                          ? fmtDate.format(latest.at)
+                          : '${fmtDate.format(latest.at)} · ${tr('vs {0}', [fmtDate.format(baseline.at)])}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  Clipboard.setData(ClipboardData(
+                    text: formatSizeCard(latest, styling: styling),
+                  ));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(tr(
+                          'Size card copied to clipboard (private notes excluded).')),
+                    ),
+                  );
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: C.brandLavender.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                        color: C.brandLavender.withValues(alpha: 0.28)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(LucideIcons.copy,
+                          size: 13, color: C.brandLavender),
+                      const SizedBox(width: 5),
+                      Text(
+                        tr('Copy Card'),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: C.brandLavender,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
           gap(12),
           Wrap(
             spacing: 12,
             runSpacing: 8,
             children: [
-              if (latest.bust != null) _measureChip(tr('Full Bust'), latest.bust!, latest.unit),
-              if (latest.underbust != null) _measureChip(tr('Underbust'), latest.underbust!, latest.unit),
-              if (latest.waist != null) _measureChip(tr('Waist'), latest.waist!, latest.unit),
-              if (latest.hips != null) _measureChip(tr('Hips'), latest.hips!, latest.unit),
-              if (latest.thigh != null) _measureChip(tr('Thigh'), latest.thigh!, latest.unit),
-              if (latest.calf != null) _measureChip(tr('Calf'), latest.calf!, latest.unit),
-              if (latest.inseam != null) _measureChip(tr('Inseam'), latest.inseam!, latest.unit),
-              if (latest.footLength != null) _measureChip(tr('Foot Length'), latest.footLength!, latest.unit),
-              if (latest.displayShoeSize != null) _textChip(tr('Shoes'), latest.displayShoeSize!),
-              if (latest.shoulder != null) _measureChip(tr('Shoulder'), latest.shoulder!, latest.unit),
-              if (latest.weight != null) _measureChip(tr('Weight'), latest.weight!, 'kg'),
-              if (latest.height != null) _measureChip(tr('Height'), latest.height!, 'cm'),
+              if (latest.bust != null)
+                _measureChip(tr('Full Bust'), latest.bust!, latest.unit,
+                    delta: deltaFor(latest.bust, baseline?.bust)),
+              if (latest.underbust != null)
+                _measureChip(tr('Underbust'), latest.underbust!, latest.unit,
+                    delta: deltaFor(latest.underbust, baseline?.underbust)),
+              if (latest.waist != null)
+                _measureChip(tr('Waist'), latest.waist!, latest.unit,
+                    delta: deltaFor(latest.waist, baseline?.waist)),
+              if (latest.highHip != null)
+                _measureChip(tr('High Hip'), latest.highHip!, latest.unit,
+                    delta: deltaFor(latest.highHip, baseline?.highHip)),
+              if (latest.hips != null)
+                _measureChip(tr('Hips'), latest.hips!, latest.unit,
+                    delta: deltaFor(latest.hips, baseline?.hips)),
+              if (latest.shoulder != null)
+                _measureChip(tr('Shoulder'), latest.shoulder!, latest.unit,
+                    delta: deltaFor(latest.shoulder, baseline?.shoulder)),
+              if (latest.neck != null)
+                _measureChip(tr('Neck'), latest.neck!, latest.unit,
+                    delta: deltaFor(latest.neck, baseline?.neck)),
+              if (latest.upperArm != null)
+                _measureChip(tr('Upper Arm'), latest.upperArm!, latest.unit,
+                    delta: deltaFor(latest.upperArm, baseline?.upperArm)),
+              if (latest.wrist != null)
+                _measureChip(tr('Wrist'), latest.wrist!, latest.unit,
+                    delta: deltaFor(latest.wrist, baseline?.wrist)),
+              if (latest.armLength != null)
+                _measureChip(tr('Arm Length'), latest.armLength!, latest.unit,
+                    delta: deltaFor(latest.armLength, baseline?.armLength)),
+              if (latest.torsoLength != null)
+                _measureChip(
+                    tr('Torso Length'), latest.torsoLength!, latest.unit,
+                    delta: deltaFor(latest.torsoLength, baseline?.torsoLength)),
+              if (latest.thigh != null)
+                _measureChip(tr('Thigh'), latest.thigh!, latest.unit,
+                    delta: deltaFor(latest.thigh, baseline?.thigh)),
+              if (latest.calf != null)
+                _measureChip(tr('Calf'), latest.calf!, latest.unit,
+                    delta: deltaFor(latest.calf, baseline?.calf)),
+              if (latest.ankle != null)
+                _measureChip(tr('Ankle'), latest.ankle!, latest.unit,
+                    delta: deltaFor(latest.ankle, baseline?.ankle)),
+              if (latest.inseam != null)
+                _measureChip(tr('Inseam'), latest.inseam!, latest.unit,
+                    delta: deltaFor(latest.inseam, baseline?.inseam)),
+              if (latest.outseam != null)
+                _measureChip(tr('Outseam'), latest.outseam!, latest.unit,
+                    delta: deltaFor(latest.outseam, baseline?.outseam)),
+              if (latest.footLength != null)
+                _measureChip(tr('Foot Length'), latest.footLength!, latest.unit,
+                    delta: deltaFor(latest.footLength, baseline?.footLength)),
+              if (latest.displayShoeSize != null)
+                _textChip(tr('Shoes'), latest.displayShoeSize!),
+              if (latest.weight != null)
+                _measureChip(tr('Weight'), latest.weight!, 'kg',
+                    delta: deltaFor(latest.weight, baseline?.weight,
+                        convertUnits: false)),
+              if (latest.height != null)
+                _measureChip(tr('Height'), latest.height!, 'cm',
+                    delta: deltaFor(latest.height, baseline?.height,
+                        convertUnits: false)),
             ],
           ),
           if (latest.note != null && latest.note!.isNotEmpty) ...[
@@ -582,7 +719,8 @@ class _SizeTab extends ConsumerWidget {
     ]);
   }
 
-  Widget _measureChip(String label, double val, String unit) => Container(
+  Widget _measureChip(String label, double val, String unit, {String? delta}) =>
+      Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           color: C.mist.withValues(alpha: 0.05),
@@ -594,6 +732,17 @@ class _SizeTab extends ConsumerWidget {
           children: [
             Text('$label: ', style: TextStyle(fontSize: 12, color: C.mist.withValues(alpha: 0.70))),
             Text('${fmt(val)} $unit', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            if (delta != null) ...[
+              const SizedBox(width: 5),
+              Text(
+                '($delta)',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: delta.startsWith('+') ? C.powderBlue : C.brandLavender,
+                ),
+              ),
+            ],
           ],
         ),
       );
@@ -613,6 +762,629 @@ class _SizeTab extends ConsumerWidget {
           ],
         ),
       );
+}
+
+class _StylingBannerCard extends StatelessWidget {
+  const _StylingBannerCard({
+    required this.measurement,
+    required this.profile,
+    required this.initialGoal,
+  });
+
+  final BodyMeasurement measurement;
+  final BodyStylingProfile profile;
+  final StyleGoal initialGoal;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = initialGoal == StyleGoal.soft ? C.brandLavender : C.powderBlue;
+    final subParts = <String>[
+      if (profile.tags.isNotEmpty) profile.tags.first,
+      profile.goalLabel,
+      tr('Tap for tips'),
+    ];
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => showSheet(
+          context,
+          _StylingGuideSheet(
+            measurement: measurement,
+            initialGoal: initialGoal,
+          ),
+        ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                accent.withValues(alpha: 0.16),
+                C.deepCard,
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: accent.withValues(alpha: 0.35)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                alignment: Alignment.center,
+                child: SizedBox(
+                  width: 28,
+                  height: 36,
+                  child: CustomPaint(
+                    painter: _SilhouettePainter(
+                      silhouette: profile.silhouette,
+                      accent: accent,
+                      compact: true,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('Silhouette & Styling Guide'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      profile.silhouetteLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subParts.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.72),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      tr('Tips'),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Icon(LucideIcons.chevronRight, size: 14, color: accent),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StylingGuideSheet extends StatefulWidget {
+  const _StylingGuideSheet({
+    required this.measurement,
+    required this.initialGoal,
+  });
+
+  final BodyMeasurement measurement;
+  final StyleGoal initialGoal;
+
+  @override
+  State<_StylingGuideSheet> createState() => _StylingGuideSheetState();
+}
+
+class _StylingGuideSheetState extends State<_StylingGuideSheet> {
+  late StyleGoal _goal = widget.initialGoal;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = analyzeBodyStyling(widget.measurement, goal: _goal);
+    if (profile == null) return const SizedBox.shrink();
+    final accent = _goal == StyleGoal.soft ? C.brandLavender : C.powderBlue;
+    final fg = Theme.of(context).colorScheme.onSurface;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Icon(LucideIcons.sparkles, color: accent, size: 20),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      tr('Silhouette & Styling Guide'),
+                      style: display(19),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            PillTabs<StyleGoal>(
+              items: [
+                (StyleGoal.soft, tr('Soft')),
+                (StyleGoal.structured, tr('Structured')),
+              ],
+              value: _goal,
+              onChanged: (v) => setState(() => _goal = v),
+            ),
+          ],
+        ),
+        gap(14),
+
+        // Hero Silhouette Panel
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: C.midnightInk.withValues(alpha: 0.55),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: accent.withValues(alpha: 0.22)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 72,
+                height: 108,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: RadialGradient(
+                    colors: [
+                      accent.withValues(alpha: 0.16),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: SizedBox(
+                  width: 62,
+                  height: 98,
+                  child: CustomPaint(
+                    painter: _SilhouettePainter(
+                      silhouette: profile.silhouette,
+                      accent: accent,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      profile.silhouetteLabel,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    gap(6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 5,
+                      children: [
+                        for (int i = 0; i < profile.tags.length; i++)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: (i == 0 ? accent : C.powderBlue)
+                                  .withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              profile.tags[i],
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: i == 0 ? accent : C.powderBlue,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    gap(7),
+                    Text(
+                      profile.summary,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        height: 1.4,
+                        color: fg.withValues(alpha: 0.78),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        if (profile.isPartial) ...[
+          gap(8),
+          Text(
+            tr('Tip: Add shoulder or bust measures for even sharper upper-body fit guidance.'),
+            style: TextStyle(
+              fontSize: 11.5,
+              color: C.powderBlue.withValues(alpha: 0.9),
+            ),
+          ),
+        ],
+        gap(12),
+
+        // 3 Styling Tips
+        for (final tip in profile.tips) ...[
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: C.mist.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: C.mist.withValues(alpha: 0.08)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tip.category,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: accent,
+                  ),
+                ),
+                gap(3),
+                Text(
+                  tip.body,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.4,
+                    color: fg.withValues(alpha: 0.9),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        gap(4),
+
+        // Flattering Cuts vs Less Balanced 2-Column Comparison
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: Pastel.mint.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Pastel.mint.withValues(alpha: 0.25)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('Flattering Cuts'),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: Pastel.mint,
+                      ),
+                    ),
+                    gap(5),
+                    for (final item in profile.flatteringCuts)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text(
+                          '• $item',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: fg.withValues(alpha: 0.9),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: Pastel.rose.withValues(alpha: 0.09),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Pastel.rose.withValues(alpha: 0.22)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('Less Balanced'),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: Pastel.rose,
+                      ),
+                    ),
+                    gap(5),
+                    for (final item in profile.lessBalancedCuts)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text(
+                          '• $item',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: fg.withValues(alpha: 0.9),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        gap(12),
+
+        // Movement Coach Bridge
+        Builder(builder: (ctx) {
+          final coach = suggestedMovementFor(profile);
+          return InkWell(
+            borderRadius: BorderRadius.circular(15),
+            onTap: () {
+              final nav = Navigator.of(ctx);
+              nav.pop();
+              nav.push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const WorkoutCoachPage(),
+                ),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.11),
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: accent.withValues(alpha: 0.28)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(LucideIcons.dumbbell, size: 17, color: accent),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          coach.title,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          coach.subtitle,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: fg.withValues(alpha: 0.72),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(LucideIcons.chevronRight, size: 17, color: accent),
+                ],
+              ),
+            ),
+          );
+        }),
+        gap(10),
+        Center(
+          child: Text(
+            tr('Fashion proportion guide only — based on your own latest log, never an external comparison.'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              color: fg.withValues(alpha: 0.62),
+            ),
+          ),
+        ),
+        gap(12),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(tr('Close Guide')),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SilhouettePainter extends CustomPainter {
+  const _SilhouettePainter({
+    required this.silhouette,
+    required this.accent,
+    this.compact = false,
+  });
+
+  final SilhouetteType silhouette;
+  final Color accent;
+  final bool compact;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final (double shHalf, double waHalf, double hiHalf) = switch (silhouette) {
+      SilhouetteType.softInvertedTriangle => (0.31, 0.19, 0.23),
+      SilhouetteType.hourglass => (0.25, 0.16, 0.26),
+      SilhouetteType.pear => (0.20, 0.17, 0.29),
+      SilhouetteType.balancedRectangle => (0.24, 0.21, 0.24),
+    };
+
+    final cx = w * 0.5;
+    final topY = compact ? h * 0.10 : h * 0.16;
+    final waistY = h * 0.48;
+    final hipY = h * 0.70;
+    final botY = h * 0.92;
+
+    if (!compact) {
+      final headPaint = Paint()
+        ..color = accent.withValues(alpha: 0.35)
+        ..style = PaintingStyle.fill;
+      final headStroke = Paint()
+        ..color = accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4;
+      final headCenter = Offset(cx, h * 0.075);
+      final headR = w * 0.085;
+      canvas.drawCircle(headCenter, headR, headPaint);
+      canvas.drawCircle(headCenter, headR, headStroke);
+    }
+
+    final path = Path()
+      ..moveTo(cx - w * shHalf, topY)
+      ..quadraticBezierTo(cx, topY - h * 0.025, cx + w * shHalf, topY)
+      ..cubicTo(
+        cx + w * shHalf * 0.92,
+        topY + (waistY - topY) * 0.55,
+        cx + w * waHalf,
+        waistY - h * 0.04,
+        cx + w * waHalf,
+        waistY,
+      )
+      ..cubicTo(
+        cx + w * waHalf,
+        waistY + h * 0.05,
+        cx + w * hiHalf,
+        hipY - h * 0.08,
+        cx + w * hiHalf,
+        hipY,
+      )
+      ..lineTo(cx + w * (hiHalf * 0.80), botY)
+      ..lineTo(cx - w * (hiHalf * 0.80), botY)
+      ..lineTo(cx - w * hiHalf, hipY)
+      ..cubicTo(
+        cx - w * hiHalf,
+        hipY - h * 0.08,
+        cx - w * waHalf,
+        waistY + h * 0.05,
+        cx - w * waHalf,
+        waistY,
+      )
+      ..cubicTo(
+        cx - w * waHalf,
+        waistY - h * 0.04,
+        cx - w * shHalf * 0.92,
+        topY + (waistY - topY) * 0.55,
+        cx - w * shHalf,
+        topY,
+      )
+      ..close();
+
+    final fillPaint = Paint()
+      ..color = accent.withValues(alpha: compact ? 0.24 : 0.18)
+      ..style = PaintingStyle.fill;
+    final strokePaint = Paint()
+      ..color = accent
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = compact ? 1.8 : 1.7
+      ..strokeJoin = StrokeJoin.round;
+
+    canvas.drawPath(path, fillPaint);
+    canvas.drawPath(path, strokePaint);
+
+    // Subtle dashed natural waist indicator
+    final waistPaint = Paint()
+      ..color = Pastel.rose
+      ..strokeWidth = compact ? 1.3 : 1.4
+      ..strokeCap = StrokeCap.round;
+    final startX = cx - w * (waHalf + 0.09);
+    final endX = cx + w * (waHalf + 0.09);
+    const dashW = 3.2;
+    const gapW = 3.0;
+    double x = startX;
+    while (x < endX) {
+      final nx = (x + dashW).clamp(startX, endX);
+      canvas.drawLine(Offset(x, waistY), Offset(nx, waistY), waistPaint);
+      x += dashW + gapW;
+    }
+    if (!compact) {
+      canvas.drawCircle(
+        Offset(cx, waistY),
+        2.2,
+        Paint()..color = Pastel.rose,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SilhouettePainter old) =>
+      old.silhouette != silhouette ||
+      old.accent != accent ||
+      old.compact != compact;
 }
 
 class _MetricTile extends StatelessWidget {
@@ -1108,16 +1880,29 @@ class MeasurementSheet extends ConsumerStatefulWidget {
 class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
   late DateTime at = widget.initial?.at ?? DateTime.now();
   late String unit = widget.initial?.unit ?? 'cm';
+  late bool _showTailoring = (widget.initial?.neck != null ||
+      widget.initial?.upperArm != null ||
+      widget.initial?.wrist != null ||
+      widget.initial?.armLength != null ||
+      widget.initial?.torsoLength != null);
   late final bustCtl = TextEditingController(text: widget.initial?.bust == null ? '' : fmt(widget.initial!.bust!));
   late final underbustCtl = TextEditingController(text: widget.initial?.underbust == null ? '' : fmt(widget.initial!.underbust!));
   late final waistCtl = TextEditingController(text: widget.initial?.waist == null ? '' : fmt(widget.initial!.waist!));
+  late final highHipCtl = TextEditingController(text: widget.initial?.highHip == null ? '' : fmt(widget.initial!.highHip!));
   late final hipsCtl = TextEditingController(text: widget.initial?.hips == null ? '' : fmt(widget.initial!.hips!));
+  late final shoulderCtl = TextEditingController(text: widget.initial?.shoulder == null ? '' : fmt(widget.initial!.shoulder!));
+  late final neckCtl = TextEditingController(text: widget.initial?.neck == null ? '' : fmt(widget.initial!.neck!));
+  late final upperArmCtl = TextEditingController(text: widget.initial?.upperArm == null ? '' : fmt(widget.initial!.upperArm!));
+  late final wristCtl = TextEditingController(text: widget.initial?.wrist == null ? '' : fmt(widget.initial!.wrist!));
+  late final armLengthCtl = TextEditingController(text: widget.initial?.armLength == null ? '' : fmt(widget.initial!.armLength!));
+  late final torsoLengthCtl = TextEditingController(text: widget.initial?.torsoLength == null ? '' : fmt(widget.initial!.torsoLength!));
   late final thighCtl = TextEditingController(text: widget.initial?.thigh == null ? '' : fmt(widget.initial!.thigh!));
   late final calfCtl = TextEditingController(text: widget.initial?.calf == null ? '' : fmt(widget.initial!.calf!));
+  late final ankleCtl = TextEditingController(text: widget.initial?.ankle == null ? '' : fmt(widget.initial!.ankle!));
   late final inseamCtl = TextEditingController(text: widget.initial?.inseam == null ? '' : fmt(widget.initial!.inseam!));
+  late final outseamCtl = TextEditingController(text: widget.initial?.outseam == null ? '' : fmt(widget.initial!.outseam!));
   late final footLengthCtl = TextEditingController(text: widget.initial?.footLength == null ? '' : fmt(widget.initial!.footLength!));
   late final shoeSizeCtl = TextEditingController(text: widget.initial?.shoeSize ?? '');
-  late final shoulderCtl = TextEditingController(text: widget.initial?.shoulder == null ? '' : fmt(widget.initial!.shoulder!));
   late final weightCtl = TextEditingController(text: widget.initial?.weight == null ? '' : fmt(widget.initial!.weight!));
   late final heightCtl = TextEditingController(text: widget.initial?.height == null ? '' : fmt(widget.initial!.height!));
   late final noteCtl = TextEditingController(text: widget.initial?.note ?? '');
@@ -1140,13 +1925,21 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
     bustCtl.dispose();
     underbustCtl.dispose();
     waistCtl.dispose();
+    highHipCtl.dispose();
     hipsCtl.dispose();
+    shoulderCtl.dispose();
+    neckCtl.dispose();
+    upperArmCtl.dispose();
+    wristCtl.dispose();
+    armLengthCtl.dispose();
+    torsoLengthCtl.dispose();
     thighCtl.dispose();
     calfCtl.dispose();
+    ankleCtl.dispose();
     inseamCtl.dispose();
+    outseamCtl.dispose();
     footLengthCtl.dispose();
     shoeSizeCtl.dispose();
-    shoulderCtl.dispose();
     weightCtl.dispose();
     heightCtl.dispose();
     noteCtl.dispose();
@@ -1169,23 +1962,82 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
     }
   }
 
+  bool _validOpt(double? v, double maxVal) =>
+      v == null || (v.isFinite && v >= 0 && v <= maxVal);
+
   void _save() {
     final b = parseNum(bustCtl.text);
     final u = parseNum(underbustCtl.text);
     final w = parseNum(waistCtl.text);
+    final hh = parseNum(highHipCtl.text);
     final h = parseNum(hipsCtl.text);
+    final s = parseNum(shoulderCtl.text);
+    final nk = parseNum(neckCtl.text);
+    final ua = parseNum(upperArmCtl.text);
+    final wr = parseNum(wristCtl.text);
+    final al = parseNum(armLengthCtl.text);
+    final tl = parseNum(torsoLengthCtl.text);
     final th = parseNum(thighCtl.text);
     final cf = parseNum(calfCtl.text);
+    final ak = parseNum(ankleCtl.text);
     final ins = parseNum(inseamCtl.text);
+    final out = parseNum(outseamCtl.text);
     final ft = parseNum(footLengthCtl.text);
     final sh = shoeSizeCtl.text.trim().isEmpty ? null : shoeSizeCtl.text.trim();
-    final s = parseNum(shoulderCtl.text);
     final wt = parseNum(weightCtl.text);
     final ht = parseNum(heightCtl.text);
 
-    if (b == null && u == null && w == null && h == null && th == null && cf == null && ins == null && s == null && wt == null && ht == null && ft == null && sh == null) {
+    final hasAny = b != null ||
+        u != null ||
+        w != null ||
+        hh != null ||
+        h != null ||
+        s != null ||
+        nk != null ||
+        ua != null ||
+        wr != null ||
+        al != null ||
+        tl != null ||
+        th != null ||
+        cf != null ||
+        ak != null ||
+        ins != null ||
+        out != null ||
+        ft != null ||
+        sh != null ||
+        wt != null ||
+        ht != null;
+
+    if (!hasAny) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(tr('Please enter at least one measurement.'))),
+      );
+      return;
+    }
+
+    final inRange = _validOpt(b, 500) &&
+        _validOpt(u, 500) &&
+        _validOpt(w, 500) &&
+        _validOpt(hh, 500) &&
+        _validOpt(h, 500) &&
+        _validOpt(s, 500) &&
+        _validOpt(nk, 200) &&
+        _validOpt(ua, 200) &&
+        _validOpt(wr, 100) &&
+        _validOpt(al, 250) &&
+        _validOpt(tl, 250) &&
+        _validOpt(th, 500) &&
+        _validOpt(cf, 500) &&
+        _validOpt(ak, 150) &&
+        _validOpt(ins, 500) &&
+        _validOpt(out, 300) &&
+        _validOpt(ft, 100) &&
+        _validOpt(wt, 1000) &&
+        _validOpt(ht, 350);
+
+    if (!inRange) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('Please check that all numbers are valid positive values.'))),
       );
       return;
     }
@@ -1198,11 +2050,19 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
       bust: b,
       underbust: u,
       waist: w,
+      highHip: hh,
       hips: h,
       shoulder: s,
+      neck: nk,
+      upperArm: ua,
+      wrist: wr,
+      armLength: al,
+      torsoLength: tl,
       thigh: th,
       calf: cf,
+      ankle: ak,
       inseam: ins,
+      outseam: out,
       footLength: ft,
       shoeSize: sh,
       weight: wt,
@@ -1218,6 +2078,19 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
 
     Navigator.pop(context);
   }
+
+  Widget _sectionLabel(String text) => Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 8),
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.2,
+            color: C.brandLavender,
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -1239,14 +2112,31 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
 
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text(widget.initial == null ? tr('Log Measurements') : tr('Edit Measurements'), style: display(22)),
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  widget.initial == null ? tr('Log Measurements') : tr('Edit Measurements'),
+                  style: display(21),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              IconButton(
+                tooltip: tr('How to measure'),
+                icon: Icon(LucideIcons.circleHelp, size: 19, color: C.brandLavender),
+                onPressed: () => showSheet(context, const _MeasurementGuideSheet()),
+              ),
+            ],
+          ),
+        ),
         PillTabs<String>(
           items: const [('cm', 'cm'), ('in', 'inches')],
           value: unit,
           onChanged: (v) => setState(() => unit = v),
         ),
       ]),
-      gap(12),
+      gap(8),
       ListTile(
         contentPadding: EdgeInsets.zero,
         leading: const Icon(LucideIcons.calendarDays),
@@ -1254,7 +2144,7 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
         trailing: const Icon(LucideIcons.calendarFold, size: 20),
         onTap: _pickDate,
       ),
-      gap(8),
+      gap(6),
 
       // Live Bra Size Preview Banner
       if (liveBra != null)
@@ -1316,6 +2206,7 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
           ),
         ),
 
+      _sectionLabel(tr('Core & Upper Body')),
       // Primary Chest Fields
       Row(children: [
         Expanded(
@@ -1342,7 +2233,7 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
       ]),
       gap(10),
 
-      // Waist & Hips
+      // Waist & High Hip
       Row(children: [
         Expanded(
           child: TextField(
@@ -1357,6 +2248,21 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
         const SizedBox(width: 10),
         Expanded(
           child: TextField(
+            controller: highHipCtl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: tr('High Hip ({0})', [unit]),
+              hintText: unit == 'cm' ? '84' : '33',
+            ),
+          ),
+        ),
+      ]),
+      gap(10),
+
+      // Full Hips & Shoulder (Straight Width)
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: TextField(
             controller: hipsCtl,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
@@ -1365,9 +2271,23 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
             ),
           ),
         ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: TextField(
+            controller: shoulderCtl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: tr('Shoulder ({0})', [unit]),
+              hintText: unit == 'cm' ? '40' : '15.7',
+              helperText: tr('Straight width, not wrap-around'),
+              helperMaxLines: 2,
+            ),
+          ),
+        ),
       ]),
-      gap(10),
+      gap(12),
 
+      _sectionLabel(tr('Lower Body & Footwear')),
       // Lower Body: Thigh & Calf
       Row(children: [
         Expanded(
@@ -1394,8 +2314,19 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
       ]),
       gap(10),
 
-      // Inseam & Shoulder
+      // Ankle & Inseam
       Row(children: [
+        Expanded(
+          child: TextField(
+            controller: ankleCtl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: tr('Ankle ({0})', [unit]),
+              hintText: unit == 'cm' ? '21' : '8.3',
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
         Expanded(
           child: TextField(
             controller: inseamCtl,
@@ -1406,22 +2337,22 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: TextField(
-            controller: shoulderCtl,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: tr('Shoulder ({0})', [unit]),
-              hintText: unit == 'cm' ? '40' : '15.7',
-            ),
-          ),
-        ),
       ]),
       gap(10),
 
-      // Feet & Shoes
+      // Outseam & Foot Length
       Row(children: [
+        Expanded(
+          child: TextField(
+            controller: outseamCtl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: tr('Outseam ({0})', [unit]),
+              hintText: unit == 'cm' ? '98' : '38.5',
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
         Expanded(
           child: TextField(
             controller: footLengthCtl,
@@ -1432,19 +2363,20 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
             ),
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: TextField(
-            controller: shoeSizeCtl,
-            decoration: InputDecoration(
-              labelText: tr('Shoe Size (optional)'),
-              hintText: tr('e.g. EU 39 / 40'),
-            ),
-          ),
-        ),
       ]),
       gap(10),
 
+      // Shoe Size (manual)
+      TextField(
+        controller: shoeSizeCtl,
+        decoration: InputDecoration(
+          labelText: tr('Shoe Size (optional)'),
+          hintText: tr('e.g. EU 39 / 40'),
+        ),
+      ),
+      gap(12),
+
+      _sectionLabel(tr('General')),
       // Weight & Height
       Row(children: [
         Expanded(
@@ -1469,6 +2401,110 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
           ),
         ),
       ]),
+      gap(12),
+
+      // Expandable Tailoring Package
+      InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => setState(() => _showTailoring = !_showTailoring),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: BoxDecoration(
+            color: C.brandLavender.withValues(alpha: 0.09),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: C.brandLavender.withValues(alpha: 0.24)),
+          ),
+          child: Row(
+            children: [
+              Icon(LucideIcons.ruler, size: 17, color: C.brandLavender),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('More Tailoring Measures'),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      tr('Neck, Upper Arm, Wrist, Arm Length & Torso'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.68),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                _showTailoring ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                size: 18,
+                color: C.brandLavender,
+              ),
+            ],
+          ),
+        ),
+      ),
+      if (_showTailoring) ...[
+        gap(10),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: neckCtl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: tr('Neck ({0})', [unit]),
+                hintText: unit == 'cm' ? '34' : '13.4',
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: upperArmCtl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: tr('Upper Arm ({0})', [unit]),
+                hintText: unit == 'cm' ? '27' : '10.6',
+              ),
+            ),
+          ),
+        ]),
+        gap(10),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: wristCtl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: tr('Wrist ({0})', [unit]),
+                hintText: unit == 'cm' ? '15.5' : '6.1',
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: armLengthCtl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: tr('Arm Length ({0})', [unit]),
+                hintText: unit == 'cm' ? '56' : '22',
+              ),
+            ),
+          ),
+        ]),
+        gap(10),
+        TextField(
+          controller: torsoLengthCtl,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+            labelText: tr('Torso Length ({0})', [unit]),
+            hintText: unit == 'cm' ? '40' : '15.7',
+            helperText: tr('Back neck base to natural waist'),
+          ),
+        ),
+      ],
       gap(10),
       TextField(
         controller: noteCtl,
@@ -1483,6 +2519,75 @@ class _MeasurementSheetState extends ConsumerState<MeasurementSheet> {
         child: pillButton(tr('Save Measurements'), _save),
       ),
     ]);
+  }
+}
+
+class _MeasurementGuideSheet extends StatelessWidget {
+  const _MeasurementGuideSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = Theme.of(context).colorScheme.onSurface;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(LucideIcons.ruler, color: C.brandLavender, size: 20),
+            const SizedBox(width: 8),
+            Text(tr('How to Measure Accurately'), style: display(19)),
+          ],
+        ),
+        gap(6),
+        Text(
+          tr('Use a soft tailor tape held flat and parallel to the floor (except Shoulder, which is a straight wall-to-wall width).'),
+          style: TextStyle(fontSize: 12.5, color: fg.withValues(alpha: 0.74)),
+        ),
+        gap(12),
+        for (final item in measurementGuides)
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: C.mist.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: C.mist.withValues(alpha: 0.08)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr(item.labelKey),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: C.brandLavender,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  tr(item.hintKey),
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.38,
+                    color: fg.withValues(alpha: 0.88),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        gap(10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(tr('Got it')),
+          ),
+        ),
+      ],
+    );
   }
 }
 

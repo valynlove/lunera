@@ -1361,11 +1361,19 @@ class BodyMeasurement {
     this.bust,
     this.underbust,
     this.waist,
+    this.highHip,
     this.hips,
     this.shoulder,
+    this.neck,
+    this.upperArm,
+    this.wrist,
+    this.armLength,
+    this.torsoLength,
     this.thigh,
     this.calf,
+    this.ankle,
     this.inseam,
+    this.outseam,
     this.footLength,
     this.shoeSize,
     this.weight,
@@ -1378,12 +1386,20 @@ class BodyMeasurement {
   final String unit; // 'cm' | 'in'
   final double? bust; // Lingkar dada / full bust
   final double? underbust; // Lingkar bawah dada / ribcage
-  final double? waist; // Lingkar pinggang
-  final double? hips; // Lingkar pinggul
-  final double? shoulder; // Lebar bahu
+  final double? waist; // Lingkar pinggang alami
+  final double? highHip; // Lingkar panggul atas (tulang panggul / mid-rise)
+  final double? hips; // Lingkar pinggul penuh
+  final double? shoulder; // Lebar bahu (garis lurus / bideltoid)
+  final double? neck; // Lingkar leher
+  final double? upperArm; // Lingkar lengan atas (bicep)
+  final double? wrist; // Lingkar pergelangan tangan
+  final double? armLength; // Panjang lengan (bahu ke pergelangan)
+  final double? torsoLength; // Panjang punggung / torso (tengkuk ke pinggang)
   final double? thigh; // Lingkar paha
   final double? calf; // Lingkar betis
+  final double? ankle; // Lingkar mata kaki
   final double? inseam; // Panjang kaki bagian dalam (selangkangan ke mata kaki)
+  final double? outseam; // Panjang sisi luar kaki (pinggang ke mata kaki)
   final double? footLength; // Panjang telapak kaki
   final String?
       shoeSize; // Ukuran sepatu yang biasa dipakai / manual (misal: "39" atau "EU 39")
@@ -1397,16 +1413,33 @@ class BodyMeasurement {
       underbust == null ? null : (unit == 'in' ? underbust! * 2.54 : underbust);
   double? get waistCm =>
       waist == null ? null : (unit == 'in' ? waist! * 2.54 : waist);
+  double? get highHipCm =>
+      highHip == null ? null : (unit == 'in' ? highHip! * 2.54 : highHip);
   double? get hipsCm =>
       hips == null ? null : (unit == 'in' ? hips! * 2.54 : hips);
   double? get shoulderCm =>
       shoulder == null ? null : (unit == 'in' ? shoulder! * 2.54 : shoulder);
+  double? get neckCm =>
+      neck == null ? null : (unit == 'in' ? neck! * 2.54 : neck);
+  double? get upperArmCm =>
+      upperArm == null ? null : (unit == 'in' ? upperArm! * 2.54 : upperArm);
+  double? get wristCm =>
+      wrist == null ? null : (unit == 'in' ? wrist! * 2.54 : wrist);
+  double? get armLengthCm =>
+      armLength == null ? null : (unit == 'in' ? armLength! * 2.54 : armLength);
+  double? get torsoLengthCm => torsoLength == null
+      ? null
+      : (unit == 'in' ? torsoLength! * 2.54 : torsoLength);
   double? get thighCm =>
       thigh == null ? null : (unit == 'in' ? thigh! * 2.54 : thigh);
   double? get calfCm =>
       calf == null ? null : (unit == 'in' ? calf! * 2.54 : calf);
+  double? get ankleCm =>
+      ankle == null ? null : (unit == 'in' ? ankle! * 2.54 : ankle);
   double? get inseamCm =>
       inseam == null ? null : (unit == 'in' ? inseam! * 2.54 : inseam);
+  double? get outseamCm =>
+      outseam == null ? null : (unit == 'in' ? outseam! * 2.54 : outseam);
   double? get footLengthCm => footLength == null
       ? null
       : (unit == 'in' ? footLength! * 2.54 : footLength);
@@ -1485,11 +1518,19 @@ class BodyMeasurement {
     double? bust,
     double? underbust,
     double? waist,
+    double? highHip,
     double? hips,
     double? shoulder,
+    double? neck,
+    double? upperArm,
+    double? wrist,
+    double? armLength,
+    double? torsoLength,
     double? thigh,
     double? calf,
+    double? ankle,
     double? inseam,
+    double? outseam,
     double? footLength,
     String? shoeSize,
     double? weight,
@@ -1503,11 +1544,19 @@ class BodyMeasurement {
         bust: bust ?? this.bust,
         underbust: underbust ?? this.underbust,
         waist: waist ?? this.waist,
+        highHip: highHip ?? this.highHip,
         hips: hips ?? this.hips,
         shoulder: shoulder ?? this.shoulder,
+        neck: neck ?? this.neck,
+        upperArm: upperArm ?? this.upperArm,
+        wrist: wrist ?? this.wrist,
+        armLength: armLength ?? this.armLength,
+        torsoLength: torsoLength ?? this.torsoLength,
         thigh: thigh ?? this.thigh,
         calf: calf ?? this.calf,
+        ankle: ankle ?? this.ankle,
         inseam: inseam ?? this.inseam,
+        outseam: outseam ?? this.outseam,
         footLength: footLength ?? this.footLength,
         shoeSize: shoeSize ?? this.shoeSize,
         weight: weight ?? this.weight,
@@ -1521,11 +1570,19 @@ class BodyMeasurement {
         'bust': bust,
         'underbust': underbust,
         'waist': waist,
+        if (highHip != null) 'highHip': highHip,
         'hips': hips,
         'shoulder': shoulder,
+        if (neck != null) 'neck': neck,
+        if (upperArm != null) 'upperArm': upperArm,
+        if (wrist != null) 'wrist': wrist,
+        if (armLength != null) 'armLength': armLength,
+        if (torsoLength != null) 'torsoLength': torsoLength,
         'thigh': thigh,
         'calf': calf,
+        if (ankle != null) 'ankle': ankle,
         'inseam': inseam,
+        if (outseam != null) 'outseam': outseam,
         'footLength': footLength,
         'shoeSize': shoeSize,
         'weight': weight,
@@ -1541,11 +1598,19 @@ class BodyMeasurement {
         bust: (m['bust'] as num?)?.toDouble(),
         underbust: (m['underbust'] as num?)?.toDouble(),
         waist: (m['waist'] as num?)?.toDouble(),
+        highHip: (m['highHip'] as num?)?.toDouble(),
         hips: (m['hips'] as num?)?.toDouble(),
         shoulder: (m['shoulder'] as num?)?.toDouble(),
+        neck: (m['neck'] as num?)?.toDouble(),
+        upperArm: (m['upperArm'] as num?)?.toDouble(),
+        wrist: (m['wrist'] as num?)?.toDouble(),
+        armLength: (m['armLength'] as num?)?.toDouble(),
+        torsoLength: (m['torsoLength'] as num?)?.toDouble(),
         thigh: (m['thigh'] as num?)?.toDouble(),
         calf: (m['calf'] as num?)?.toDouble(),
+        ankle: (m['ankle'] as num?)?.toDouble(),
         inseam: (m['inseam'] as num?)?.toDouble(),
+        outseam: (m['outseam'] as num?)?.toDouble(),
         footLength: (m['footLength'] as num?)?.toDouble(),
         shoeSize: m['shoeSize'],
         weight: (m['weight'] as num?)?.toDouble(),

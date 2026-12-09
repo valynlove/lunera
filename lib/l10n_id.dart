@@ -2697,4 +2697,258 @@ const Map<String, String> idStrings = {
       'Pesan dan foto lampiran diproses secara privat secara online. Metadata EXIF foto dihapus otomatis, dan catatanmu tidak pernah dibagikan kecuali kamu melampirkannya.',
   'Chatroom service is not enabled on this project yet. Please check your cloud configuration and try again.':
       'Layanan Ruang Obrolan belum aktif di proyek ini. Periksa konfigurasi cloud lalu coba lagi.',
+
+  // v3.0.18 Silhouette & Styling Guide + Complete Tailoring Measurements
+  'Silhouette & Styling Guide': 'Panduan Siluet & Gaya Pakaian',
+  'Soft / Feminine': 'Lembut / Feminin',
+  'Structured / Masculine': 'Terstruktur / Maskulin',
+  'Soft': 'Lembut',
+  'Structured': 'Terstruktur',
+  'Tap for tips': 'Ketuk untuk tips',
+  'Tips': 'Tips',
+  'Close Guide': 'Tutup Panduan',
+  'Got it': 'Mengerti',
+  'Soft Inverted Triangle': 'Segitiga Terbalik Lembut',
+  'Balanced Hourglass': 'Jam Pasir Seimbang',
+  'Soft Pear / Triangle': 'Pir / Segitiga Lembut',
+  'Balanced Rectangle': 'Persegi Seimbang',
+  'Petite · {0} cm': 'Petite · {0} cm',
+  'Tall · {0} cm': 'Tinggi · {0} cm',
+  'Shoulder-led frame': 'Rangka fokus bahu',
+  'Defined waist': 'Pinggang tegas',
+  'Hip-led balance': 'Keseimbangan pinggul',
+  'Even proportions': 'Proporsi seimbang',
+  'Short torso': 'Torso pendek',
+  'Long torso': 'Torso panjang',
+  'Tops & Necklines': 'Atasan & Garis Leher',
+  'Bottoms & Waist': 'Bawahan & Pinggang',
+  'Balance & Fit': 'Keseimbangan & Proporsi',
+  'Flattering Cuts': 'Potongan Paling Cocok',
+  'Less Balanced': 'Kurang Seimbang',
+  'Tip: Add shoulder or bust measures for even sharper upper-body fit guidance.':
+      'Tips: Isi ukuran bahu atau lingkar dada untuk panduan atasan yang lebih presisi.',
+  'Fashion proportion guide only — based on your own latest log, never an external comparison.':
+      'Hanya panduan proporsi pakaian berdasarkan catatan terakhirmu sendiri — bukan perbandingan dengan standar luar.',
+  'Your lower hip curves fuller than your high hip—fluid A-line and bias-cut bottoms drape smoothly.':
+      'Pinggul bawahmu lebih penuh dari panggul atas—bawahan A-line dan kain jatuh lembut akan terlihat sangat mulus.',
+  'Your high hip sits close to your full hip—mid-to-high rise waistbands fit cleanly without gapping.':
+      'Panggul atasmu dekat dengan lingkar pinggul penuh—celana/rok mid-to-high rise akan pas rapi tanpa menganga.',
+  'Open necklines (V, scoop, or relaxed collars) keep your neckline comfortable and airy.':
+      'Garis leher terbuka (V-neck, scoop, atau kerah santai) menjaga area leher tetap nyaman dan proporsional.',
+  'Structured collars with ~1–2 cm ease around your {0} cm neck sit crisp and comfortable.':
+      'Kerah terstruktur dengan kelonggaran ~1–2 cm di sekitar lehermu ({0} cm) akan tampak rapi dan nyaman.',
+  'Cropped layers ending at the natural waist lengthen a petite {0} cm frame.':
+      'Luaran cropped yang berhenti di pinggang alami membantu memanjangkan proporsi tubuh petite {0} cm.',
+  'Clean ankle-break hems and waist-length jackets prevent bunching on a petite {0} cm frame.':
+      'Ujung celana pas mata kaki dan jaket sepinggang mencegah kain menumpuk pada postur petite {0} cm.',
+  'Midi-to-maxi lengths and soft belt contrasts break up vertical lines gracefully on a {0} cm frame.':
+      'Panjang midi hingga maxi dan aksen ikat pinggang lembut menyeimbangkan garis vertikal pada tinggi {0} cm.',
+  'Relaxed outerwear and color-blocked layers add balanced visual weight to a tall {0} cm frame.':
+      'Luaran santai dan lapisan warna kontras memberi keseimbangan visual yang pas untuk postur tinggi {0} cm.',
+  'With a shorter torso, mid-rise bottoms and untucked tops slightly below the waistband elongate your upper line.':
+      'Dengan torso yang lebih pendek, bawahan mid-rise dan atasan jatuh sedikit di bawah pinggang membantu memanjangkan tubuh bagian atas.',
+  'With a longer torso, high-waisted bottoms and cropped layers create a balanced leg-to-torso proportion.':
+      'Dengan torso yang lebih panjang, bawahan high-waist dan luaran cropped menyeimbangkan proporsi kaki dan torso.',
+  'Keep your {0} cm sleeve length in mind—3/4 or cuffed sleeves are an easy, polished fit.':
+      'Perhatikan panjang lenganmu ({0} cm)—lengan 3/4 atau manset lipat adalah pilihan praktis yang selalu rapi.',
+  'Softening the shoulder line and adding gentle volume at the hips creates an effortless hourglass balance.':
+      'Melembutkan garis bahu dan memberi sedikit volume di pinggul menciptakan keseimbangan jam pasir yang natural.',
+  'V-neck, scoop neck, wrap tops, and soft raglan or 3/4 sleeves draw the eye inward and soften shoulder width.':
+      'Kerah V, scoop neck, atasan wrap, dan lengan raglan atau 3/4 menarik fokus ke tengah dan memperhalus lebar bahu.',
+  'High-waisted A-line skirts, pleated skirts, wide-leg trousers, or flare jeans add natural lower-body curve.':
+      'Rok A-line high-waist, rok lipit, celana wide-leg, atau flare jeans menambah lekuk pinggul secara alami.',
+  'Pairing slightly darker or matte tops with lighter or textured bottoms naturally balances upper and lower proportions.':
+      'Memadukan atasan warna sedikit lebih gelap dengan bawahan lebih terang atau bertekstur otomatis menyeimbangkan atas dan bawah.',
+  'V-neck & wrap tops': 'Atasan V-neck & wrap',
+  'High-waist A-line / wide-leg': 'A-line / wide-leg high-waist',
+  'Soft raglan or 3/4 sleeves': 'Lengan raglan atau 3/4',
+  'Wide stiff boat necks': 'Kerah perahu lebar & kaku',
+  'Shoulder pads / stiff caps': 'Bantalan bahu / lengan cap kaku',
+  'Ultra-tight low-rise skinnies': 'Skinny ketat berpinggang rendah',
+  'Your natural shoulder frame already reads crisp and athletic—clean vertical lines keep proportions sharp.':
+      'Rangka bahumu sudah tampak tegas dan atletis—garis vertikal bersih menjaga proporsi tetap tajam.',
+  'Structured overshirts, crewnecks, and boxy cropped jackets highlight a clean athletic V-taper.':
+      'Overshirt terstruktur, crewneck, dan jaket boxy sepinggang menonjolkan siluet bahu atletis yang rapi.',
+  'Straight-leg or relaxed tapered trousers worn slightly lower keep a grounded, balanced line.':
+      'Celana straight-leg atau relaxed tapered yang dipakai sedikit lebih turun menjaga garis tubuh tetap seimbang.',
+  'Monochrome layers and mid-weight fabrics drape cleanly without clinging or exaggerating taper.':
+      'Lapisan monokrom dan bahan berketebalan sedang jatuh rapi tanpa menempel berlebihan.',
+  'Boxy tees & overshirts': 'Kaus boxy & overshirt',
+  'Straight / athletic taper': 'Potongan straight / athletic taper',
+  'Clean mid-weight fabrics': 'Bahan medium yang jatuh rapi',
+  'Overly long boxy shirts': 'Kemeja boxy terlalu panjang',
+  'Heavy pooled trouser cuffs': 'Ujung celana menumpuk berat',
+  'Thin clingy jersey knits': 'Kain tipis yang terlalu menempel',
+  'Shoulders and hips align naturally with a clear waist—following your natural lines works effortlessly.':
+      'Bahu dan pinggulmu sudah selaras dengan pinggang yang tegas—mengikuti garis alami tubuh langsung terlihat pas.',
+  'Sweetheart, scoop, and fitted wrap tops follow your balanced upper frame without adding extra bulk.':
+      'Kerah sweetheart, scoop, dan atasan wrap pas badan mengikuti rangka atas tanpa menambah volume berlebih.',
+  'High-rise tailored trousers, midi slip skirts, or belted dresses highlight your natural waist cleanly.':
+      'Celana high-rise rapi, rok midi slip, atau gaun berikat pinggang menonjolkan garis pinggang alami dengan bersih.',
+  'Soft draping fabrics keep the silhouette fluid instead of hiding your waist under stiff boxy layers.':
+      'Kain jatuh lembut menjaga siluet tetap luwes dibanding menyembunyikan pinggang dalam potongan kaku.',
+  'Wrap & belted silhouettes': 'Siluet wrap & berikat pinggang',
+  'High-rise tailored pants': 'Celana high-rise berpotongan rapi',
+  'Soft draping fabrics': 'Bahan ringan yang jatuh lembut',
+  'Unshaped boxy shifts': 'Potongan kotak tanpa bentuk',
+  'Stiff bulk at the waist': 'Lapisan tebal kaku di pinggang',
+  'Heavy hip cargo pockets': 'Kantong kargo tebal di pinggul',
+  'Structured outer layers straighten the midsection cleanly when you want a streamlined, architectural outline.':
+      'Luaran terstruktur meluruskan garis pinggang dengan rapi bila kamu ingin siluet yang lebih tegas dan lurus.',
+  'Open utility jackets, straight-cut button-downs, and mid-weight tees create a clean straight torso line.':
+      'Jaket utilitas terbuka, kemeja potongan lurus, dan kaus bahan sedang membentuk garis torso lurus yang bersih.',
+  'Mid-rise straight or relaxed carpenter pants reduce taper contrast from waist to hip.':
+      'Celana mid-rise straight atau carpenter santai meredam kontras lekuk pinggang ke pinggul.',
+  'Slightly heavier cotton, twill, or denim holds its own clean straight line over curves.':
+      'Katun tebal, twill, atau denim menjaga garis jatuh tetap lurus dan terstruktur.',
+  'Straight-cut overshirts': 'Overshirt potongan lurus',
+  'Mid-rise straight denim': 'Denim lurus mid-rise',
+  'Structured cotton & twill': 'Katun & twill terstruktur',
+  'Cinching waist belts': 'Ikat pinggang yang terlalu ketat',
+  'Clingy stretch knits': 'Rajut elastis yang menempel',
+  'High-rise tapered cuts': 'Potongan high-rise terlalu meruncing',
+  'Drawing subtle attention upward balances your fuller hip line while keeping your waist softly defined.':
+      'Menarik fokus halus ke tubuh bagian atas menyeimbangkan pinggul yang penuh sambil menjaga pinggang tetap indah.',
+  'Boat necks, square necks, light tones, or gentle puff and flutter sleeves visually open the upper frame.':
+      'Kerah perahu, kerah kotak, warna cerah, atau lengan puff/flutter lembut membuka proporsi bahu secara visual.',
+  'A-line skirts, wide-leg trousers, and soft fluid fabrics skim comfortably over the hips.':
+      'Rok A-line, celana wide-leg, dan kain jatuh lembut mengikuti garis pinggul dengan nyaman.',
+  'Brighter or textured tops paired with clean darker bottoms create effortless top-to-bottom harmony.':
+      'Atasan lebih cerah atau bertekstur dipadukan bawahan gelap yang bersih menciptakan harmoni seimbang.',
+  'Square & boat necklines': 'Kerah kotak & kerah perahu',
+  'Light or textured tops': 'Atasan cerah atau bertekstur',
+  'Flowy A-line / wide-leg': 'Rok A-line / celana wide-leg',
+  'Heavy hip-level pockets': 'Kantong tebal tepat di pinggul',
+  'Hems ending at widest hip': 'Ujung atasan tepat di pinggul terlebar',
+  'Very dark tight tops': 'Atasan ketat serba gelap',
+  'Adding crisp structure up top evens out the torso-to-hip line for a relaxed, squared-off silhouette.':
+      'Menambah struktur tegas di bagian atas meratakan garis torso ke pinggul untuk siluet yang lebih lurus dan santai.',
+  'Structured chore or denim jackets and crisp layered collars broaden the upper frame cleanly.':
+      'Jaket chore/denim terstruktur dan lapisan kerah rapi memperlebar rangka atas secara bersih.',
+  'Dark straight-leg or relaxed-fit trousers keep the lower half streamlined and balanced.':
+      'Celana gelap straight-leg atau relaxed-fit menjaga tubuh bagian bawah tetap ramping dan seimbang.',
+  'Untucked tops ending right at the upper hip bone smooth the transition from waist to hip.':
+      'Atasan tidak dimasukkan yang berhenti tepat di tulang panggul atas memperhalus transisi pinggang ke pinggul.',
+  'Chore & denim jackets': 'Jaket chore & denim',
+  'Dark straight trousers': 'Celana lurus warna gelap',
+  'Layered collar shirts': 'Kemeja kerah berlapis',
+  'Tight tapered skinnies': 'Celana skinny terlalu meruncing',
+  'Short clingy cropped tops': 'Atasan cropped pendek ketat',
+  'High-contrast hip belts': 'Ikat pinggang kontras di pinggul',
+  'Even proportions give you total flexibility—gentle waist emphasis creates soft curve wherever you like.':
+      'Proporsi seimbang memberimu kebebasan penuh—sedikit aksen di pinggang langsung menciptakan lekuk lembut.',
+  'Wrap tops, peplum hems, or French-tucked blouses create instant waist definition without effort.':
+      'Atasan wrap, potongan peplum, atau blus French-tuck langsung membentuk definisi pinggang secara instan.',
+  'High-waisted pleated skirts, paperbag waists, or mom jeans add gentle fullness at the hips.':
+      'Rok lipit high-waist, pinggang paperbag, atau mom jeans memberi volume lembut di area pinggul.',
+  'Belts, tie-waists, and subtle color contrast at the waist naturally shape the silhouette.':
+      'Ikat pinggang, tali pinggang, dan kontras warna di garis pinggang membentuk siluet secara alami.',
+  'Wrap & tie-waist tops': 'Atasan wrap & bertali pinggang',
+  'Pleated / paperbag waists': 'Rok lipit / celana paperbag',
+  'Waist-level color contrast': 'Kontras warna di garis pinggang',
+  'Shapeless straight shifts': 'Potongan lurus tanpa aksen pinggang',
+  'Stiff low-rise tubes': 'Celana lurus kaku berpinggang rendah',
+  'Single-column boxy cuts': 'Potongan serba kotak lurus',
+  'Clean straight lines suit your balanced frame effortlessly—play with texture and crisp layering.':
+      'Garis lurus bersih sangat cocok dengan proporsimu yang seimbang—bebas bereksperimen dengan tekstur dan layering.',
+  'Crisp button-downs, boxy tees, and minimal overshirts sit cleanly without pulling or bunching.':
+      'Kemeja rapi, kaus boxy, dan overshirt minimalis jatuh bersih tanpa tertarik atau kusut.',
+  'Straight-leg chinos or relaxed denim keep proportions modern, crisp, and effortless.':
+      'Chino straight-leg atau denim santai menjaga proporsi tetap modern dan mudah dipadukan.',
+  'Layering an open overshirt or jacket over a fitted base adds subtle shoulder and chest dimension.':
+      'Melapisi overshirt atau jaket terbuka di atas dalaman pas badan menambah dimensi bahu dan dada secara halus.',
+  'Minimal overshirts': 'Overshirt minimalis',
+  'Relaxed straight chinos': 'Chino lurus santai',
+  'Clean layered textures': 'Lapisan tekstur yang bersih',
+  'Overly cinched waists': 'Pinggang yang terlalu dikencangkan',
+  'Excessive waist frills': 'Rumbai berlebihan di pinggang',
+  'Overly long shapeless drapes': 'Kain terlalu panjang tanpa struktur',
+
+  // New tailoring measurement fields & How-to-measure guide
+  'Core & Upper Body': 'Inti & Tubuh Bagian Atas',
+  'Lower Body & Footwear': 'Tubuh Bawah & Alas Kaki',
+  'More Tailoring Measures': 'Ukuran Penjahit Lengkap',
+  'Neck, Upper Arm, Wrist, Arm Length & Torso':
+      'Leher, Lengan Atas, Pergelangan, Panjang Lengan & Torso',
+  'High Hip': 'Panggul Atas',
+  'High Hip ({0})': 'Panggul Atas ({0})',
+  'Neck': 'Leher',
+  'Neck ({0})': 'Leher ({0})',
+  'Upper Arm': 'Lengan Atas',
+  'Upper Arm ({0})': 'Lengan Atas ({0})',
+  'Wrist': 'Pergelangan Tangan',
+  'Wrist ({0})': 'Pergelangan Tangan ({0})',
+  'Arm Length': 'Panjang Lengan',
+  'Arm Length ({0})': 'Panjang Lengan ({0})',
+  'Arm / Sleeve Length': 'Panjang Lengan / Baju',
+  'Torso Length': 'Panjang Torso',
+  'Torso Length ({0})': 'Panjang Torso ({0})',
+  'Ankle': 'Mata Kaki',
+  'Ankle ({0})': 'Mata Kaki ({0})',
+  'Outseam': 'Panjang Luar Kaki',
+  'Outseam ({0})': 'Panjang Luar Kaki ({0})',
+  'Straight width, not wrap-around': 'Lebar lurus, bukan melingkar',
+  'Back neck base to natural waist': 'Pangkal leher belakang ke pinggang alami',
+  'Please check that all numbers are valid positive values.':
+      'Pastikan seluruh angka yang dimasukkan bernilai positif dan valid.',
+  'How to measure': 'Cara mengukur',
+  'How to Measure Accurately': 'Panduan Cara Mengukur Akurat',
+  'Use a soft tailor tape held flat and parallel to the floor (except Shoulder, which is a straight wall-to-wall width).':
+      'Gunakan meteran jahit lembut sejajar lantai (kecuali Bahu, yang diukur garis lurus dari ujung ke ujung, bukan melingkar).',
+  'Natural Waist': 'Pinggang Alami',
+  'Full Hips': 'Pinggul Penuh',
+  'Shoulder (Straight)': 'Bahu (Garis Lurus)',
+  'Height & Weight': 'Tinggi & Berat Badan',
+  'Wrap tape horizontally around the fullest part of your chest/bust while breathing normally.':
+      'Lingkarkan meteran mendatar mengelilingi bagian dada yang paling penuh saat bernapas santai.',
+  'Wrap tape snugly directly beneath your chest/bust line (bra band line) on a relaxed exhale.':
+      'Lingkarkan meteran pas tepat di bawah lipatan dada (garis tali bra) saat mengembuskan napas santai.',
+  'Wrap tape around the narrowest part of your torso, usually slightly above your navel.':
+      'Lingkarkan meteran di bagian pinggang paling ramping/cekung, biasanya sedikit di atas pusar.',
+  'Wrap tape around your upper hip bones (about 7–10 cm below natural waist, mid-rise line).':
+      'Lingkarkan meteran di tulang panggul atas (sekitar 7–10 cm di bawah pinggang alami / garis mid-rise).',
+  'Stand with feet together and wrap tape horizontally around the fullest part of your hips/buttocks.':
+      'Berdiri dengan kaki rapat, lingkarkan meteran mendatar mengelilingi bagian pinggul/bokong yang paling penuh.',
+  'Measure a straight line across the outer edges of both shoulders (wall-to-wall), NOT wrapped around.':
+      'Ukur garis lurus dari ujung terluar bahu kiri ke kanan (nempel tembok/pakai dua buku), BUKAN dilingkarkan.',
+  'Wrap tape loosely around the base of your neck where a shirt collar rests (one finger ease).':
+      'Lingkarkan meteran longgar di pangkal leher tempat kerah kemeja berada (beri kelonggaran 1 jari).',
+  'Relax your arm at your side and wrap tape around the fullest part of your upper arm.':
+      'Rilekskan lengan di samping tubuh lalu lingkarkan meteran di bagian lengan atas paling penuh.',
+  'Wrap tape gently right above the wrist bone for cuff, watch, and frame scale sizing.':
+      'Lingkarkan meteran lembut tepat di atas tulang pergelangan tangan untuk ukuran manset, jam, dan skala rangka.',
+  'Measure from the outer shoulder point down along a slightly bent elbow to your wrist bone.':
+      'Ukur dari titik ujung bahu luar menyusuri siku yang sedikit ditekuk hingga tulang pergelangan tangan.',
+  'Measure down the center of your back from the base of your neck to your natural waistline.':
+      'Ukur di tengah punggung dari pangkal leher belakang turun lurus hingga garis pinggang alami.',
+  'Stand relaxed and wrap tape horizontally around the fullest part of your upper thigh.':
+      'Berdiri santai lalu lingkarkan meteran mendatar di bagian paha atas yang paling penuh.',
+  'Wrap tape horizontally around the widest part of your lower leg/calf while standing.':
+      'Lingkarkan meteran mendatar di bagian betis yang paling lebar saat berdiri.',
+  'Wrap tape just above your ankle bone for cropped trousers and boot fit.':
+      'Lingkarkan meteran tepat di atas tulang mata kaki untuk kecocokan celana cropped dan sepatu boot.',
+  'Measure vertically along the inside of your leg from crotch seam down to your ankle bone.':
+      'Ukur vertikal sepanjang sisi dalam kaki dari selangkangan turun hingga tulang mata kaki.',
+  'Measure along the outside of your leg from your natural waist down to your ankle bone.':
+      'Ukur sepanjang sisi luar kaki dari garis pinggang alami turun hingga tulang mata kaki.',
+  'Stand on paper with heel against a wall, mark longest toe, and measure straight from wall to mark.':
+      'Berdiri di atas kertas dengan tumit menempel tembok, tandai ujung jari terpanjang, lalu ukur lurus dari tembok ke tanda.',
+  'Measure barefoot standing tall against a wall; weigh consistently (e.g. morning).':
+      'Ukur tinggi tanpa alas kaki berdiri tegak menempel tembok; timbang berat di waktu yang konsisten (misal pagi hari).',
+  'Copy Card': 'Salin Kartu',
+  'Size & Measurements Card': 'Kartu Ukuran Pakaian & Badan',
+  'Size card copied to clipboard (private notes excluded).':
+      'Kartu ukuran disalin ke clipboard (catatan pribadi tidak ikut disalin).',
+  'Bra': 'Bra',
+  'Silhouette': 'Siluet',
+  'vs {0}': 'vs {0}',
+  'Upper Body & Core Routine': 'Rutinitas Tubuh Atas & Core',
+  'Shoulders, back & core strength in Movement Coach':
+      'Latihan bahu, punggung & core di Movement Coach',
+  'Lower Body & Posture Routine': 'Rutinitas Tubuh Bawah & Postur',
+  'Glutes, hips & gentle posture flow in Movement Coach':
+      'Latihan glutes, pinggul & postur lembut di Movement Coach',
+  'Posture, Core & Grace Flow': 'Aliran Postur, Core & Keseimbangan',
+  'Balanced lower-body strength & posture in Movement Coach':
+      'Kekuatan tubuh bawah seimbang & postur di Movement Coach',
 };

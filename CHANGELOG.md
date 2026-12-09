@@ -4,6 +4,12 @@ All notable changes to **Lunera**, a private offline-first personal wellness and
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.18] - 2026-12-09
+
+### Added
+- **Silhouette & Styling Guide & Movement Coach Bridge (`lib/body_styling.dart`, `lib/ui/body.dart`, `lib/l10n_id.dart`, `test/body_styling_test.dart`):** Added a compact, non-judgmental *Silhouette & Styling Guide* banner below *Estimated Clothing Fit* that opens a full bottom sheet featuring a minimalist `CustomPainter` silhouette diagram, automatic fashion silhouette detection (*Soft Inverted Triangle*, *Balanced Hourglass*, *Soft Pear / Triangle*, *Balanced Rectangle*), optional proportion tags (*Petite / Tall*, *Short / Long torso*, high-hip & sleeve/neck fit notes), live **Soft / Feminine** vs **Structured / Masculine** toggle (defaulting gently to active therapies), tailored *Tops & Necklines*, *Bottoms & Waist*, and *Balance & Fit* guidance, *Flattering Cuts* vs *Less Balanced* quick lists, and a one-tap bridge card to the matching **Movement Coach** routine—strictly personal with zero external population scores.
+- **Complete 20-Field Tailor-Grade Body Measurements, Baseline Deltas & Copy Size Card (`lib/models.dart`, `lib/repo.dart`, `firestore.rules`, `lib/ui/body.dart`, `lib/l10n_id.dart`):** Expanded `BodyMeasurement` with 8 optional tailoring measurements (*High Hip*, *Neck*, *Upper Arm*, *Wrist*, *Arm / Sleeve Length*, *Torso Length*, *Outseam*, and *Ankle*) organized cleanly into Core, Lower Body, General, and expandable *More Tailoring Measures* sections with inline `Shoulder` straight-width guidance and an in-sheet *How to Measure Accurately* (`?`) reference sheet. Added subtle first-log baseline delta indicators (`+` / `-`, unit-conversion aware) on *Latest Measurements* chips and a one-tap **Copy Card** button for shopping/tailoring (strictly excluding private notes and weight). Preserved 100% backward compatibility with legacy backups (omitting null new keys in `toMap()`), tightened `Repo.validate()` numeric range checks, and updated Cloud Firestore `isValidMeasurement` rules accordingly.
+
 ## [3.0.17] - 2026-12-07
 
 ### Security

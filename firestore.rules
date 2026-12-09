@@ -106,8 +106,12 @@ rules_version = '2';
 // Collection: users/{uid}/measurements/{docId}
 //   - at: timestamp | ISO-8601 string (required)
 //   - unit: string (optional/nullable, enum: cm|in)
-//   - bust, underbust, waist, hips, shoulder, thigh, calf, inseam: number (optional/nullable, 0..500)
-//   - footLength: number (optional/nullable, 0..100)
+//   - bust, underbust, waist, highHip, hips, shoulder, thigh, calf, inseam: number (optional/nullable, 0..500)
+//   - neck, upperArm: number (optional/nullable, 0..200)
+//   - wrist, footLength: number (optional/nullable, 0..100)
+//   - armLength, torsoLength: number (optional/nullable, 0..250)
+//   - outseam: number (optional/nullable, 0..300)
+//   - ankle: number (optional/nullable, 0..150)
 //   - shoeSize: string (optional/nullable, <= 64)
 //   - weight: number (optional/nullable, 0..1000)
 //   - height: number (optional/nullable, 0..350)
@@ -436,20 +440,29 @@ service cloud.firestore {
 
     function isValidMeasurement(data) {
       return hasOnlyAllowedFields(data, [
-          'at', 'unit', 'bust', 'underbust', 'waist', 'hips', 'shoulder',
-          'thigh', 'calf', 'inseam', 'footLength', 'shoeSize',
-          'weight', 'height', 'note'
+          'at', 'unit', 'bust', 'underbust', 'waist', 'highHip', 'hips',
+          'shoulder', 'neck', 'upperArm', 'wrist', 'armLength', 'torsoLength',
+          'thigh', 'calf', 'inseam', 'outseam', 'ankle', 'footLength',
+          'shoeSize', 'weight', 'height', 'note'
         ]) &&
         isReqDate(data, 'at') &&
         isOptEnum(data, 'unit', ['cm', 'in']) &&
         isOptNumber(data, 'bust', 0, 500) &&
         isOptNumber(data, 'underbust', 0, 500) &&
         isOptNumber(data, 'waist', 0, 500) &&
+        isOptNumber(data, 'highHip', 0, 500) &&
         isOptNumber(data, 'hips', 0, 500) &&
         isOptNumber(data, 'shoulder', 0, 500) &&
+        isOptNumber(data, 'neck', 0, 200) &&
+        isOptNumber(data, 'upperArm', 0, 200) &&
+        isOptNumber(data, 'wrist', 0, 100) &&
+        isOptNumber(data, 'armLength', 0, 250) &&
+        isOptNumber(data, 'torsoLength', 0, 250) &&
         isOptNumber(data, 'thigh', 0, 500) &&
         isOptNumber(data, 'calf', 0, 500) &&
         isOptNumber(data, 'inseam', 0, 500) &&
+        isOptNumber(data, 'outseam', 0, 300) &&
+        isOptNumber(data, 'ankle', 0, 150) &&
         isOptNumber(data, 'footLength', 0, 100) &&
         isOptString(data, 'shoeSize', 64) &&
         isOptNumber(data, 'weight', 0, 1000) &&

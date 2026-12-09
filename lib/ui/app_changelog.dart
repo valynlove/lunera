@@ -42,10 +42,32 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
+      version: '3.0.18',
+      dateEn: 'December 9, 2026',
+      dateId: '9 Desember 2026',
+      isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Silhouette & Styling Guide + Movement Coach Bridge: Compact banner and detail sheet in Size & Measures with minimalist silhouette visual, Soft/Structured style toggle, stature/torso tags, practical wardrobe cut tips, and a direct bridge to the matching Movement Coach routine.',
+          textId:
+              'Panduan Siluet & Gaya Pakaian + Jembatan Movement Coach: Kartu ringkas dan bottom sheet detail di tab Ukuran & Pengukuran dengan visual siluet minimalis, pilihan gaya Lembut/Terstruktur, tag proporsi tinggi/torso, trik potongan pakaian, serta tombol langsung ke rutinitas Movement Coach yang cocok.',
+        ),
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Complete Tailor-Grade Measurements (20 Fields), Baseline Deltas & Copy Size Card: Added 8 optional tailoring fields with a How-to-Measure guide, subtle progress deltas vs your first log, one-tap Copy Card for shopping/tailors (private notes excluded), tightened backup validation, and updated Firestore security rules.',
+          textId:
+              'Paket Pengukuran Lengkap (20 Ukuran), Selisih Progres & Salin Kartu Ukuran: Menambahkan 8 ukuran penjahit opsional beserta panduan cara ukur, indikator selisih progres dibanding catatan pertama, tombol Salin Kartu untuk belanja/penjahit (tanpa catatan pribadi), validasi backup lebih ketat, dan pembaruan Firestore rules.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
       version: '3.0.17',
       dateEn: 'December 7, 2026',
       dateId: '7 Desember 2026',
-      isCurrent: true,
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.fixed,
