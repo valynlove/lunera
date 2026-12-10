@@ -2414,6 +2414,246 @@ void main() {
       );
     });
   });
+
+  group('Locked Chats (per-conversation lock, hiding, search isolation & auto-relock)',
+      () {
+    test(
+        'ChatSessionRecord locked flag omits when false, round-trips when true, and validates in Repo.validate',
+        () {
+      final now = DateTime.utc(2026, 12, 10, 8, 0);
+      final unlocked = ChatSessionRecord(
+        id: 'c_open',
+        title: 'Open chat',
+        mode: ChatMode.listen,
+        createdAt: now,
+        updatedAt: now,
+        messages: const [],
+      );
+      expect(unlocked.toMap().containsKey('locked'), isFalse);
+      expect(ChatSessionRecord.fromMap(unlocked.toMap()).locked, isFalse);
+
+      final locked = unlocked.copyWith(id: 'c_secret', locked: true);
+      expect(locked.toMap()['locked'], isTrue);
+      expect(ChatSessionRecord.fromMap(locked.toMap()).locked, isTrue);
+
+      final repo = Repo('u_lock_test');
+      expect(
+        repo.validate({
+          'metadata': {'app': 'lunera', 'version': 1},
+          'data': {
+            'companionChats': [
+              {
+                'id': 'c_secret',
+                'title': 'Secret chat',
+                'updatedAt': now.toIso8601String(),
+                'locked': true,
+                'messages': const [],
+              },
+            ],
+          },
+        }),
+        1,
+      );
+
+      // Non-boolean locked field rejected.
+      expect(
+        () => repo.validate({
+          'metadata': {'app': 'lunera', 'version': 1},
+          'data': {
+            'companionChats': [
+              {
+                'id': 'c_bad',
+                'title': 'Bad locked field',
+                'updatedAt': now.toIso8601String(),
+                'locked': 'true',
+                'messages': const [],
+              },
+            ],
+          },
+        }),
+        throwsFormatException,
+      );
+    });
+
+    testWidgets(
+        'hides locked chats on open & search, gates folder behind auth, auto-relocks on pause, and unlocks cleanly',
+        (tester) async {
+      final now = DateTime.utc(2026, 12, 10, 8, 10);
+      await CompanionChatStore.saveSessions([
+        ChatSessionRecord(
+          id: 's_locked',
+          title: 'Private diary talk',
+          mode: ChatMode.listen,
+          createdAt: now,
+          updatedAt: now,
+          locked: true,
+          messages: [
+            ChatMessage(
+              id: 'u_secret',
+              role: 'user',
+              text: 'Super secret keyword xylophone',
+              at: now,
+            ),
+          ],
+        ),
+        ChatSessionRecord(
+          id: 's_public',
+          title: 'Casual coffee chat',
+          mode: ChatMode.listen,
+          createdAt: now.subtract(const Duration(hours: 1)),
+          updatedAt: now.subtract(const Duration(hours: 1)),
+          locked: false,
+          messages: [
+            ChatMessage(
+              id: 'u_pub',
+              role: 'user',
+              text: 'Had iced latte today',
+              at: now.subtract(const Duration(hours: 1)),
+            ),
+          ],
+        ),
+      ]);
+
+      var allowAuth = false;
+      var authCalls = 0;
+      final service = CompanionChatService(
+        backend: _FakeAiBackend(),
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final ctrl = CompanionChatController(observeLifecycle: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(
+            service: service,
+            controller: ctrl,
+            lockedChatAuthenticator: () async {
+              authCalls++;
+              return allowAuth;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Even though s_locked is newer, opening Chatroom MUST open s_public (never auto-open locked).
+      expect(find.text('Had iced latte today'), findsOneWidget);
+      expect(find.text('Super secret keyword xylophone'), findsNothing);
+
+      // 2. Open Conversations -> locked chat is hidden from main list and search, shown only as Locked chats folder.
+      await tester.tap(find.byIcon(LucideIcons.history));
+      await tester.pumpAndSettle();
+      expect(find.text('Casual coffee chat'), findsOneWidget);
+      expect(find.text('Private diary talk'), findsNothing);
+      expect(find.byKey(const ValueKey('locked_chats_folder_tile')),
+          findsOneWidget);
+
+      await tester.enterText(
+          find.byKey(const ValueKey('history_search_field')), 'xylophone');
+      await tester.pumpAndSettle();
+      expect(find.text('Private diary talk'), findsNothing);
+      expect(find.text('No matching conversations.'), findsOneWidget);
+
+      // 3. Tapping Locked chats when auth fails keeps locked chats hidden.
+      await tester.tap(find.byKey(const ValueKey('locked_chats_folder_tile')));
+      await tester.pumpAndSettle();
+      expect(authCalls, 1);
+      expect(find.text('Private diary talk'), findsNothing);
+
+      // 4. Approve auth -> Locked chats folder opens, user can open locked chat & header shows lock badge.
+      allowAuth = true;
+      await tester.tap(find.byKey(const ValueKey('locked_chats_folder_tile')));
+      await tester.pumpAndSettle();
+      expect(authCalls, 2);
+      expect(find.text('Private diary talk'), findsOneWidget);
+
+      await tester.tap(find.text('Private diary talk'));
+      await tester.pumpAndSettle();
+      expect(find.text('Super secret keyword xylophone'), findsOneWidget);
+      expect(find.byTooltip('Locked chat'), findsOneWidget);
+
+      // 5. App goes to background (paused) and resumes -> auto-relocks and switches away from locked chat!
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Super secret keyword xylophone'), findsNothing);
+      expect(find.text('Had iced latte today'), findsOneWidget);
+
+      // 6. Re-authenticate, open Locked chats folder, and unlock the conversation back to regular list.
+      await tester.tap(find.byIcon(LucideIcons.history));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('locked_chats_folder_tile')));
+      await tester.pumpAndSettle();
+      expect(authCalls, 3);
+      expect(find.text('Private diary talk'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Unlock chat'));
+      await tester.pumpAndSettle();
+      final afterUnlock = await CompanionChatStore.loadSessions();
+      expect(
+        afterUnlock.firstWhere((s) => s.id == 's_locked').locked,
+        isFalse,
+      );
+      expect(find.text('Private diary talk'), findsOneWidget);
+      expect(
+          find.byKey(const ValueKey('locked_chats_folder_tile')), findsNothing);
+    });
+
+    testWidgets(
+        'requires App PIN setup before locking a chat when Lock is disabled',
+        (tester) async {
+      final now = DateTime.utc(2026, 12, 10, 8, 20);
+      await CompanionChatStore.saveSessions([
+        ChatSessionRecord(
+          id: 's_need_pin',
+          title: 'Unprotected chat',
+          mode: ChatMode.listen,
+          createdAt: now,
+          updatedAt: now,
+          messages: [
+            ChatMessage(id: 'u1', role: 'user', text: 'Hello', at: now),
+          ],
+        ),
+      ]);
+
+      final service = CompanionChatService(
+        backend: _FakeAiBackend(),
+        configLoader: () async => const CompanionModelConfig(
+          primaryModel: 'gemini-3.8-flash',
+          fallbackModel: 'gemini-3.5-flash-lite',
+        ),
+      );
+      final ctrl = CompanionChatController(observeLifecycle: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: CompanionChatPage(service: service, controller: ctrl),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(LucideIcons.history));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Lock chat'));
+      await tester.pumpAndSettle();
+
+      // Default Lock.instance.state.value.enabled is false -> prompts App PIN required and does NOT lock!
+      expect(find.text('App PIN required'), findsOneWidget);
+      expect(find.text('Open Security'), findsOneWidget);
+      final saved = await CompanionChatStore.loadSessions();
+      expect(saved.single.locked, isFalse);
+    });
+  });
 }
 
 class _PerModelFakeBackend implements CompanionAiBackend {

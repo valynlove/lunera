@@ -1,7 +1,7 @@
 name: lunera
 description: Private offline-first personal wellness & daily rhythm sanctuary.
 publish_to: none
-version: 3.0.19+175
+version: 3.0.20+176
 environment:
   sdk: ">=3.3.0 <4.0.0"
 dependencies:

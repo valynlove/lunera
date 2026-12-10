@@ -1,11 +1,11 @@
-// Lunera v3.0.19 - Deep Twilight Lavender Interactive Studio & Kinetic Controller
+// Lunera v3.0.20 - Deep Twilight Lavender Interactive Studio & Kinetic Controller
 // Powers V5 vertical sliding liquid-glass sidebar lens, Play/Pause Auto-Tour,
 // staggered blur-resolve panel transitions, SVG curve draw & numeric count-ups,
 // interactive Deep-Dive micro-apps, interactive Android widgets, pointer sheen,
 // EN/ID i18n, and offline file:// compatibility.
 
 const REPO_NAME = "valynlove/lunera";
-let APP_VERSION = "3.0.19";
+let APP_VERSION = "3.0.20";
 let activeLang = "en";
 let activeUnit = "pgml";
 let activeView = "today";

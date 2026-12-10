@@ -42,10 +42,25 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
-      version: '3.0.19',
+      version: '3.0.20',
       dateEn: 'December 10, 2026',
       dateId: '10 Desember 2026',
       isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Locked Chats (Per-Conversation Privacy Folder): Lock sensitive conversations in Chatroom behind your existing App PIN & biometrics—hiding them from the regular list, default open view, and standard search, syncing lock status across your devices, and automatically relocking whenever you leave Chatroom or background the app.',
+          textId:
+              'Obrolan Terkunci (Folder Privat per Percakapan): Kunci obrolan sensitif di Chatroom menggunakan PIN Aplikasi & biometrik yang sudah ada—menyembunyikannya dari daftar utama, tampilan awal, dan pencarian biasa, menyinkronkan status kunci lintas perangkat, serta mengunci kembali secara otomatis saat keluar dari Chatroom atau aplikasi berpindah ke latar belakang.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.19',
+      dateEn: 'December 10, 2026',
+      dateId: '10 Desember 2026',
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.added,

@@ -4,6 +4,11 @@ All notable changes to **Lunera**, a private offline-first personal wellness and
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.20] - 2026-12-10
+
+### Added
+- **Locked Chats — Per-Conversation Privacy Folder (`lib/companion_chat.dart`, `lib/repo.dart`, `firestore.rules`, `lib/ui/sanctuary/companion_chat_page.dart`, `lib/l10n_id.dart`, `test/companion_chat_test.dart`):** Added an optional backward-compatible `locked` boolean flag on `ChatSessionRecord` (omitted when `false`, validated in `Repo.validate()` and `firestore.rules`, and synced across devices via Cloud Firestore) plus a **Locked chats** folder in *Conversations* gated by Lunera's existing `Lock.instance.authBio()` / `askPin()` (requiring an active App PIN before locking). Locked conversations are excluded from default page entry, regular conversation lists, and unauthenticated search, display a subtle lock indicator in the header while open, support one-tap *Lock again*, and automatically relock whenever Chatroom is closed or the app moves to the background (`paused`/`hidden`) without interrupting biometric prompts or photo pickers.
+
 ## [3.0.19] - 2026-12-10
 
 ### Added

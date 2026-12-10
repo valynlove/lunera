@@ -19,6 +19,8 @@ import '../../repo.dart';
 import '../../theme.dart';
 import '../companion_avatar.dart';
 import '../loaders.dart';
+import '../lock_screen.dart';
+import '../security_page.dart';
 
 /// Chatroom: a calm, empathetic companion space for venting or casual discussion
 /// with offline-first local history, cross-device multi-photo sync, optional
@@ -33,6 +35,7 @@ class CompanionChatPage extends StatefulWidget {
     this.photoPicker,
     this.contextSnapshotLoader,
     this.onSaveJournal,
+    this.lockedChatAuthenticator,
   });
 
   final ChatMode initialMode;
@@ -42,12 +45,14 @@ class CompanionChatPage extends StatefulWidget {
   final Future<Uint8List?> Function(ImageSource source)? photoPicker;
   final Future<LuneraContextSnapshot> Function()? contextSnapshotLoader;
   final Future<void> Function(JournalEntry entry)? onSaveJournal;
+  final Future<bool> Function()? lockedChatAuthenticator;
 
   @override
   State<CompanionChatPage> createState() => _CompanionChatPageState();
 }
 
-class _CompanionChatPageState extends State<CompanionChatPage> {
+class _CompanionChatPageState extends State<CompanionChatPage>
+    with WidgetsBindingObserver {
   late final CompanionChatService _service;
   late final CompanionChatController _controller;
   final TextEditingController _inputCtrl = TextEditingController();
@@ -69,6 +74,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
   bool _preparingPhoto = false;
   bool _showScrollToBottom = false;
   bool _restoringDraft = false;
+  bool _lockedChatsUnlocked = false;
   Timer? _draftSaveTimer;
   String? _editingMessageId;
   List<ChatImageAttachment> _pendingPhotos = const [];
@@ -106,6 +112,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
     _controller = widget.controller ?? CompanionChatController.instance;
     _inputFocus = FocusNode(onKeyEvent: _handleInputKeyEvent);
     _active = _createEmptySession(widget.initialMode);
+    WidgetsBinding.instance.addObserver(this);
     _inputCtrl.addListener(_onInputChanged);
     _scrollCtrl.addListener(_onScrollChanged);
     _controller.attachChatPage();
@@ -195,7 +202,146 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.paused &&
+        state != AppLifecycleState.hidden) {
+      return;
+    }
+    if (Lock.instance.isAuthenticating || Lock.instance.isLockSuppressed) {
+      return;
+    }
+    if (_lockedChatsUnlocked || _active.locked) {
+      _relockLockedChats();
+    }
+  }
+
+  void _relockLockedChats() {
+    if (!mounted) return;
+    _flushDraftNow();
+    final fallback = _firstUnlockedSession(_sessions) ??
+        _createEmptySession(widget.initialMode);
+    setState(() {
+      _lockedChatsUnlocked = false;
+      if (_active.locked) {
+        _active = fallback;
+        _editingMessageId = null;
+        _showScrollToBottom = false;
+        _pendingPhotos = const [];
+        _pendingContexts = <CompanionContextKind>{};
+      }
+    });
+    if (!_active.locked) {
+      unawaited(_restoreDraftFor(_active));
+    }
+  }
+
+  ChatSessionRecord? _firstUnlockedSession(List<ChatSessionRecord> list) {
+    for (final s in list) {
+      if (!s.locked) return s;
+    }
+    return null;
+  }
+
+  Future<bool> _verifyLockedChatAccess({String? reason}) async {
+    if (widget.lockedChatAuthenticator != null) {
+      return widget.lockedChatAuthenticator!();
+    }
+    final lockState = Lock.instance.state.value;
+    if (!lockState.enabled) {
+      if (!mounted) return false;
+      final openSec = await showDialog<bool>(
+        context: context,
+        builder: (dCtx) => AlertDialog(
+          title: Text(tr('App PIN required')),
+          content: Text(
+            tr('Set up an App PIN in Security first to lock private conversations. Your locked chats use your existing PIN and biometrics.'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dCtx, false),
+              child: Text(tr('Cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dCtx, true),
+              child: Text(tr('Open Security')),
+            ),
+          ],
+        ),
+      );
+      if (openSec == true && mounted) {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const SecurityPage()),
+        );
+      }
+      return false;
+    }
+
+    if (lockState.biometricEnabled && !Lock.instance.isLockedOut) {
+      final bioOk = await Lock.instance.authBio(
+        localizedReason: reason ?? tr('Unlock locked chats'),
+      );
+      if (bioOk) return true;
+    }
+    if (!mounted) return false;
+    return askPin(context, title: reason ?? tr('Unlock locked chats'));
+  }
+
+  Future<bool> _toggleSessionLock(ChatSessionRecord target) async {
+    if (_sending) return false;
+    final nextLocked = !target.locked;
+    if (nextLocked || !_lockedChatsUnlocked) {
+      final ok = await _verifyLockedChatAccess(
+        reason: nextLocked ? tr('Lock conversation') : tr('Unlock chat'),
+      );
+      if (!ok || !mounted) return false;
+    }
+
+    HapticFeedback.mediumImpact();
+    final updated = target
+        .copyWith(
+          locked: nextLocked,
+          updatedAt: DateTime.now(),
+        )
+        .sanitized();
+    final nextList = await CompanionChatStore.upsertSession(
+      updated,
+      uid: _repo?.uid,
+    );
+    try {
+      await _repo?.saveCompanionChat(updated);
+    } catch (_) {}
+    if (!mounted) return false;
+
+    setState(() {
+      _sessions = nextList;
+      if (_active.id == updated.id) {
+        if (nextLocked && !_lockedChatsUnlocked) {
+          _active = _firstUnlockedSession(nextList) ??
+              _createEmptySession(_active.mode);
+          _editingMessageId = null;
+          _showScrollToBottom = false;
+          _pendingPhotos = const [];
+          _pendingContexts = <CompanionContextKind>{};
+        } else {
+          _active = updated;
+        }
+      }
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          nextLocked
+              ? tr('Conversation moved to Locked chats.')
+              : tr('Conversation unlocked.'),
+        ),
+      ),
+    );
+    return true;
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _flushDraftNow();
     _controller.removeListener(_onControllerChanged);
     _controller.detachChatPage();
@@ -462,21 +608,26 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
       if (_loading) {
         final requestedId = widget.initialSessionId?.trim();
         final inFlight = _controller.inFlightSession;
+        final unlockedFirst = _firstUnlockedSession(loaded);
         if (requestedId != null && requestedId.isNotEmpty) {
-          if (inFlight != null && inFlight.id == requestedId) {
+          if (inFlight != null &&
+              inFlight.id == requestedId &&
+              (!inFlight.locked || _lockedChatsUnlocked)) {
             _active = inFlight;
           } else {
             final match = loaded.where((s) => s.id == requestedId);
-            if (match.isNotEmpty) {
+            if (match.isNotEmpty &&
+                (!match.first.locked || _lockedChatsUnlocked)) {
               _active = match.first;
-            } else if (loaded.isNotEmpty) {
-              _active = loaded.first;
+            } else if (unlockedFirst != null) {
+              _active = unlockedFirst;
             }
           }
-        } else if (inFlight != null) {
+        } else if (inFlight != null &&
+            (!inFlight.locked || _lockedChatsUnlocked)) {
           _active = inFlight;
-        } else if (loaded.isNotEmpty && _active.messages.isEmpty) {
-          _active = loaded.first;
+        } else if (unlockedFirst != null && _active.messages.isEmpty) {
+          _active = unlockedFirst;
         }
         _loading = false;
       }
@@ -497,19 +648,32 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
       if (!mounted) return;
       setState(() {
         _sessions = merged;
+        final unlockedFirst = _firstUnlockedSession(merged);
         final matching = merged.where((s) => s.id == _active.id);
         if (matching.isNotEmpty && !_sendingActive) {
           final updated = matching.first;
-          if (updated.updatedAt.isAfter(_active.updatedAt) ||
-              updated.messages.length > _active.messages.length) {
+          if (updated.locked && !_lockedChatsUnlocked) {
+            _active = unlockedFirst ?? _createEmptySession(_active.mode);
+            _editingMessageId = null;
+          } else if (updated.updatedAt.isAfter(_active.updatedAt) ||
+              updated.messages.length > _active.messages.length ||
+              updated.locked != _active.locked) {
             _active = updated;
           }
         } else if (_active.messages.isEmpty && merged.isNotEmpty && !_sending) {
           final requestedId = widget.initialSessionId?.trim();
           final target = (requestedId != null && requestedId.isNotEmpty)
-              ? merged.where((s) => s.id == requestedId).firstOrNull
+              ? merged
+                  .where((s) =>
+                      s.id == requestedId &&
+                      (!s.locked || _lockedChatsUnlocked))
+                  .firstOrNull
               : null;
-          _active = target ?? merged.first;
+          if (target != null) {
+            _active = target;
+          } else if (unlockedFirst != null) {
+            _active = unlockedFirst;
+          }
         }
       });
     } catch (_) {
@@ -575,9 +739,10 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
     setState(() {
       _sessions = remaining;
       if (_active.id == target.id) {
-        _active = remaining.isNotEmpty
-            ? remaining.first
-            : _createEmptySession(_active.mode);
+        final next = _lockedChatsUnlocked
+            ? (remaining.isNotEmpty ? remaining.first : null)
+            : _firstUnlockedSession(remaining);
+        _active = next ?? _createEmptySession(_active.mode);
       }
     });
   }
@@ -932,14 +1097,23 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
     HapticFeedback.selectionClick();
     final tokens = context.lunera;
     var searchQuery = '';
+    var viewingLocked = _lockedChatsUnlocked && _active.locked;
     showSheet<void>(
       context,
       StatefulBuilder(
         builder: (sheetCtx, setSheetState) {
+          final unlockedSessions =
+              _sessions.where((s) => !s.locked).toList();
+          final lockedSessions =
+              _sessions.where((s) => s.locked).toList();
+          if (viewingLocked && (!_lockedChatsUnlocked || lockedSessions.isEmpty)) {
+            viewingLocked = false;
+          }
+          final pool = viewingLocked ? lockedSessions : unlockedSessions;
           final q = searchQuery.trim().toLowerCase();
           final visibleSessions = q.isEmpty
-              ? _sessions
-              : _sessions.where((s) {
+              ? pool
+              : pool.where((s) {
                   if (s.title.toLowerCase().contains(q)) return true;
                   return s.messages.any((m) => m.text.toLowerCase().contains(q));
                 }).toList();
@@ -950,15 +1124,31 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
             children: [
               Row(
                 children: [
-                  Icon(LucideIcons.messagesSquare,
-                      size: 18, color: tokens.brandLavender),
+                  if (viewingLocked)
+                    IconButton(
+                      tooltip: tr('Back'),
+                      constraints:
+                          const BoxConstraints.tightFor(width: 34, height: 34),
+                      padding: EdgeInsets.zero,
+                      onPressed: () => setSheetState(() {
+                        viewingLocked = false;
+                        searchQuery = '';
+                      }),
+                      icon: Icon(LucideIcons.arrowLeft,
+                          size: 18, color: tokens.textPrimary),
+                    )
+                  else
+                    Icon(LucideIcons.messagesSquare,
+                        size: 18, color: tokens.brandLavender),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Row(
                       children: [
                         Flexible(
                           child: Text(
-                            tr('Conversations'),
+                            viewingLocked
+                                ? tr('Locked chats')
+                                : tr('Conversations'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: display(20, color: tokens.textPrimary),
@@ -977,7 +1167,9 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                               border: Border.all(color: tokens.border),
                             ),
                             child: Text(
-                              '${_sessions.length}/${ChatSessionRecord.maxSessions}',
+                              viewingLocked
+                                  ? '${lockedSessions.length}'
+                                  : '${_sessions.length}/${ChatSessionRecord.maxSessions}',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
@@ -989,25 +1181,113 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                       ],
                     ),
                   ),
-                  TextButton.icon(
-                    onPressed: () {
-                      Navigator.pop(sheetCtx);
-                      _startNewChat();
-                    },
-                    icon: const Icon(LucideIcons.plus, size: 16),
-                    label: Text(tr('New chat')),
-                  ),
+                  if (viewingLocked)
+                    TextButton.icon(
+                      onPressed: () {
+                        _relockLockedChats();
+                        setSheetState(() {
+                          viewingLocked = false;
+                          searchQuery = '';
+                        });
+                      },
+                      icon: const Icon(LucideIcons.lock, size: 15),
+                      label: Text(tr('Lock again')),
+                    )
+                  else
+                    TextButton.icon(
+                      onPressed: () {
+                        Navigator.pop(sheetCtx);
+                        _startNewChat();
+                      },
+                      icon: const Icon(LucideIcons.plus, size: 16),
+                      label: Text(tr('New chat')),
+                    ),
                 ],
               ),
               gap(8),
-              if (_sessions.isNotEmpty) ...[
+              if (!viewingLocked && lockedSessions.isNotEmpty) ...[
+                Material(
+                  key: const ValueKey('locked_chats_folder_tile'),
+                  color: tokens.elevatedSurface.withValues(alpha: 0.72),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(
+                      color: tokens.brandLavender.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 2,
+                    ),
+                    leading: Icon(
+                      _lockedChatsUnlocked
+                          ? LucideIcons.lockOpen
+                          : LucideIcons.lock,
+                      size: 17,
+                      color: tokens.brandLavender,
+                    ),
+                    title: Text(
+                      tr('Locked chats'),
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tokens.primary.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '${lockedSessions.length}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: tokens.brandLavender,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(LucideIcons.chevronRight,
+                            size: 16, color: tokens.textSecondary),
+                      ],
+                    ),
+                    onTap: () async {
+                      if (!_lockedChatsUnlocked) {
+                        final ok = await _verifyLockedChatAccess();
+                        if (!ok || !mounted || !sheetCtx.mounted) return;
+                        setState(() => _lockedChatsUnlocked = true);
+                      }
+                      setSheetState(() {
+                        viewingLocked = true;
+                        searchQuery = '';
+                      });
+                    },
+                  ),
+                ),
+                gap(8),
+              ],
+              if (pool.isNotEmpty) ...[
                 TextField(
                   key: const ValueKey('history_search_field'),
                   onChanged: (v) => setSheetState(() => searchQuery = v),
                   style: TextStyle(fontSize: 13, color: tokens.textPrimary),
                   decoration: InputDecoration(
                     isDense: true,
-                    hintText: tr('Search conversations...'),
+                    hintText: viewingLocked
+                        ? tr('Search locked chats...')
+                        : tr('Search conversations...'),
                     prefixIcon: Icon(
                       LucideIcons.search,
                       size: 16,
@@ -1030,6 +1310,15 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Text(
                     tr('No saved conversations yet. Start talking whenever you feel ready.'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: tokens.textSecondary, fontSize: 13),
+                  ),
+                )
+              else if (pool.isEmpty && !viewingLocked)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Text(
+                    tr('All saved conversations are currently locked.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: tokens.textSecondary, fontSize: 13),
                   ),
@@ -1076,7 +1365,7 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                         clipBehavior: Clip.antiAlias,
                         child: ListTile(
                           contentPadding:
-                              const EdgeInsets.fromLTRB(14, 4, 4, 4),
+                              const EdgeInsets.fromLTRB(12, 4, 4, 4),
                           onTap: () {
                             Navigator.pop(ctx);
                             if (_sending) return;
@@ -1116,14 +1405,39 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
+                                tooltip: s.locked
+                                    ? tr('Unlock chat')
+                                    : tr('Lock chat'),
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 30,
+                                  height: 32,
+                                ),
+                                padding: EdgeInsets.zero,
+                                icon: Icon(
+                                  s.locked
+                                      ? LucideIcons.lockOpen
+                                      : LucideIcons.lock,
+                                  size: 14.5,
+                                  color: s.locked
+                                      ? tokens.brandLavender
+                                      : tokens.textSecondary,
+                                ),
+                                onPressed: () async {
+                                  final changed = await _toggleSessionLock(s);
+                                  if (changed && sheetCtx.mounted) {
+                                    setSheetState(() {});
+                                  }
+                                },
+                              ),
+                              IconButton(
                                 tooltip: tr('Rename conversation'),
                                 constraints: const BoxConstraints.tightFor(
-                                  width: 34,
-                                  height: 34,
+                                  width: 30,
+                                  height: 32,
                                 ),
                                 padding: EdgeInsets.zero,
                                 icon: Icon(LucideIcons.pencil,
-                                    size: 15, color: tokens.textSecondary),
+                                    size: 14.5, color: tokens.textSecondary),
                                 onPressed: () async {
                                   final renamed =
                                       await _openRenameSessionDialog(ctx, s);
@@ -1139,13 +1453,12 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                                 IconButton(
                                   tooltip: tr('Summarize to Journal'),
                                   constraints: const BoxConstraints.tightFor(
-                                    width: 34,
-                                    height: 34,
+                                    width: 30,
+                                    height: 32,
                                   ),
                                   padding: EdgeInsets.zero,
                                   icon: Icon(LucideIcons.bookHeart,
-                                      size: 15.5,
-                                      color: tokens.brandLavender),
+                                      size: 15, color: tokens.brandLavender),
                                   onPressed: () async {
                                     Navigator.pop(ctx);
                                     if (mounted) {
@@ -1159,12 +1472,12 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                               IconButton(
                                 tooltip: tr('Delete conversation'),
                                 constraints: const BoxConstraints.tightFor(
-                                  width: 34,
-                                  height: 34,
+                                  width: 30,
+                                  height: 32,
                                 ),
                                 padding: EdgeInsets.zero,
                                 icon: Icon(LucideIcons.trash2,
-                                    size: 15.5, color: tokens.textSecondary),
+                                    size: 15, color: tokens.textSecondary),
                                 onPressed: () async {
                                   final action = await showDialog<String>(
                                     context: ctx,
@@ -1348,13 +1661,30 @@ class _CompanionChatPageState extends State<CompanionChatPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              tr('Chatroom'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: display(16.5,
-                                  weight: FontWeight.w700,
-                                  color: tokens.textPrimary),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    tr('Chatroom'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: display(16.5,
+                                        weight: FontWeight.w700,
+                                        color: tokens.textPrimary),
+                                  ),
+                                ),
+                                if (_active.locked) ...[
+                                  const SizedBox(width: 6),
+                                  Tooltip(
+                                    message: tr('Locked chat'),
+                                    child: Icon(
+                                      LucideIcons.lock,
+                                      size: 13.5,
+                                      color: accent,
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                             Text(
                               _sendingActive

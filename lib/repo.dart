@@ -1241,6 +1241,7 @@ class Repo {
         final msgs = r['messages'];
         return r['title'] is String &&
             _isValidDate(r['updatedAt']) &&
+            (r['locked'] == null || r['locked'] is bool) &&
             msgs is List &&
             msgs.every((m) =>
                 m is Map &&

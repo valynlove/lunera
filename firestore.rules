@@ -138,6 +138,7 @@ rules_version = '2';
 //   - createdAt: timestamp | ISO-8601 string (required)
 //   - updatedAt: timestamp | ISO-8601 string (required)
 //   - messages: list (required, <= 120)
+//   - locked: bool (optional/nullable)
 //
 // Document: users/{uid}/companionProfile/main
 //   - nickname: string (required, 0..80)
@@ -527,13 +528,14 @@ service cloud.firestore {
 
     function isValidCompanionChat(data) {
       return hasOnlyAllowedFields(data, [
-          'title', 'mode', 'createdAt', 'updatedAt', 'messages'
+          'title', 'mode', 'createdAt', 'updatedAt', 'messages', 'locked'
         ]) &&
         isReqString(data, 'title', 0, 120) &&
         'mode' in data && data.mode is string && data.mode in ['listen', 'discuss'] &&
         isReqDate(data, 'createdAt') &&
         isReqDate(data, 'updatedAt') &&
-        'messages' in data && data.messages is list && data.messages.size() <= 120;
+        'messages' in data && data.messages is list && data.messages.size() <= 120 &&
+        isOptBool(data, 'locked');
     }
 
     function isValidCompanionProfile(data) {

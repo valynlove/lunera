@@ -2994,4 +2994,21 @@ const Map<String, String> idStrings = {
   'Include photos from chat': 'Sertakan foto dari obrolan',
   'Fill in at least one: mood, symptoms, body changes, a note, or a photo.':
       'Isi minimal satu: suasana hati, gejala, perubahan tubuh, catatan, atau foto.',
+  'App PIN required': 'PIN Aplikasi diperlukan',
+  'Set up an App PIN in Security first to lock private conversations. Your locked chats use your existing PIN and biometrics.':
+      'Aktifkan PIN Aplikasi di Keamanan terlebih dahulu untuk mengunci obrolan pribadi. Obrolan terkunci memakai PIN dan biometrik yang sudah ada.',
+  'Open Security': 'Buka Keamanan',
+  'Unlock locked chats': 'Buka obrolan terkunci',
+  'Lock conversation': 'Kunci obrolan',
+  'Unlock chat': 'Buka kunci obrolan',
+  'Lock chat': 'Kunci obrolan',
+  'Locked chat': 'Obrolan terkunci',
+  'Locked chats': 'Obrolan terkunci',
+  'Lock again': 'Kunci lagi',
+  'Search locked chats...': 'Cari obrolan terkunci...',
+  'Conversation moved to Locked chats.':
+      'Obrolan dipindahkan ke Obrolan terkunci.',
+  'Conversation unlocked.': 'Kunci obrolan dibuka.',
+  'All saved conversations are currently locked.':
+      'Semua obrolan tersimpan sedang terkunci.',
 };

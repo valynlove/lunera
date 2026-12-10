@@ -621,6 +621,7 @@ class ChatSessionRecord {
     required this.createdAt,
     required this.updatedAt,
     required this.messages,
+    this.locked = false,
   });
 
   static const int maxMessagesPerSession = 120;
@@ -633,6 +634,7 @@ class ChatSessionRecord {
   final DateTime createdAt;
   final DateTime updatedAt;
   final List<ChatMessage> messages;
+  final bool locked;
 
   bool get isEmpty => messages.isEmpty;
 
@@ -648,6 +650,7 @@ class ChatSessionRecord {
     DateTime? createdAt,
     DateTime? updatedAt,
     List<ChatMessage>? messages,
+    bool? locked,
   }) =>
       ChatSessionRecord(
         id: id ?? this.id,
@@ -656,6 +659,7 @@ class ChatSessionRecord {
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         messages: messages ?? this.messages,
+        locked: locked ?? this.locked,
       );
 
   /// Creates a clean, capped copy safe for local storage and Firestore.
@@ -686,6 +690,7 @@ class ChatSessionRecord {
         'createdAt': createdAt.toUtc().toIso8601String(),
         'updatedAt': updatedAt.toUtc().toIso8601String(),
         'messages': [for (final m in messages) m.toMap()],
+        if (locked) 'locked': true,
       };
 
   static ChatSessionRecord fromMap(Map<String, dynamic> m) {
@@ -708,6 +713,7 @@ class ChatSessionRecord {
       createdAt: created,
       updatedAt: updated,
       messages: parsedMsgs,
+      locked: m['locked'] == true,
     );
   }
 
