@@ -1347,10 +1347,23 @@ void main() {
 
       final enItems = snap.buildItems(lang: 'en');
       final idItems = snap.buildItems(lang: 'id');
-      expect(enItems.length, 8);
-      expect(idItems.length, 8);
+      expect(enItems.length, 9);
+      expect(idItems.length, 9);
       expect(enItems.every((i) => i.hasData), isTrue);
       expect(idItems.every((i) => i.hasData), isTrue);
+
+      // Everyday categories strictly exclude medication & supply names.
+      final everydayKinds = {
+        for (final k in CompanionContextKind.values)
+          if (!k.isCareDetail) k,
+      };
+      final everydayEn = snap.buildAttachedBlock(everydayKinds, lang: 'en');
+      final everydayId = snap.buildAttachedBlock(everydayKinds, lang: 'id');
+      for (final block in [everydayEn, everydayId]) {
+        expect(block, isNot(contains('PRIVATE_MED_NAME')));
+        expect(block, isNot(contains('PRIVATE_SUPPLY_BRAND')));
+        expect(block, isNot(contains('PRIVATE_DIARY_MUST_NOT_APPEAR')));
+      }
 
       final fullEn = snap.buildAttachedBlock(
         CompanionContextKind.values.toSet(),
@@ -1361,20 +1374,151 @@ void main() {
         lang: 'id',
       );
 
+      // Private free-text diary & notes NEVER leak even when all 9 categories are selected.
       for (final block in [fullEn, fullId]) {
         expect(block, isNot(contains('PRIVATE_DIARY_MUST_NOT_APPEAR')));
-        expect(block, isNot(contains('PRIVATE_MED_NAME')));
         expect(block, isNot(contains('PRIVATE_WORKOUT_NOTE')));
         expect(block, isNot(contains('PRIVATE_MILESTONE_NOTE')));
-        expect(block, isNot(contains('PRIVATE_SUPPLY_BRAND')));
         expect(block, isNot(contains('PRIVATE_BODY_NOTE')));
         expect(block, isNot(contains('PRIVATE_LAB_NOTE')));
       }
+      // Opt-in Active Regimen & Supplies include actionable names only when explicitly chosen.
+      expect(fullEn, contains('Active regimen:'));
+      expect(fullEn, contains('PRIVATE_MED_NAME'));
+      expect(fullEn, contains('PRIVATE_SUPPLY_BRAND'));
       expect(fullEn, contains('Gentle Lower Body'));
       expect(fullEn, contains('189 Hz'));
+      expect(fullEn, contains('soft high'));
       expect(fullEn, contains('165 pg/mL'));
+      expect(fullId, contains('Terapi aktif:'));
       expect(fullId, contains('Latihan Suara'));
       expect(fullId, contains('Ritme & Lab'));
+    });
+
+    test(
+        'systemPromptFor supports non-judgmental DIY HRT harm-reduction and active attachment use',
+        () {
+      final prompt = CompanionChatService.systemPromptFor(
+        ChatMode.listen,
+        const CompanionProfile(),
+        2,
+        'id',
+      );
+      expect(prompt, contains('DIY HRT'));
+      expect(prompt, contains('Harm-Reduction'));
+      expect(prompt, contains('Never scold'));
+      expect(prompt, contains('[Shared Lunera Context]'));
+      // Core crisis & non-judgmental photo boundaries remain intact.
+      expect(prompt, contains('119 ext 8'));
+      expect(prompt, contains('never judge or rank physical appearance'));
+    });
+
+    test(
+        'LuneraContextSnapshot enriches multi-hormone labs (nmol/L + targets), combination regimen, mood body tags & body WHR while stripping notes',
+        () {
+      final now = DateTime(2026, 12, 14, 18, 0);
+      final snap = LuneraContextSnapshot(
+        now: now,
+        prefs: const Prefs(units: {'estradiol': 'nmol/L'}),
+        therapies: [
+          Therapy(
+            id: 't_combo',
+            hormoneId: 'estradiol',
+            name: 'Cyclofem',
+            compound: 'ec_inj',
+            dose: 5,
+            doseUnit: 'mg',
+            start: now.subtract(const Duration(days: 60)),
+            everyDays: 28,
+            route: 'inj',
+            injType: 'im',
+            pk: 'e2_cypionate',
+            secondaryHormoneId: 'progesterone',
+            secondaryCompound: 'mpa_comp',
+            secondaryDose: 25,
+            secondaryDoseUnit: 'mg',
+            secondaryPk: 'mpa_susp',
+          ),
+        ],
+        logs: [
+          DoseLog(
+            id: 'l_combo',
+            therapyId: 't_combo',
+            at: now.subtract(const Duration(days: 5)),
+            dose: 5,
+            secondaryDose: 25,
+            note: 'PRIVATE_DOSE_NOTE',
+          ),
+        ],
+        journal: [
+          JournalEntry(
+            id: 'j_body',
+            at: now.subtract(const Duration(days: 1)),
+            mood: 'calm',
+            symptoms: const ['fatigue'],
+            body: const {'Skin': 'Smoother', 'Breasts': 'Tender'},
+            text: 'SECRET_DIARY_LINE',
+          ),
+        ],
+        labs: [
+          Lab(
+            id: 'lab_e2',
+            hormoneId: 'estradiol',
+            at: now.subtract(const Duration(days: 10)),
+            value: 0.73,
+            unit: 'nmol/L',
+            note: 'SECRET_E2_NOTE',
+          ),
+          Lab(
+            id: 'lab_t',
+            hormoneId: 'testosterone',
+            at: now.subtract(const Duration(days: 10)),
+            value: 32,
+            unit: 'ng/dL',
+            note: 'SECRET_T_NOTE',
+          ),
+        ],
+        targets: const {
+          'estradiol': [100.0, 250.0],
+          'testosterone': [0.0, 50.0],
+        },
+        measurements: [
+          BodyMeasurement(
+            id: 'bm1',
+            at: now.subtract(const Duration(days: 2)),
+            bust: 88,
+            waist: 70,
+            hips: 94,
+            shoulder: 40,
+            weight: 60,
+            note: 'SECRET_MEASURE_NOTE',
+          ),
+        ],
+      );
+
+      final blockId = snap.buildAttachedBlock(
+        {
+          CompanionContextKind.regimen,
+          CompanionContextKind.labs,
+          CompanionContextKind.mood,
+          CompanionContextKind.body,
+        },
+        lang: 'id',
+      );
+      expect(blockId, contains('Cyclofem'));
+      expect(blockId, contains('Medroxyprogesterone acetate (MPA) 25 mg'));
+      expect(blockId, contains('injeksi IM'));
+      expect(blockId, contains('Estradiol 0.73 nmol/L'));
+      expect(blockId, contains('Testosterone 32 ng/dL'));
+      expect(blockId, contains('[dalam target]'));
+      expect(blockId, contains('est. Estradiol'));
+      expect(blockId, contains('Skin: Smoother'));
+      expect(blockId, contains('WHR 0.74'));
+      expect(blockId, isNot(contains('PRIVATE_DOSE_NOTE')));
+      expect(blockId, isNot(contains('SECRET_DIARY_LINE')));
+      expect(blockId, isNot(contains('SECRET_E2_NOTE')));
+      expect(blockId, isNot(contains('SECRET_T_NOTE')));
+      expect(blockId, isNot(contains('SECRET_MEASURE_NOTE')));
     });
 
     test(

@@ -4,6 +4,15 @@ All notable changes to **Lunera**, a private offline-first personal wellness and
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.22] - 2026-12-14
+
+### Added
+- **Opt-In Active Regimen Attachment (`lib/companion_context.dart`, `lib/ui/sanctuary/companion_chat_page.dart`, `lib/l10n_id.dart`, `test/companion_chat_test.dart`):** Added a strictly opt-in **Active Regimen** (*Terapi Aktif*) category inside Chatroom's collapsible *Care & tracking data* drawer so users can choose to share their active therapies, compounds, doses, routes, schedules, and combination components for a single message (with verbatim preview before sending) while keeping *Today's Routine* completely free of medication names.
+
+### Changed
+- **Open, Evidence-Informed & DIY HRT Harm-Reduction Companion Prompt (`lib/companion_chat.dart`, `test/companion_chat_test.dart`):** Refined `CompanionChatService.systemPromptFor()` to eliminate overly rigid *"just ask a doctor"* deflections when discussing HRT pharmacology, regimens, compounds (e.g. estradiol monotherapy, bioidentical progesterone vs. synthetic progestins like MPA/CPA, anti-androgens), lab interpretation, or budget-conscious lab priorities—supporting users navigating DIY HRT due to financial or environmental barriers with zero judgment and clear harm-reduction red flags, while instructing the companion to actively connect details from attached `[Shared Lunera Context]` summaries and photos and keeping core crisis & privacy boundaries intact.
+- **Richer Privacy-Respecting Chatroom Context Attachments (`lib/companion_context.dart`, `test/companion_chat_test.dart`):** Enriched all 8 existing on-device context summaries so the companion truly understands each opted-in attachment without ever leaking free-text journal entries, private notes, photos, audio, or credentials—including multi-hormone latest lab values with `fmtHormone()` `nmol/L` precision, target status, and live PK estimates in *Hormone Rhythm & Labs*; actionable low-stock & vial beyond-use item details in *Supplies & Stock*; body-change tags in *Mood & Check-in*; 7-day adherence & overdue counts in *Today's Routine*; full core metrics & WHR in *Body & Sizes*; session mode/effort in *Workout & Movement*; pitch category & context tag in *Voice Practice*; and up to 3 recent milestone titles in *Journey & Milestones*.
+
 ## [3.0.21] - 2026-12-14
 
 ### Added

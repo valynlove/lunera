@@ -3279,9 +3279,10 @@ class _CompanionAttachSheetState extends State<_CompanionAttachSheet> {
         CompanionContextKind.workout => LucideIcons.dumbbell,
         CompanionContextKind.voice => LucideIcons.audioLines,
         CompanionContextKind.journey => LucideIcons.sparkles,
+        CompanionContextKind.regimen => LucideIcons.pill,
+        CompanionContextKind.labs => LucideIcons.activity,
         CompanionContextKind.supplies => LucideIcons.package,
         CompanionContextKind.body => LucideIcons.ruler,
-        CompanionContextKind.labs => LucideIcons.activity,
       };
 
   Widget _buildContextRow(
@@ -3595,7 +3596,7 @@ class _CompanionAttachSheetState extends State<_CompanionAttachSheet> {
         // 2. Five Everyday Lunera Context Rows
         for (final item in dailyItems) _buildContextRow(tokens, item),
 
-        // 3. Progressive Disclosure Accordion for Care & Tracking (3)
+        // 3. Progressive Disclosure Accordion for Care & Tracking
         InkWell(
           onTap: () {
             HapticFeedback.selectionClick();
@@ -3624,8 +3625,8 @@ class _CompanionAttachSheetState extends State<_CompanionAttachSheet> {
                 Expanded(
                   child: Text(
                     careSelectedCount > 0
-                        ? '${tr('Care & tracking data (3)')} · $careSelectedCount'
-                        : tr('Care & tracking data (3)'),
+                        ? '${tr('Care & tracking data ({0})', [careItems.length])} · $careSelectedCount'
+                        : tr('Care & tracking data ({0})', [careItems.length]),
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,

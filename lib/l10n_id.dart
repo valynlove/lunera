@@ -2687,6 +2687,7 @@ const Map<String, String> idStrings = {
   'EXIF metadata is removed automatically.':
       'Metadata EXIF dihapus secara otomatis.',
   'Care & tracking data (3)': 'Data perawatan & pelacakan (3)',
+  'Care & tracking data ({0})': 'Data perawatan & pelacakan ({0})',
   'Preview shared summary': 'Lihat ringkasan yang dibagikan',
   'Preview shared summary ({0})': 'Lihat ringkasan yang dibagikan ({0})',
   'On-device': 'Disusun di perangkat',

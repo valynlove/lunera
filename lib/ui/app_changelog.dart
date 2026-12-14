@@ -42,10 +42,32 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
-      version: '3.0.21',
+      version: '3.0.22',
       dateEn: 'December 14, 2026',
       dateId: '14 Desember 2026',
       isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.changed,
+          textEn:
+              'More Open, Evidence-Informed & DIY HRT Harm-Reduction Chatroom: Relaxed overly rigid deflections so your companion can thoroughly discuss HRT regimens, compounds (such as bioidentical progesterone vs. MPA/CPA, monotherapy, and anti-androgens), bloodwork interpretation, and harm-reduction safety without lecturing—while staying honest about biological variability and keeping crisis & privacy safeguards intact.',
+          textId:
+              'Chatroom Lebih Terbuka, Berbasis Bukti & Ramah Harm-Reduction DIY HRT: Melonggarkan batasan kaku agar temanmu bisa membahas mendalam seputar regimen HRT, senyawa (seperti progesteron bioidentik vs MPA/CPA, monoterapi, dan anti-androgen), pembacaan hasil tes darah, serta keamanan harm-reduction tanpa menghakimi—tetap jujur soal variasi biologis serta menjaga batas krisis & privasi.',
+        ),
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Opt-In Active Regimen Attachment & Richer On-Device Context: Added an optional Active Regimen category in Chatroom\'s Care & tracking attach drawer (with verbatim preview before sending) and enriched all context summaries—multi-hormone latest labs with target status & live PK estimates, low-stock supply names, mood body-change tags, 7-day routine adherence, full core measurements & WHR, workout effort, and voice pitch category—while strictly excluding free-text diaries and private notes.',
+          textId:
+              'Lampiran Opt-In Terapi Aktif & Konteks Lampiran Lebih Kaya: Menambahkan opsi Terapi Aktif di menu lampiran Care & tracking Chatroom (dengan pratinjau penuh sebelum dikirim) serta memperkaya seluruh kategori konteks—lab terbaru multi-hormon lengkap dengan status target & estimasi PK, nama stok yang menipis, tag perubahan tubuh di Mood, kepatuhan 7 hari di Rutinitas, ukuran inti & WHR di Tubuh, intensitas Workout, serta kategori suara—tetap tanpa membocorkan teks curhatan jurnal maupun catatan pribadi.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
+      version: '3.0.21',
+      dateEn: 'December 14, 2026',
+      dateId: '14 Desember 2026',
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.added,
