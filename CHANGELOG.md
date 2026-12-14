@@ -4,6 +4,17 @@ All notable changes to **Lunera**, a private offline-first personal wellness and
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.21] - 2026-12-14
+
+### Added
+- **Estradiol Patch Pharmacokinetic Simulation (`lib/sim.dart`, `lib/models.dart`, `lib/ui/sheets.dart`, `test/sim_test.dart`):** Added transdermal estradiol patch simulation using the MIT-licensed `estrannaise.js` 3-compartment Bateman release-and-removal model (`e2_patch` compound preset & PK profile) for release-rate patches (`µg/day`, `mcg/day`, `µg/hari`), automatically selecting twice-weekly vs once-weekly parameters from median log intervals (with schedule cadence fallback on a single log), modeling post-removal decay via `daysWorn`, and joining logged patches smoothly with upcoming projected patch changes via `intakesWithProjection()`.
+- **Estradiol `nmol/L` Unit with 2-Decimal Precision & Relative Chart Scaling (`lib/models.dart`, `lib/ui/levels/`, `lib/widget_sync.dart`, `lib/doctor_report.dart`, `lib/cycle_insights.dart`, `lib/ui/care_card_sheet.dart`, `lib/ui/journey_timeline_page.dart`, `test/models_test.dart`):** Added `nmol/L` (`1 nmol/L = 1000 pmol/L ≈ 272.41 pg/mL`) to Estradiol units along with a unit-aware `fmtHormone()` helper rendering 2 decimal places across level cards, charts, tooltips, lab history, target dialogs, doctor reports, care cards, and Android Home Screen widgets, and replaced fixed `+1` chart headroom with relative padding so sub-`1 nmol/L` curves render cleanly.
+- **Custom HRT Start Date (`lib/models.dart`, `lib/schedule.dart`, `lib/repo.dart`, `firestore.rules`, `lib/ui/settings_page.dart`, `lib/ui/history.dart`, `lib/ui/more.dart`, `lib/ui/profile_page.dart`, `lib/ui/moments_page.dart`, `lib/widget_sync.dart`, `lib/companion_context.dart`, `test/schedule_test.dart`, `test/repo_test.dart`):** Added an optional, backward-compatible `hrtStartDate` override in `Prefs` (omitted when `null`, validated in `Repo.validate()` and `firestore.rules`) with a date picker and reset control under *Settings → Units & Schedule*, wired across History, Profile, More, Moments, Home Screen widgets, and Companion context via centralized `effectiveHrtStart()`.
+- **Always-Visible Core Hormones & Other Lab Markers Strip on Levels (`lib/ui/levels/levels_page.dart`, `lib/ui/levels/level_panel.dart`, `lib/ui/levels/lab_sheet.dart`, `test/widget_test.dart`):** Kept both **Estradiol** and **Testosterone** visible as first-class cards on the **Levels** tab whenever any therapy, lab, or target exists—even before logging a blood test—complete with configured target display, pre-selected one-tap *Add Lab* shortcut (`LabSheet(initialHormoneId: ...)`), and a compact *Other Lab Markers* chip strip (`LH`, `FSH`, `Prolactin`, `Progesterone`) for quick tracking.
+
+### Fixed
+- **Stale & Already-Logged Dose Notification Tap Guard (`lib/notifications.dart`, `lib/ui/shell.dart`, `lib/ui/sheets.dart`, `test/notifications_test.dart`):** Added `resolveQuickDoseNotification()` to prevent tapping an already-logged or expired dose reminder from silently opening an unlinked `DoseSheet` (preventing accidental duplicate entries), extended pending slot resolution to 7 days, and displayed the scheduled date alongside the time in `DoseSheet` whenever logging a previous day's slot.
+
 ## [3.0.20] - 2026-12-10
 
 ### Added

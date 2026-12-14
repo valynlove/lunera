@@ -436,6 +436,77 @@ void main() {
       expect(profile.skippedDateIso, isNotNull);
       AppNotifier.pendingWorkoutNotifyAction.value = null;
     });
+
+    test('resolveQuickDoseNotification binds previous-day pending slot and blocks already-logged or expired reminders', () {
+      final today = DateTime.now();
+      final yesterday = DateTime(today.year, today.month, today.day - 1, 8, 0);
+      final tenDaysAgo = DateTime(today.year, today.month, today.day - 10, 8, 0);
+      final dailyTherapy = Therapy(
+        id: 't_daily',
+        hormoneId: 'estradiol',
+        name: 'Progynova',
+        dose: 2,
+        doseUnit: 'mg',
+        start: DateTime(today.year, today.month, today.day - 20),
+        kind: 'interval',
+        everyDays: 1,
+        times: const ['08:00'],
+        route: 'oral',
+      );
+      final yesterdayKey =
+          '${yesterday.year}-${yesterday.month.toString().padLeft(2, '0')}-${yesterday.day.toString().padLeft(2, '0')} 08:00';
+      final oldKey =
+          '${tenDaysAgo.year}-${tenDaysAgo.month.toString().padLeft(2, '0')}-${tenDaysAgo.day.toString().padLeft(2, '0')} 08:00';
+
+      // Yesterday's pending notification binds specifically to yesterday's slot (not today)
+      final openRes = resolveQuickDoseNotification(
+        therapyId: 't_daily',
+        targetSlotKey: yesterdayKey,
+        therapies: [dailyTherapy],
+        logs: const [],
+        prefs: const Prefs(),
+      );
+      expect(openRes.kind, equals(QuickDoseResolutionKind.openSlot));
+      expect(openRes.slot, isNotNull);
+      expect(openRes.slot!.at.day, equals(yesterday.day));
+
+      // Already logged slot returns alreadyLogged instead of opening a fresh DoseSheet
+      final loggedRes = resolveQuickDoseNotification(
+        therapyId: 't_daily',
+        targetSlotKey: yesterdayKey,
+        therapies: [dailyTherapy],
+        logs: [
+          DoseLog(
+            id: 'log_y',
+            therapyId: 't_daily',
+            at: yesterday,
+            slot: yesterdayKey,
+          ),
+        ],
+        prefs: const Prefs(),
+      );
+      expect(loggedRes.kind, equals(QuickDoseResolutionKind.alreadyLogged));
+
+      // Stale notification older than lookback returns expiredSlot
+      final expiredRes = resolveQuickDoseNotification(
+        therapyId: 't_daily',
+        targetSlotKey: oldKey,
+        therapies: [dailyTherapy],
+        logs: const [],
+        prefs: const Prefs(),
+      );
+      expect(expiredRes.kind, equals(QuickDoseResolutionKind.expiredSlot));
+
+      // Unknown therapy returns missingTherapy
+      final missingRes = resolveQuickDoseNotification(
+        therapyId: 'unknown',
+        targetSlotKey: yesterdayKey,
+        therapies: [dailyTherapy],
+        logs: const [],
+        prefs: const Prefs(),
+      );
+      expect(missingRes.kind, equals(QuickDoseResolutionKind.missingTherapy));
+    });
   });
 }
 

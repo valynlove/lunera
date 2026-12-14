@@ -34,26 +34,202 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
     final f = p.units[u] ?? 1.0; // nilai tampil = nilai dasar / f
     final intakes = intakesFor(widget.hormoneId, ths, logs);
     final hasSim = intakes.isNotEmpty;
+    final hasTherapyPk = ths.any((t) =>
+        (t.hormoneId == widget.hormoneId && pkOf(t.pk) != null) ||
+        (t.secondaryHormoneId == widget.hormoneId &&
+            pkOf(t.secondaryPk) != null));
     final projected = project && off == 0
         ? projectedIntakes(widget.hormoneId, ths, logs, prefs)
         : const <Intake>[];
+    final chartIntakes = project && off == 0
+        ? intakesWithProjection(widget.hormoneId, ths, logs, prefs)
+        : intakes;
+    final hColor = hormoneColor(widget.hormoneId);
 
     Widget box(List<Widget> kids) => GlassHeroCard(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
           radius: R.card,
-          accentColor: hormoneColor(widget.hormoneId),
+          accentColor: hColor,
           child: Column(
               crossAxisAlignment: CrossAxisAlignment.start, children: kids),
         );
 
     if (!hasSim && labs.isEmpty) {
+      final targetText = band == null
+          ? null
+          : '${tr('Target')}: ${fmtHormone(band[0] / f, widget.hormoneId, u)}–${fmtHormone(band[1] / f, widget.hormoneId, u)} $u';
+      if (widget.compact) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: AppCard(
+            padding: const EdgeInsets.all(20),
+            accentColor: hColor,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => HormonePage(widget.hormoneId)));
+            },
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: hColor,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: hColor.withValues(alpha: 0.6),
+                                  blurRadius: 6,
+                                  spreadRadius: 1,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              p.name,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: C.mist,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        hasTherapyPk
+                            ? tr('Log your first dose to see estimated levels')
+                            : tr('No blood test logged yet'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Pastel.mist.withValues(alpha: 0.85),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      gap(8),
+                      Text.rich(
+                        TextSpan(
+                          text: '—',
+                          style: display(32,
+                              color: C.mist.withValues(alpha: 0.55)),
+                          children: [
+                            TextSpan(
+                              text: ' $u',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Pastel.cream.withValues(alpha: 0.78),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (targetText != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          targetText,
+                          style: tabular(TextStyle(
+                            fontSize: 11.5,
+                            color: Pastel.mint.withValues(alpha: 0.90),
+                            fontWeight: FontWeight.w600,
+                          )),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                FilledButton.tonalIcon(
+                  onPressed: () {
+                    HapticFeedback.lightImpact();
+                    showSheet(
+                      context,
+                      LabSheet(initialHormoneId: widget.hormoneId),
+                    );
+                  },
+                  icon: const Icon(LucideIcons.plus, size: 15),
+                  label: Text(tr('Add Lab')),
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
       return box([
-        Text(tr('Estimated {0}', [p.name]),
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700)),
+        Row(
+          children: [
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: hColor,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: hColor.withValues(alpha: 0.6),
+                    blurRadius: 6,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                hasTherapyPk ? tr('Estimated {0}', [p.name]) : p.name,
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700, color: C.mist),
+              ),
+            ),
+          ],
+        ),
         gap(8),
         Text(
-            tr('Log your first dose on the Home tab to see estimated levels.')),
+          hasTherapyPk
+              ? tr('Log your first dose on the Home tab to see estimated levels.')
+              : tr('No blood test results logged for {0} yet. Add a lab result to track your levels over time.',
+                  [p.name]),
+          style: TextStyle(color: Pastel.mist.withValues(alpha: 0.88)),
+        ),
+        if (targetText != null) ...[
+          gap(8),
+          Text(
+            targetText,
+            style: tabular(TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Pastel.mint,
+            )),
+          ),
+        ],
+        gap(14),
+        FilledButton.tonalIcon(
+          onPressed: () {
+            HapticFeedback.lightImpact();
+            showSheet(context, LabSheet(initialHormoneId: widget.hormoneId));
+          },
+          icon: const Icon(LucideIcons.plus, size: 16),
+          label: Text(tr('Add Lab Result')),
+        ),
       ]);
     }
 
@@ -74,7 +250,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
           days: off == 0 ? (hasSim ? (project ? 60 : 14) : 1) : 1));
     }
     final total = to.difference(from).inMinutes / 1440;
-    final sim = simSpots([...intakes, ...projected], from, to,
+    final sim = simSpots(chartIntakes, from, to,
         scale: scale / f, n: math.max(40, math.min(1200, (total * 8).round())));
     final visibleLabs = [
       for (final l in labs)
@@ -90,7 +266,11 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
       ...dots.map((s) => s.y),
       ...?bandD
     ];
-    final top = (ys.isEmpty ? 10.0 : ys.reduce(math.max)) * 1.15 + 1;
+    final twoDec = usesTwoDecimals(widget.hormoneId, u);
+    final maxVal = ys.isEmpty ? 10.0 : ys.reduce(math.max);
+    final top = maxVal <= 0
+        ? (twoDec ? 1.0 : 10.0)
+        : maxVal * 1.15 + (twoDec ? 0.05 : 1.0);
     final nowX =
         (now.difference(from).inMinutes / 1440).clamp(0.0, total).toDouble();
     final journal = ref.watch(journalProvider).value ?? <JournalEntry>[];
@@ -107,7 +287,6 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
     final moodBar =
         drawMood ? (sim.isNotEmpty ? 1 : 0) + (dots.isNotEmpty ? 1 : 0) : -1;
 
-    final hColor = hormoneColor(widget.hormoneId);
     final tokens = context.lunera;
     final chart = RepaintBoundary(
       child: LineChart(LineChartData(
@@ -130,7 +309,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
         leftTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            reservedSize: 38,
+            reservedSize: twoDec ? 44 : 38,
             getTitlesWidget: (v, m) {
               if (v == m.max || v == m.min && v != 0) {
                 return const SizedBox.shrink();
@@ -138,7 +317,9 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
               return Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: Text(
-                  v >= 100 ? v.round().toString() : fmt(v),
+                  twoDec
+                      ? (v == 0 ? '0' : v.toStringAsFixed(2))
+                      : (v >= 100 ? v.round().toString() : fmt(v)),
                   style: tabular(TextStyle(
                     fontSize: 10.5,
                     color: tokens.textSecondary.withValues(alpha: 0.78),
@@ -221,8 +402,8 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
                 s.barIndex == moodBar
                     ? tr(moods[moodEntries[s.spotIndex].mood]?.$1 ?? '')
                     : (s.barIndex == dotBar && s.spotIndex < visibleLabs.length
-                        ? '${visibleLabs[s.spotIndex].prefix}${fmt(s.y)} $u'
-                        : '${fmt(s.y)} $u'),
+                        ? '${visibleLabs[s.spotIndex].prefix}${fmtHormone(s.y, widget.hormoneId, u)} $u'
+                        : '${fmtHormone(s.y, widget.hormoneId, u)} $u'),
                 tabular(TextStyle(
                   color: tokens.textPrimary,
                   fontWeight: FontWeight.w700,
@@ -344,9 +525,8 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
     )),
     );
 
-    String lvl(double v) => widget.hormoneId == 'progesterone'
-        ? (v < 1 ? v.toStringAsFixed(2) : v.toStringAsFixed(1))
-        : (v >= 20 ? '${v.round()}' : fmt(v));
+    String lvl(double v) =>
+        fmtHormone(v, widget.hormoneId, u, estimate: true);
     final est = hasSim ? levelAt(intakes, now) * scale / f : null;
     final estText = est == null ? '' : lvl(est);
     final pt = !widget.compact && hasSim ? peakTrough(sim) : null;
@@ -448,7 +628,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
                             alignment: Alignment.centerLeft,
                             child: Text.rich(
                               TextSpan(
-                                text: '${lastLab.prefix}${fmt(lastLab.base / f)}',
+                                text: '${lastLab.prefix}${fmtHormone(lastLab.base / f, widget.hormoneId, u)}',
                                 style: display(36, color: C.mist),
                                 children: [
                                   TextSpan(
@@ -467,7 +647,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
                           const SizedBox(height: 2),
                           Text(
                             tr('Latest lab: {0} {1} ({2})',
-                                ['${lastLab.prefix}${fmt(lastLab.base / f)}', u, _date(lastLab.at)]),
+                                ['${lastLab.prefix}${fmtHormone(lastLab.base / f, widget.hormoneId, u)}', u, _date(lastLab.at)]),
                             style: TextStyle(
                               fontSize: 11.5,
                               color: Pastel.mist.withValues(alpha: 0.75),
@@ -641,7 +821,7 @@ class _LevelPanelState extends ConsumerState<LevelPanel> {
           gap(8),
           Text(
             tr('Latest lab: {0} {1} ({2})',
-                ['${lastLab.prefix}${fmt(lastLab.base / f)}', u, _date(lastLab.at)]),
+                ['${lastLab.prefix}${fmtHormone(lastLab.base / f, widget.hormoneId, u)}', u, _date(lastLab.at)]),
             style: tabular(TextStyle(
                 fontSize: 11.5,
                 color: Pastel.mist.withValues(alpha: 0.85),

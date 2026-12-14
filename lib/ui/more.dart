@@ -157,13 +157,10 @@ class MorePage extends ConsumerWidget {
     ];
 
     final takenLogs = logs.where((l) => !l.skipped).toList();
-    final starts = [
-      ...takenLogs.map((l) => l.at),
-      ...therapies.map((t) => t.start),
-    ]..sort();
-    final journeyLabel = starts.isEmpty
+    final hrtStart = effectiveHrtStart(prefs, therapies, logs);
+    final journeyLabel = hrtStart == null
         ? '-'
-        : '${daysBetween(starts.first, DateTime.now()).clamp(0, 99999)}d';
+        : '${daysBetween(hrtStart, DateTime.now()).clamp(0, 99999)}d';
     final since30 = DateTime.now().subtract(const Duration(days: 30));
     final scheduledIds = {
       for (final t in therapies)

@@ -4,18 +4,36 @@ import 'l10n.dart';
 import 'models.dart';
 import 'schedule.dart';
 
-/// Profil farmakokinetik. Injeksi: p = [F, auc, k1, k2, k3] (model 3 kompartemen).
-/// Oral / Transdermal: p = [gain satuan per mg, ka, ke] per hari (model 1 kompartemen).
+/// Profil farmakokinetik. Injeksi/Patch: p = [F, auc, k1, k2, k3] (model 3 kompartemen).
+/// Oral / Gel: p = [gain satuan per mg, ka, ke] per hari (model 1 kompartemen).
 /// Parameter ester estradiol diambil dari Mona (AGPL-3.0, "inferred by alix, WHSAH Collective").
+/// Parameter patch estradiol diambil dari estrannaise.js (MIT, alix / WHSAH Collective).
 /// Parameter testosteron dan progestin dimodelkan berdasarkan data farmakokinetik klinis.
 class PkProfile {
-  const PkProfile(this.id, this.en, this.oral, this.p, {this.hormoneId = 'estradiol'});
+  const PkProfile(
+    this.id,
+    this.en,
+    this.oral,
+    this.p, {
+    this.hormoneId = 'estradiol',
+    this.patch = false,
+  });
   final String id, en;
   String get name => tr(en);
   final bool oral;
+  final bool patch;
   final List<double> p;
   final String hormoneId;
 }
+
+const _e2PatchWeeklyPk = PkProfile(
+  'e2_patch_weekly',
+  'Transdermal patch (weekly)',
+  false,
+  [1.0, 59.481 / 5.193, 0.107, 7.842, 5.193],
+  hormoneId: 'estradiol',
+  patch: true,
+);
 
 const pkProfiles = <PkProfile>[
   // Estradiol (E2) - satuan dasar pg/mL
@@ -28,6 +46,8 @@ const pkProfiles = <PkProfile>[
   PkProfile('e2_oral', 'Oral estradiol (rough)', true, [27.6, 8.4, 1.188], hormoneId: 'estradiol'),
   // Perkiraan populasi kasar untuk gel estradiol transdermal harian (model 1 kompartemen [gain/mg, ka, ke]/hari).
   PkProfile('e2_gel', 'Transdermal gel (daily, rough)', true, [23.0, 2.0, 0.46], hormoneId: 'estradiol'),
+  // Model patch estradiol transdermal dari estrannaise.js (MIT, alix / WHSAH Collective); dosis dalam µg/hari.
+  PkProfile('e2_patch', 'Transdermal patch', false, [1.0, 16.792 / 4.3, 0.283, 5.592, 4.3], hormoneId: 'estradiol', patch: true),
 
   // Testosterone (T) - satuan dasar ng/dL
   PkProfile('t_enanthate', 'Enanthate', false, [0.72, 160.0, 0.154, 0.85, 3.2], hormoneId: 'testosterone'),
@@ -47,19 +67,21 @@ PkProfile? pkOf(String? id) => id == null ? null : pkProfiles.where((p) => p.id 
 List<PkProfile> pkProfilesFor(String hormoneId, String route) {
   return pkProfiles.where((p) {
     if (p.hormoneId != hormoneId) return false;
-    if (route == 'inj') return !p.oral;
+    if (route == 'inj') return !p.oral && !p.patch;
     if (route == 'oral') return p.oral && !p.id.contains('rectal') && !p.id.contains('gel');
     if (route == 'supp') return p.id.contains('rectal');
     if (route == 'gel') return p.id.contains('gel');
+    if (route == 'patch') return p.patch;
     return false;
   }).toList();
 }
 
 class Intake {
-  const Intake(this.at, this.dose, this.pk);
+  const Intake(this.at, this.dose, this.pk, {this.daysWorn});
   final DateTime at;
-  final double dose; // mg
+  final double dose; // mg (atau µg/hari untuk profil patch transdermal)
   final PkProfile pk;
+  final double? daysWorn; // lama pemakaian patch (hari) sebelum dilepas
 }
 
 double mgOf(double d, String u) => switch (u.trim().toLowerCase()) {
@@ -98,11 +120,31 @@ double _batemanSum(double k1, double k2, double k3, double dt) {
   return a - b + c;
 }
 
+double _intakeActiveDays(Intake i) => (i.daysWorn ?? 0.0) + _activeDays(i.pk);
+
+double _singleBateman(PkProfile m, double dose, double dt) {
+  if (dt <= 0 || dt >= _activeDays(m)) return 0;
+  final f = m.p[0], auc = m.p[1], k1 = m.p[2], k2 = m.p[3], k3 = m.p[4];
+  return dose * f * auc * k1 * k2 * k3 * _batemanSum(k1, k2, k3, dt);
+}
+
 double _conc(Intake i, DateTime t) {
   if (i.dose <= 0 || !i.dose.isFinite) return 0;
   final dt = t.difference(i.at).inMinutes / 1440.0;
   final m = i.pk;
-  if (dt <= 0 || dt >= _activeDays(m)) return 0;
+  if (dt <= 0) return 0;
+  if (m.patch) {
+    final dw = i.daysWorn;
+    if (dw != null && dw.isFinite && dw > 0) {
+      if (dt - dw >= _activeDays(m)) return 0;
+      final leftover = math.exp(-m.p[2] * dw);
+      final level = _singleBateman(m, i.dose, dt) -
+          leftover * _singleBateman(m, i.dose, dt - dw);
+      return level > 0 ? level : 0.0;
+    }
+    return _singleBateman(m, i.dose, dt);
+  }
+  if (dt >= _activeDays(m)) return 0;
   if (m.oral) {
     final g = m.p[0], ka = m.p[1], ke = m.p[2];
     if ((ka - ke).abs() * dt <= _equalRatesThreshold) {
@@ -110,8 +152,7 @@ double _conc(Intake i, DateTime t) {
     }
     return i.dose * g * ka / (ka - ke) * (math.exp(-ke * dt) - math.exp(-ka * dt));
   }
-  final f = m.p[0], auc = m.p[1], k1 = m.p[2], k2 = m.p[3], k3 = m.p[4];
-  return i.dose * f * auc * k1 * k2 * k3 * _batemanSum(k1, k2, k3, dt);
+  return _singleBateman(m, i.dose, dt);
 }
 
 /// Level (dalam satuan dasar hormon) pada waktu [t].
@@ -121,22 +162,59 @@ double levelAt(List<Intake> xs, DateTime t) => xs.fold(0.0, (s, i) => s + _conc(
 List<Intake> intakesFor(String hormoneId, List<Therapy> ths, List<DoseLog> logs) {
   final byId = {for (final t in ths) t.id: t};
   final out = <Intake>[];
+  final patchGroups = <String, ({Therapy therapy, PkProfile pk, List<({DateTime at, double rate})> items})>{};
+
+  void addEntry(Therapy t, PkProfile pk, DateTime at, double rawDose, String unit, String groupKey) {
+    if (!rawDose.isFinite || rawDose <= 0) return;
+    if (pk.patch) {
+      if (!isPatchReleaseRateUnit(unit)) return;
+      final group = patchGroups.putIfAbsent(
+        groupKey,
+        () => (therapy: t, pk: pk, items: <({DateTime at, double rate})>[]),
+      );
+      group.items.add((at: at, rate: rawDose));
+      return;
+    }
+    final d = mgOf(rawDose, unit);
+    if (d > 0 && d.isFinite) out.add(Intake(at, d, pk));
+  }
+
   for (final l in logs) {
     if (l.skipped) continue;
     final t = byId[l.therapyId];
     if (t == null) continue;
     final pkPrimary = pkOf(t.pk);
     if (pkPrimary != null && t.hormoneId == hormoneId) {
-      final d1 = mgOf(l.dose ?? t.dose, t.doseUnit);
-      if (d1 > 0 && d1.isFinite) out.add(Intake(l.at, d1, pkPrimary));
+      addEntry(t, pkPrimary, l.at, l.dose ?? t.dose, t.doseUnit, '${t.id}|p');
     }
     final pkSecondary = pkOf(t.secondaryPk);
     final secDose = l.secondaryDose ?? t.secondaryDose;
     if (pkSecondary != null && t.secondaryHormoneId == hormoneId && secDose != null) {
-      final d2 = mgOf(secDose, t.secondaryDoseUnit ?? 'mg');
-      if (d2 > 0 && d2.isFinite) out.add(Intake(l.at, d2, pkSecondary));
+      addEntry(t, pkSecondary, l.at, secDose, t.secondaryDoseUnit ?? 'mg', '${t.id}|s');
     }
   }
+
+  for (final group in patchGroups.values) {
+    final items = group.items..sort((a, b) => a.at.compareTo(b.at));
+    final gaps = <double>[
+      for (var i = 1; i < items.length; i++)
+        items[i].at.difference(items[i - 1].at).inMinutes / 1440.0,
+    ];
+    final bool weekly;
+    if (gaps.isNotEmpty) {
+      final sortedGaps = [...gaps]..sort();
+      weekly = sortedGaps[sortedGaps.length ~/ 2] > 5.0;
+    } else {
+      weekly = cycleOf(group.therapy) > 5;
+    }
+    final chosenPk = weekly ? _e2PatchWeeklyPk : group.pk;
+    final defaultWear = weekly ? 7.0 : 3.5;
+    for (var i = 0; i < items.length; i++) {
+      final wear = i < gaps.length ? gaps[i].clamp(0.0, 7.0) : defaultWear;
+      out.add(Intake(items[i].at, items[i].rate, chosenPk, daysWorn: wear));
+    }
+  }
+
   return out;
 }
 
@@ -147,7 +225,7 @@ List<FlSpot> simSpots(List<Intake> xs, DateTime t0, DateTime t1, {double scale =
       if (i.dose > 0 &&
           i.dose.isFinite &&
           i.at.isBefore(t1) &&
-          t0.difference(i.at).inMinutes / 1440.0 < _activeDays(i.pk))
+          t0.difference(i.at).inMinutes / 1440.0 < _intakeActiveDays(i))
         i,
   ];
   final minutes = t1.difference(t0).inMinutes.toDouble();
@@ -172,6 +250,21 @@ List<FlSpot> simSpots(List<Intake> xs, DateTime t0, DateTime t1, {double scale =
   return (median.clamp(0.1, 10.0).toDouble(), r.length);
 }
 
+List<DoseLog> _projectedDoseLogs(
+  List<Therapy> ths,
+  List<DoseLog> logs,
+  Prefs prefs, {
+  int aheadDays = 60,
+  DateTime? now,
+}) {
+  final t0 = now ?? DateTime.now();
+  return [
+    for (final s in buildSlots(ths, logs, prefs, back: 0, ahead: aheadDays))
+      if (s.pending && s.at.isAfter(t0))
+        DoseLog(id: 'proj', therapyId: s.t.id, at: s.at),
+  ];
+}
+
 /// Asupan perkiraan dari jadwal mendatang (dosis bawaan terapi), untuk pratinjau kurva.
 List<Intake> projectedIntakes(
   String hormoneId,
@@ -181,13 +274,22 @@ List<Intake> projectedIntakes(
   int aheadDays = 60,
   DateTime? now,
 }) {
-  final t0 = now ?? DateTime.now();
-  final fake = [
-    for (final s in buildSlots(ths, logs, prefs, back: 0, ahead: aheadDays))
-      if (s.pending && s.at.isAfter(t0))
-        DoseLog(id: 'proj', therapyId: s.t.id, at: s.at),
-  ];
+  final fake = _projectedDoseLogs(ths, logs, prefs, aheadDays: aheadDays, now: now);
   return intakesFor(hormoneId, ths, fake);
+}
+
+/// Gabungan asupan tercatat dan jadwal mendatang secara mulus (tanpa celah transisi untuk patch).
+List<Intake> intakesWithProjection(
+  String hormoneId,
+  List<Therapy> ths,
+  List<DoseLog> logs,
+  Prefs prefs, {
+  int aheadDays = 60,
+  DateTime? now,
+}) {
+  final fake = _projectedDoseLogs(ths, logs, prefs, aheadDays: aheadDays, now: now);
+  if (fake.isEmpty) return intakesFor(hormoneId, ths, logs);
+  return intakesFor(hormoneId, ths, [...logs, ...fake]);
 }
 
 /// Puncak dan titik terendah kurva (melewati nol di awal sebelum dosis pertama).

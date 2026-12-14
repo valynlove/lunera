@@ -400,7 +400,7 @@ class _BuilderHelper {
     return _JourneyItem(
       kind: JourneyKind.labs,
       at: l.at,
-      title: '${p.name}: ${l.prefix}${fmt(l.base / f)} $u',
+      title: '${p.name}: ${l.prefix}${fmtHormone(l.base / f, l.hormoneId, u)} $u',
       subtitle: l.note?.trim().isNotEmpty == true ? l.note! : tr('Lab result'),
       icon: LucideIcons.flaskConical,
       color: hormoneColor(l.hormoneId),
@@ -450,8 +450,8 @@ List<_LabComparison> _buildLabComparisons(
     out.add(
       _LabComparison(
         hormoneName: p.name,
-        firstText: '${first.prefix}${fmt(first.base / f)} $u',
-        latestText: '${last.prefix}${fmt(last.base / f)} $u',
+        firstText: '${first.prefix}${fmtHormone(first.base / f, entry.key, u)} $u',
+        latestText: '${last.prefix}${fmtHormone(last.base / f, entry.key, u)} $u',
         inRange: inRange,
       ),
     );

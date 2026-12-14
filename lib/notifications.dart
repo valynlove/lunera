@@ -270,6 +270,90 @@ int? snoozeMinutes(String? actionId) => switch (actionId) {
 bool isQuickLogResponse(String? actionId) =>
     actionId == markTakenActionId || actionId == null || actionId.isEmpty;
 
+/// Result of resolving a tapped dose notification against current schedules & logs.
+enum QuickDoseResolutionKind {
+  openSlot,
+  alreadyLogged,
+  expiredSlot,
+  missingTherapy,
+}
+
+class QuickDoseResolution {
+  const QuickDoseResolution(
+    this.kind, {
+    this.therapy,
+    this.slot,
+    this.existingLog,
+  });
+
+  final QuickDoseResolutionKind kind;
+  final Therapy? therapy;
+  final Slot? slot;
+  final DoseLog? existingLog;
+}
+
+DateTime? _parseSlotKeyDate(String key) {
+  final parts = key.trim().split(' ');
+  if (parts.isEmpty) return null;
+  final d = parts.first.split('-');
+  if (d.length != 3) return null;
+  final y = int.tryParse(d[0]), m = int.tryParse(d[1]), day = int.tryParse(d[2]);
+  if (y == null || m == null || day == null) return null;
+  return DateTime(y, m, day);
+}
+
+/// Resolves a tapped dose reminder `(therapyId, targetSlotKey)` so stale or
+/// already-logged notifications from previous days never double-log today's slot.
+QuickDoseResolution resolveQuickDoseNotification({
+  required String therapyId,
+  required String targetSlotKey,
+  required List<Therapy> therapies,
+  required List<DoseLog> logs,
+  required Prefs prefs,
+}) {
+  final therapy = therapies.where((t) => t.id == therapyId).firstOrNull;
+  if (therapy == null) {
+    return const QuickDoseResolution(QuickDoseResolutionKind.missingTherapy);
+  }
+
+  final targetDay = _parseSlotKeyDate(targetSlotKey);
+  final existing = logs.where((l) {
+    if (l.therapyId != therapy.id) return false;
+    if (l.slot == targetSlotKey) return true;
+    if (l.slot == null &&
+        targetDay != null &&
+        therapy.times.length <= 1 &&
+        sameDay(l.at, targetDay)) {
+      return true;
+    }
+    return false;
+  }).firstOrNull;
+  if (existing != null) {
+    return QuickDoseResolution(
+      QuickDoseResolutionKind.alreadyLogged,
+      therapy: therapy,
+      existingLog: existing,
+    );
+  }
+
+  final slots = buildSlots([therapy], logs, prefs, back: 7, ahead: 2);
+  final matchingSlot = slots
+      .where((s) => slotKey(s.at) == targetSlotKey && s.pending)
+      .firstOrNull;
+  if (matchingSlot != null) {
+    return QuickDoseResolution(
+      QuickDoseResolutionKind.openSlot,
+      therapy: therapy,
+      slot: matchingSlot,
+    );
+  }
+
+  return QuickDoseResolution(
+    QuickDoseResolutionKind.expiredSlot,
+    therapy: therapy,
+  );
+}
+
 bool keepSnooze(
   String? payload,
   Set<String> pendingKeys, {

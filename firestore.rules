@@ -85,6 +85,7 @@ rules_version = '2';
 //   - units: map (optional/nullable, <= 20 keys)
 //   - places: list (optional/nullable, <= 40)
 //   - hrtCounter: bool (optional/nullable)
+//   - hrtStartDate: timestamp | ISO-8601 string (optional/nullable)
 //   - dayStart: int (optional/nullable, 0..1440)
 //   - accent: string (optional/nullable, <= 32)
 //   - notify: bool (optional/nullable)
@@ -436,14 +437,15 @@ service cloud.firestore {
 
     function isValidPrefs(data) {
       return hasOnlyAllowedFields(data, [
-          'theme', 'units', 'places', 'hrtCounter', 'dayStart', 'accent',
-          'notify', 'widgetHide', 'locale', 'discreetNotify',
+          'theme', 'units', 'places', 'hrtCounter', 'hrtStartDate', 'dayStart',
+          'accent', 'notify', 'widgetHide', 'locale', 'discreetNotify',
           'showWorkoutHomeCard', 'nextLabDate', 'careAllergies', 'careClinicInfo'
         ]) &&
         isOptEnum(data, 'theme', ['system', 'light', 'dark']) &&
         isOptMap(data, 'units', 20) &&
         isOptList(data, 'places', 40) &&
         isOptBool(data, 'hrtCounter') &&
+        isOptDate(data, 'hrtStartDate') &&
         isOptInt(data, 'dayStart', 0, 1440) &&
         isOptString(data, 'accent', 32) &&
         isOptBool(data, 'notify') &&

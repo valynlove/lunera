@@ -101,7 +101,7 @@ _DoctorReportData _collectDoctorReportData({
     final list = byH[h]!..sort((a, b) => b.at.compareTo(a.at));
     final targetLine = band == null
         ? null
-        : '${tr('Target')}: ${fmt(band[0] / f)}–${fmt(band[1] / f)} $u';
+        : '${tr('Target')}: ${fmtHormone(band[0] / f, h, u)}–${fmtHormone(band[1] / f, h, u)} $u';
     final rows = <String>[];
     for (final l in list) {
       var status = '';
@@ -112,7 +112,7 @@ _DoctorReportData _collectDoctorReportData({
         status = ' ($label)';
       }
       rows.add(
-          '${df.format(l.at)} — ${l.prefix}${fmt(l.value)} ${_mdInlineSafe(l.unit)}$status');
+          '${df.format(l.at)} — ${l.prefix}${fmtHormone(l.value, h, l.unit)} ${_mdInlineSafe(l.unit)}$status');
     }
     labSections.add((p.name, targetLine, rows));
   }
@@ -132,9 +132,7 @@ _DoctorReportData _collectDoctorReportData({
     final u = prefs.unitOf(h);
     final f = p.units[u] ?? 1.0;
     final v = levelAt(xs, now) / f;
-    final valText = h == 'progesterone'
-        ? (v < 1 ? v.toStringAsFixed(2) : v.toStringAsFixed(1))
-        : (v >= 20 ? '${v.round()}' : fmt(v));
+    final valText = fmtHormone(v, h, u, estimate: true);
     estimateLines.add(
         '${p.name}: $valText $u (${tr('model estimate, not a lab result')})');
   }

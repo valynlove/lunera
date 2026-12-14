@@ -126,7 +126,13 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
   String? _defaultPk([String? h]) {
     final targetH = h ?? secondaryHormone;
     return switch (targetH) {
-      'estradiol' => widget.t.route == 'inj' ? 'e2_enanthate' : (widget.t.route == 'oral' ? 'e2_oral' : null),
+      'estradiol' => switch (widget.t.route) {
+          'inj' => 'e2_enanthate',
+          'oral' => 'e2_oral',
+          'gel' => 'e2_gel',
+          'patch' => 'e2_patch',
+          _ => null,
+        },
       'testosterone' => widget.t.route == 'inj' ? 't_enanthate' : (widget.t.route == 'gel' ? 't_gel' : null),
       'progesterone' => widget.t.route == 'inj' ? 'mpa_susp' : (widget.t.route == 'oral' ? 'p4_oral' : (widget.t.route == 'supp' ? 'p4_rectal' : null)),
       _ => null,
@@ -260,7 +266,17 @@ class _DoseSheetState extends ConsumerState<DoseSheet> {
               children: [
                 Text(editing ? tr('Edit entry') : (t.route == 'inj' ? tr('Log injection') : tr('Log dose')), style: display(28)),
                 gap(4),
-                Text(widget.slot == null ? t.name : tr('{0}, scheduled {1}', [t.name, DateFormat('HH:mm').format(widget.slot!.at)])),
+                Text(
+                  widget.slot == null
+                      ? t.name
+                      : tr('{0}, scheduled {1}', [
+                          t.name,
+                          sameDay(widget.slot!.at, DateTime.now())
+                              ? DateFormat('HH:mm').format(widget.slot!.at)
+                              : DateFormat('d MMM, HH:mm', L10n.code)
+                                  .format(widget.slot!.at),
+                        ]),
+                ),
               ],
             ),
           ),
@@ -826,7 +842,13 @@ class _TherapySheetState extends ConsumerState<TherapySheet> {
   String? _defaultPk([String? h]) {
     final targetH = h ?? hormone;
     return switch (targetH) {
-      'estradiol' => route == 'inj' ? 'e2_enanthate' : (route == 'oral' ? 'e2_oral' : null),
+      'estradiol' => switch (route) {
+          'inj' => 'e2_enanthate',
+          'oral' => 'e2_oral',
+          'gel' => 'e2_gel',
+          'patch' => 'e2_patch',
+          _ => null,
+        },
       'testosterone' => route == 'inj' ? 't_enanthate' : (route == 'gel' ? 't_gel' : null),
       'progesterone' => route == 'inj' ? 'mpa_susp' : (route == 'oral' ? 'p4_oral' : (route == 'supp' ? 'p4_rectal' : null)),
       _ => null,
@@ -843,7 +865,9 @@ class _TherapySheetState extends ConsumerState<TherapySheet> {
       }
       if (dose.text.trim().isEmpty && c.defaultDose != null) {
         dose.text = fmt(c.defaultDose!);
-        unit.text = c.defaultUnit;
+        unit.text = c.defaultUnit == 'µg/day' ? tr('µg/day') : c.defaultUnit;
+      } else if (c.defaultRoute == 'patch' && unit.text.trim() == 'mg') {
+        unit.text = tr('µg/day');
       }
     });
   }
@@ -867,7 +891,7 @@ class _TherapySheetState extends ConsumerState<TherapySheet> {
           every.text = switch (r) { 'inj' => '7', 'patch' => '3', 'implant' => '90', _ => '1' };
         }
         if (r == 'patch' && unit.text.trim() == 'mg') unit.text = tr('µg/day');
-        if (r != 'patch' && unit.text.trim() == tr('µg/day')) unit.text = 'mg';
+        if (r != 'patch' && isPatchReleaseRateUnit(unit.text)) unit.text = 'mg';
       });
 
   Future<void> _addTime() async {
@@ -1311,17 +1335,26 @@ class _TherapySheetState extends ConsumerState<TherapySheet> {
                 _selectablePill(
                   tokens,
                   label: tr('Release rate (µg/day)'),
-                  selected: unit.text.trim() != 'mg',
+                  selected: isPatchReleaseRateUnit(unit.text),
                   onTap: () => setState(() => unit.text = tr('µg/day')),
                 ),
                 _selectablePill(
                   tokens,
                   label: tr('Mass dose (mg)'),
-                  selected: unit.text.trim() == 'mg',
+                  selected: !isPatchReleaseRateUnit(unit.text),
                   onTap: () => setState(() => unit.text = 'mg'),
                 ),
               ],
             ),
+            if (hormone == 'estradiol' &&
+                pk == 'e2_patch' &&
+                !isPatchReleaseRateUnit(unit.text)) ...[
+              gap(6),
+              Text(
+                tr('Patch level simulation requires a release rate unit (µg/day).'),
+                style: TextStyle(fontSize: 11.5, color: tokens.textSecondary),
+              ),
+            ],
           ],
           Divider(height: 22, color: tokens.border),
           SwitchListTile(

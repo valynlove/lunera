@@ -136,6 +136,50 @@ void main() {
       expect(due!.isDue, isTrue);
       expect(tomorrow.isAfter(now), isTrue);
     });
+
+    test('effectiveHrtStart honors manual override and falls back to earliest non-skipped log or therapy start', () {
+      final therapy = Therapy(
+        id: 't1',
+        hormoneId: 'estradiol',
+        name: 'EV',
+        dose: 4,
+        doseUnit: 'mg',
+        start: DateTime(2026, 3, 10),
+        route: 'inj',
+      );
+      final skippedOlder = DoseLog(
+        id: 'l_skip',
+        therapyId: 't1',
+        at: DateTime(2026, 1, 1),
+        skipped: true,
+      );
+      final takenLog = DoseLog(
+        id: 'l_taken',
+        therapyId: 't1',
+        at: DateTime(2026, 2, 15),
+      );
+
+      // Fallback picks earliest taken log (ignores skipped)
+      expect(
+        effectiveHrtStart(const Prefs(), [therapy], [skippedOlder, takenLog]),
+        equals(DateTime(2026, 2, 15)),
+      );
+      // Fallback picks therapy start when no taken logs exist
+      expect(
+        effectiveHrtStart(const Prefs(), [therapy], [skippedOlder]),
+        equals(DateTime(2026, 3, 10)),
+      );
+      // Manual custom HRT start date takes priority over both
+      final manual = DateTime(2023, 8, 1);
+      expect(
+        effectiveHrtStart(Prefs(hrtStartDate: manual), [therapy], [takenLog]),
+        equals(manual),
+      );
+      // Returns null when no manual date, therapies, or taken logs exist
+      expect(effectiveHrtStart(const Prefs(), const [], const []), isNull);
+      // hrtDuration safely handles future start dates
+      expect(hrtDuration(DateTime(2027, 1, 1), DateTime(2026, 12, 14)), equals('0 days'));
+    });
   });
 }
 

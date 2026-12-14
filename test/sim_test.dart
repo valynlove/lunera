@@ -188,6 +188,116 @@ void main() {
       ];
       expect(calibration(intakes, lowOutlier), equals((0.1, 1)));
     });
+
+    test('Estradiol patch PK (estrannaise.js) simulates twice-weekly, once-weekly, removal decay, and release-rate guard', () {
+      expect(pkProfilesFor('estradiol', 'patch').map((p) => p.id), contains('e2_patch'));
+      expect(pkProfilesFor('estradiol', 'inj').map((p) => p.id), isNot(contains('e2_patch')));
+
+      final t0 = DateTime(2026, 11, 1, 8, 0);
+      final twiceWeeklyTherapy = Therapy(
+        id: 't_patch_tw',
+        hormoneId: 'estradiol',
+        name: 'Estradot 100',
+        dose: 100,
+        doseUnit: 'µg/day',
+        start: t0,
+        everyDays: 3,
+        route: 'patch',
+        pk: 'e2_patch',
+      );
+      final twLogs = [
+        DoseLog(id: 'p1', therapyId: 't_patch_tw', at: t0, dose: 100),
+        DoseLog(
+          id: 'p2',
+          therapyId: 't_patch_tw',
+          at: t0.add(const Duration(hours: 84)), // 3.5 days
+          dose: 100,
+        ),
+      ];
+      final twIntakes = intakesFor('estradiol', [twiceWeeklyTherapy], twLogs);
+      expect(twIntakes.length, equals(2));
+      expect(twIntakes.first.pk.id, equals('e2_patch'));
+      expect(twIntakes.first.daysWorn, closeTo(3.5, 0.01));
+
+      // Single-patch curve peaks ~70-110 pg/mL around day 1 and drops sharply after removal at 3.5d
+      final singlePatch = [twIntakes.first];
+      final day1 = levelAt(singlePatch, t0.add(const Duration(days: 1)));
+      final day3 = levelAt(singlePatch, t0.add(const Duration(days: 3)));
+      final afterRemoval = levelAt(singlePatch, t0.add(const Duration(days: 4)));
+      expect(day1, inInclusiveRange(70.0, 120.0));
+      expect(afterRemoval, lessThan(day3 * 0.35));
+
+      // Once-weekly patches (7-day gaps) pick weekly parameters and sustain levels across the week
+      final weeklyTherapy = Therapy(
+        id: 't_patch_wk',
+        hormoneId: 'estradiol',
+        name: 'Climara 100',
+        dose: 100,
+        doseUnit: 'µg/hari', // Indonesian unit variant
+        start: t0,
+        everyDays: 7,
+        route: 'patch',
+        pk: 'e2_patch',
+      );
+      final wkLogs = [
+        DoseLog(id: 'w1', therapyId: 't_patch_wk', at: t0, dose: 100),
+        DoseLog(id: 'w2', therapyId: 't_patch_wk', at: t0.add(const Duration(days: 7)), dose: 100),
+      ];
+      final wkIntakes = intakesFor('estradiol', [weeklyTherapy], wkLogs);
+      expect(wkIntakes.length, equals(2));
+      expect(wkIntakes.first.pk.id, equals('e2_patch_weekly'));
+      expect(wkIntakes.first.daysWorn, closeTo(7.0, 0.01));
+      expect(levelAt([wkIntakes.first], t0.add(const Duration(days: 5))), greaterThan(35.0));
+
+      // Single-log fallback uses therapy schedule cadence (everyDays == 7 -> weekly)
+      final singleWk = intakesFor('estradiol', [weeklyTherapy], [wkLogs.first]);
+      expect(singleWk.single.pk.id, equals('e2_patch_weekly'));
+      expect(singleWk.single.daysWorn, equals(7.0));
+
+      // Mass-based patch (mg) is NOT simulated under release-rate patch PK
+      final massPatch = Therapy(
+        id: 't_patch_mg',
+        hormoneId: 'estradiol',
+        name: 'Mass patch',
+        dose: 3.9,
+        doseUnit: 'mg',
+        start: t0,
+        everyDays: 7,
+        route: 'patch',
+        pk: 'e2_patch',
+      );
+      expect(
+        intakesFor('estradiol', [massPatch], [DoseLog(id: 'm1', therapyId: 't_patch_mg', at: t0)]),
+        isEmpty,
+      );
+
+      // intakesWithProjection terminates the last logged patch at the first upcoming projected slot
+      final now = DateTime.now();
+      final pStart = DateTime(now.year, now.month, now.day - 2);
+      final schedPatch = Therapy(
+        id: 't_patch_proj',
+        hormoneId: 'estradiol',
+        name: 'Estradot 100',
+        dose: 100,
+        doseUnit: 'µg/day',
+        start: pStart,
+        everyDays: 3,
+        times: const ['08:00'],
+        route: 'patch',
+        pk: 'e2_patch',
+      );
+      final loggedAt = DateTime(pStart.year, pStart.month, pStart.day, 8, 0);
+      final combined = intakesWithProjection(
+        'estradiol',
+        [schedPatch],
+        [DoseLog(id: 'l0', therapyId: 't_patch_proj', at: loggedAt, slot: slotKey(loggedAt))],
+        const Prefs(),
+        aheadDays: 12,
+        now: now,
+      );
+      expect(combined.length, greaterThan(1));
+      expect(combined.first.daysWorn, closeTo(3.0, 0.05));
+    });
   });
 }
 

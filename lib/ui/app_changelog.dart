@@ -42,10 +42,53 @@ class ReleaseEntry {
 class AppChangelog {
   static const List<ReleaseEntry> releases = [
     ReleaseEntry(
+      version: '3.0.21',
+      dateEn: 'December 14, 2026',
+      dateId: '14 Desember 2026',
+      isCurrent: true,
+      changes: [
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Estradiol Patch Simulation: Added transdermal estradiol patch pharmacokinetic curves (from the MIT-licensed estrannaise.js model) for release-rate patches (µg/day), automatically distinguishing twice-weekly vs once-weekly wear cycles with smooth post-removal decay and upcoming schedule projection.',
+          textId:
+              'Simulasi Koyo (Patch) Estradiol: Menambahkan kurva farmakokinetik koyo estradiol transdermal (dari model estrannaise.js berlisensi MIT) untuk koyo berbasis laju lepas (µg/hari), secara otomatis membedakan pola dua kali seminggu vs mingguan beserta penurunan kadar setelah dilepas dan proyeksi jadwal mendatang.',
+        ),
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Estradiol nmol/L Unit & 2-Decimal Precision: Added nmol/L support for Estradiol with 2-decimal precision and proper chart scaling across Levels graphs, lab cards, doctor reports, and Android Home Screen widgets.',
+          textId:
+              'Satuan nmol/L Estradiol & Presisi 2 Desimal: Menambahkan satuan nmol/L untuk Estradiol lengkap dengan presisi 2 angka desimal dan skala grafik yang proporsional di halaman Kadar, kartu lab, laporan dokter, serta widget Layar Utama Android.',
+        ),
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Custom HRT Start Date: Specify an optional manual HRT start date under Settings → Units & Schedule so your therapy duration stays accurate across History, Profile, Moments, Companion context, and Home Screen widgets—with full backward compatibility for existing backups.',
+          textId:
+              'Tanggal Mulai HRT Kustom: Atur tanggal mulai HRT secara manual di Pengaturan → Satuan & Jadwal agar hitungan lama terapi tetap akurat di Riwayat, Profil, Momen, konteks Teman, dan widget Layar Utama—tetap 100% kompatibel dengan cadangan lama.',
+        ),
+        ChangeItem(
+          type: ChangeType.added,
+          textEn:
+              'Always-Visible Core Hormones & Lab Marker Shortcuts on Levels: Estradiol and Testosterone now remain visible as first-class cards on the Levels tab even before logging your first blood test, paired with pre-selected Add Lab actions and an Other Lab Markers quick strip (LH, FSH, Prolactin, Progesterone).',
+          textId:
+              'Hormon Inti Selalu Tampil & Pintasan Marker Lab di Halaman Kadar: Estradiol dan Testosterone kini selalu tampil sejajar di halaman Kadar meski belum pernah mencatat tes darah, dilengkapi tombol Catat Lab cepat yang langsung memilih hormon terkait serta strip Indikator Lab Lainnya (LH, FSH, Prolactin, Progesterone).',
+        ),
+        ChangeItem(
+          type: ChangeType.fixed,
+          textEn:
+              'Stale Dose Reminder Protection: Tapping an already-logged or outdated dose notification no longer opens an unlinked Dose Sheet or risks double-logging today\'s schedule, and previous-day pending reminders clearly show their original scheduled date.',
+          textId:
+              'Proteksi Notifikasi Dosis Lama: Mengetuk pengingat dosis yang sudah dicatat atau kedaluwarsa tidak lagi membuka form kosong yang berisiko mencatat dosis ganda hari ini, dan pengingat dari hari sebelumnya kini menampilkan tanggal jadwal aslinya dengan jelas.',
+        ),
+      ],
+    ),
+    ReleaseEntry(
       version: '3.0.20',
       dateEn: 'December 10, 2026',
       dateId: '10 Desember 2026',
-      isCurrent: true,
+      isCurrent: false,
       changes: [
         ChangeItem(
           type: ChangeType.added,

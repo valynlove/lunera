@@ -3,18 +3,26 @@ part of '../levels.dart';
 /// Hasil lab baru, atau ubah [initial]. "Simpan dan tambah" menyimpan lalu lanjut ke hormon berikutnya
 /// dengan tanggal dan catatan yang sama, supaya satu tes darah bisa diisi berurutan.
 class LabSheet extends ConsumerStatefulWidget {
-  const LabSheet({super.key, this.initial});
+  const LabSheet({super.key, this.initial, this.initialHormoneId});
   final Lab? initial;
+  final String? initialHormoneId;
   @override
   ConsumerState<LabSheet> createState() => _LabSheetState();
 }
 
 class _LabSheetState extends ConsumerState<LabSheet> {
-  late var h = presetOf(widget.initial?.hormoneId ?? 'estradiol');
+  late var h = presetOf(
+      widget.initial?.hormoneId ?? widget.initialHormoneId ?? 'estradiol');
   late String? unit = widget.initial?.unit;
   late String? cmp = widget.initial?.cmp;
   late final value = TextEditingController(
-      text: widget.initial == null ? '' : fmt(widget.initial!.value));
+      text: widget.initial == null
+          ? ''
+          : fmtHormone(
+              widget.initial!.value,
+              widget.initial!.hormoneId,
+              widget.initial!.unit,
+            ));
   late final note = TextEditingController(text: widget.initial?.note ?? '');
   late DateTime at = widget.initial?.at ?? DateTime.now();
 
@@ -163,13 +171,13 @@ class _LabSheetState extends ConsumerState<LabSheet> {
                 avatar: Icon(LucideIcons.arrowLeftRight,
                     size: 14, color: C.lavender),
                 label: Text(
-                    '${fmt(parsedVal * (currentFactor / (h.units[other] ?? 1.0)))} $other'),
+                    '${fmtHormone(parsedVal * (currentFactor / (h.units[other] ?? 1.0)), h.id, other)} $other'),
                 onPressed: () {
                   HapticFeedback.selectionClick();
                   final nextVal =
                       parsedVal * (currentFactor / (h.units[other] ?? 1.0));
                   setState(() {
-                    value.text = fmt(nextVal);
+                    value.text = fmtHormone(nextVal, h.id, other);
                     unit = other;
                   });
                 },

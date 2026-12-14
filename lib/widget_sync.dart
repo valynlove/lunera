@@ -281,8 +281,8 @@ class WidgetSync {
 
     // 1. Lama terapi
     final taken = logs.where((l) => !l.skipped).toList();
-    final starts = [...taken.map((l) => l.at), ...ths.map((t) => t.start)]..sort();
-    await HomeWidget.saveWidgetData<String>('hrt_first_date', starts.isEmpty ? '' : DateFormat('yyyy-MM-dd').format(starts.first));
+    final hrtStart = effectiveHrtStart(prefs, ths, logs);
+    await HomeWidget.saveWidgetData<String>('hrt_first_date', hrtStart == null ? '' : DateFormat('yyyy-MM-dd').format(hrtStart));
     await HomeWidget.saveWidgetData<String>('hrt_count', '${taken.length}');
 
     // 2. Jadwal: tiga dosis berikutnya yang belum dicatat (yang terlambat tampil lebih dulu)
@@ -405,14 +405,18 @@ class WidgetSync {
     final t = targets[id];
     final band = (t == null || t.length < 2) ? null : [t[0] / f, t[1] / f];
     final ys = <double>[...sim.map((s) => s.y), ...dots.map((d) => d.dy), ...?band];
-    final top = (ys.isEmpty ? 10.0 : ys.reduce(math.max)) * 1.15 + 1;
+    final maxVal = ys.isEmpty ? 10.0 : ys.reduce(math.max);
+    final twoDec = usesTwoDecimals(id, unit);
+    final top = maxVal <= 0
+        ? (twoDec ? 1.0 : 10.0)
+        : maxVal * 1.15 + (twoDec ? 0.05 : 1.0);
 
     String value = '', note = '';
     if (intakes.isNotEmpty) {
-      value = '${fmt((levelAt(intakes, now) / f).roundToDouble())} $unit';
+      value = '${fmtHormone(levelAt(intakes, now) / f, id, unit, estimate: true)} $unit';
       note = tr('Estimated from dose entries, dots = lab results');
     } else if (hl.isNotEmpty) {
-      value = '${hl.last.prefix}${fmt(hl.last.base / f)} $unit';
+      value = '${hl.last.prefix}${fmtHormone(hl.last.base / f, id, unit)} $unit';
       note = tr('Lab result {0}', [DateFormat('d MMM y', L10n.code).format(hl.last.at)]);
     }
     await HomeWidget.saveWidgetData<String>('lvl_title', p.name);

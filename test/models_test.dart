@@ -806,5 +806,48 @@ Note: MOHON DITAHAN DI KANTOR AGEN UNTUK DIAMBIL SENDIRI (HOLD AT LOCATION / PIC
         equals(1.0),
       );
     });
+
+    test('Estradiol nmol/L unit conversion, 2-decimal formatting, patch unit helper, and Prefs.hrtStartDate', () {
+      final e2 = presetOf('estradiol');
+      expect(e2.units.containsKey('nmol/L'), isTrue);
+      // 1 nmol/L = 1000 pmol/L = 1000 / 3.671 pg/mL ≈ 272.405 pg/mL
+      expect(e2.toBase(1.0, 'nmol/L'), closeTo(272.4053, 0.01));
+      final lab = Lab(
+        id: 'lab_nmol',
+        hormoneId: 'estradiol',
+        at: DateTime(2026, 12, 1),
+        value: 0.73,
+        unit: 'nmol/L',
+      );
+      expect(lab.base, closeTo(198.855, 0.1));
+
+      expect(usesTwoDecimals('estradiol', 'nmol/L'), isTrue);
+      expect(usesTwoDecimals('estradiol', 'pg/mL'), isFalse);
+      expect(usesTwoDecimals('testosterone', 'nmol/L'), isFalse);
+      expect(fmtHormone(0.734, 'estradiol', 'nmol/L'), equals('0.73'));
+      expect(fmtHormone(0.734, 'estradiol', 'nmol/L', estimate: true), equals('0.73'));
+      expect(fmtHormone(215.4, 'estradiol', 'pg/mL', estimate: true), equals('215'));
+
+      expect(isPatchReleaseRateUnit('µg/day'), isTrue);
+      expect(isPatchReleaseRateUnit('mcg/day'), isTrue);
+      expect(isPatchReleaseRateUnit('µg/hari'), isTrue);
+      expect(isPatchReleaseRateUnit('mg'), isFalse);
+      expect(compoundOf('e2_patch')?.pk, equals('e2_patch'));
+
+      // Prefs.hrtStartDate backward-compatible serialization
+      const defaultPrefs = Prefs();
+      expect(defaultPrefs.toMap().containsKey('hrtStartDate'), isFalse);
+
+      final customStart = DateTime(2024, 6, 15);
+      final withStart = defaultPrefs.copy(hrtStartDate: customStart);
+      final map = withStart.toMap();
+      expect(map.containsKey('hrtStartDate'), isTrue);
+      final restored = Prefs.from(map);
+      expect(restored.hrtStartDate, equals(customStart));
+
+      final cleared = withStart.copy(clearHrtStartDate: true);
+      expect(cleared.hrtStartDate, isNull);
+      expect(cleared.toMap().containsKey('hrtStartDate'), isFalse);
+    });
   });
 }

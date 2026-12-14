@@ -1145,6 +1145,7 @@ class Repo {
             ntOk;
       case 'prefs':
         return (r['nextLabDate'] == null || _isValidDate(r['nextLabDate'])) &&
+            (r['hrtStartDate'] == null || _isValidDate(r['hrtStartDate'])) &&
             (r['careAllergies'] == null || r['careAllergies'] is String) &&
             (r['careClinicInfo'] == null || r['careClinicInfo'] is String) &&
             (r['theme'] == null || r['theme'] is String) &&

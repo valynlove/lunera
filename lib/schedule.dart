@@ -134,7 +134,27 @@ String suggestPlace(Prefs p, List<DoseLog> logsDesc, String therapyId) {
   return p.places[(i + 1) % p.places.length];
 }
 
+/// Returns the effective HRT start date: manual override in [prefs] if set,
+/// otherwise the earliest taken dose log or therapy start date.
+DateTime? effectiveHrtStart(
+  Prefs prefs,
+  List<Therapy> therapies,
+  List<DoseLog> logs,
+) {
+  if (prefs.hrtStartDate != null) return prefs.hrtStartDate;
+  DateTime? earliest;
+  for (final l in logs) {
+    if (l.skipped) continue;
+    if (earliest == null || l.at.isBefore(earliest)) earliest = l.at;
+  }
+  for (final t in therapies) {
+    if (earliest == null || t.start.isBefore(earliest)) earliest = t.start;
+  }
+  return earliest;
+}
+
 String hrtDuration(DateTime from, DateTime to) {
+  if (to.isBefore(from)) return tr('{0} {0?day|days}', [0]);
   var y = to.year - from.year, m = to.month - from.month, d = to.day - from.day;
   if (d < 0) {
     m -= 1;

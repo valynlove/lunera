@@ -20,6 +20,44 @@ double? parseNum(String? s) =>
 String fmt(double v) =>
     v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
 
+/// Whether [hormoneId] rendered in [unit] requires 2 decimal places (Estradiol in nmol/L).
+bool usesTwoDecimals(String hormoneId, String unit) =>
+    hormoneId == 'estradiol' && unit == 'nmol/L';
+
+/// Formats a hormone value honoring unit precision (2 decimals for Estradiol in nmol/L).
+String fmtHormone(
+  double v,
+  String hormoneId,
+  String unit, {
+  bool estimate = false,
+}) {
+  if (!v.isFinite) return '0';
+  if (usesTwoDecimals(hormoneId, unit)) return v.toStringAsFixed(2);
+  if (estimate) {
+    if (hormoneId == 'progesterone') {
+      return v < 1 ? v.toStringAsFixed(2) : v.toStringAsFixed(1);
+    }
+    return v >= 20 ? '${v.round()}' : fmt(v);
+  }
+  return fmt(v);
+}
+
+/// Returns true when [unit] represents a transdermal patch release rate
+/// (e.g. `µg/day`, `mcg/day`, `ug/day`, or Indonesian `µg/hari`).
+bool isPatchReleaseRateUnit(String? unit) {
+  if (unit == null) return false;
+  final u = unit.trim().toLowerCase().replaceAll(' ', '');
+  return u == 'µg/day' ||
+      u == 'ug/day' ||
+      u == 'mcg/day' ||
+      u == 'µg/d' ||
+      u == 'ug/d' ||
+      u == 'mcg/d' ||
+      u == 'µg/hari' ||
+      u == 'ug/hari' ||
+      u == 'mcg/hari';
+}
+
 /// Computes liquid draw volume (mL) and equivalent U-100 insulin syringe units
 /// for a given [doseMg] and vial [concentrationMgPerMl]. Returns null on invalid inputs.
 ({double volumeMl, double syringeUnits})? computeInjectionVolume({
@@ -47,8 +85,12 @@ class HormonePreset {
 }
 
 const presets = <HormonePreset>[
-  HormonePreset(
-      'estradiol', 'Estradiol', {'pg/mL': 1, 'pmol/L': 1 / 3.671, 'ng/L': 1}),
+  HormonePreset('estradiol', 'Estradiol', {
+    'pg/mL': 1,
+    'pmol/L': 1 / 3.671,
+    'ng/L': 1,
+    'nmol/L': 1000 / 3.671,
+  }),
   HormonePreset('testosterone', 'Testosterone',
       {'ng/dL': 1, 'ng/mL': 100, 'nmol/L': 28.84, 'µg/L': 100}),
   HormonePreset('progesterone', 'Progesterone',
@@ -146,6 +188,14 @@ const compoundPresets = <CompoundPreset>[
       defaultRoute: 'gel',
       defaultDose: 1,
       pk: 'e2_gel'),
+  CompoundPreset(
+      id: 'e2_patch',
+      hormoneId: 'estradiol',
+      en: 'Estradiol patch (transdermal)',
+      defaultRoute: 'patch',
+      defaultDose: 100,
+      defaultUnit: 'µg/day',
+      pk: 'e2_patch'),
 
   // Testosterone (T)
   CompoundPreset(
@@ -903,6 +953,7 @@ class Prefs {
     this.units = const {},
     this.places = defaultPlaces,
     this.hrtCounter = true,
+    this.hrtStartDate,
     this.dayStart = 240,
     this.accent = 'lunera',
     this.notify = false,
@@ -922,6 +973,7 @@ class Prefs {
   final Map<String, String> units; // id hormon -> satuan tampilan
   final List<String> places;
   final bool hrtCounter;
+  final DateTime? hrtStartDate; // tanggal mulai HRT manual (opsional)
   final int dayStart; // menit sejak 00:00; hari "logis" mulai di jam ini
   final String discreetNotify; // 'off' | 'wellness' | 'minimal'
   final bool
@@ -940,6 +992,8 @@ class Prefs {
     Map<String, String>? units,
     List<String>? places,
     bool? hrtCounter,
+    DateTime? hrtStartDate,
+    bool clearHrtStartDate = false,
     int? dayStart,
     String? accent,
     bool? notify,
@@ -957,6 +1011,8 @@ class Prefs {
         units: units ?? this.units,
         places: places ?? this.places,
         hrtCounter: hrtCounter ?? this.hrtCounter,
+        hrtStartDate:
+            clearHrtStartDate ? null : (hrtStartDate ?? this.hrtStartDate),
         dayStart: dayStart ?? this.dayStart,
         accent: accent ?? this.accent,
         notify: notify ?? this.notify,
@@ -975,6 +1031,7 @@ class Prefs {
         'units': units,
         'places': places,
         'hrtCounter': hrtCounter,
+        if (hrtStartDate != null) 'hrtStartDate': _t(hrtStartDate!),
         'dayStart': dayStart,
         'accent': accent,
         'notify': notify,
@@ -999,6 +1056,7 @@ class Prefs {
             ? [for (final x in m['places'] as List) _key(x as String)]
             : defaultPlaces,
         hrtCounter: m['hrtCounter'] ?? true,
+        hrtStartDate: _optDate(m['hrtStartDate']),
         dayStart: (m['dayStart'] as num?)?.toInt() ?? 240,
         accent: m['accent'] ?? 'lunera',
         notify: m['notify'] ?? false,

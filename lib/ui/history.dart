@@ -117,8 +117,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
       ..sort((a, b) => b.at.compareTo(a.at));
     final byId = {for (final t in ths) t.id: t};
     final taken = logs.where((l) => !l.skipped).toList();
-    final starts = [...taken.map((l) => l.at), ...ths.map((t) => t.start)]
-      ..sort();
+    final hrtStart = effectiveHrtStart(prefs, ths, logs);
 
     final cutoff = _rangeDays == 0
         ? null
@@ -195,7 +194,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
             actions
           ]),
         gap(14),
-        if (prefs.hrtCounter && starts.isNotEmpty)
+        if (prefs.hrtCounter && hrtStart != null)
           GlassHeroCard(
             padding: const EdgeInsets.all(20),
             radius: R.card,
@@ -206,7 +205,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(hrtDuration(starts.first, DateTime.now()),
+                      Text(hrtDuration(hrtStart, DateTime.now()),
                           style: tabular(display(24))),
                       gap(6),
                       Text(

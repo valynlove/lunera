@@ -40,7 +40,8 @@ class HormonePage extends ConsumerWidget {
                   HapticFeedback.selectionClick();
                   showSheet(context, LabSheet(initial: l));
                 },
-                title: Text('${l.prefix}${fmt(l.value)} ${l.unit}',
+                title: Text(
+                    '${l.prefix}${fmtHormone(l.value, hormoneId, l.unit)} ${l.unit}',
                     style: tabular(TextStyle(
                         fontWeight: FontWeight.w700, color: C.mist))),
                 subtitle: Text(
@@ -109,10 +110,10 @@ class HormonePage extends ConsumerWidget {
   Future<void> _target(BuildContext c, WidgetRef ref, HormonePreset p, String u,
       List<double>? band) async {
     final f = p.units[u] ?? 1.0;
-    final lo =
-        TextEditingController(text: band == null ? '' : fmt(band[0] / f));
-    final hi =
-        TextEditingController(text: band == null ? '' : fmt(band[1] / f));
+    final lo = TextEditingController(
+        text: band == null ? '' : fmtHormone(band[0] / f, p.id, u));
+    final hi = TextEditingController(
+        text: band == null ? '' : fmtHormone(band[1] / f, p.id, u));
     final ok = await showDialog<bool>(
       context: c,
       builder: (d) => AlertDialog(

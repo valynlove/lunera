@@ -567,6 +567,45 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('Repo.validate accepts optional hrtStartDate in prefs and rejects invalid values', () {
+      final repo = Repo('dummy_uid');
+      // Valid ISO-8601 & legacy prefs omitting hrtStartDate
+      expect(
+        repo.validate({
+          'metadata': {'app': 'lunera', 'version': 1},
+          'data': {
+            'prefs': [
+              {'id': 'main', 'hrtCounter': true, 'hrtStartDate': '2024-06-15T00:00:00.000Z'},
+            ],
+          },
+        }),
+        1,
+      );
+      expect(
+        repo.validate({
+          'metadata': {'app': 'lunera', 'version': 1},
+          'data': {
+            'prefs': [
+              {'id': 'main', 'hrtCounter': true},
+            ],
+          },
+        }),
+        1,
+      );
+      // Malformed hrtStartDate rejected
+      expect(
+        () => repo.validate({
+          'metadata': {'app': 'lunera', 'version': 1},
+          'data': {
+            'prefs': [
+              {'id': 'main', 'hrtStartDate': 'not-a-date'},
+            ],
+          },
+        }),
+        throwsFormatException,
+      );
+    });
   });
 }
 

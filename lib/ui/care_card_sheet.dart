@@ -164,7 +164,7 @@ class _CareCardSheetState extends ConsumerState<CareCardSheet> {
                       final u = prefs.unitOf(entry.key);
                       final f = p.units[u] ?? 1.0;
                       return Text(
-                        '• ${p.name}: ${l.prefix}${fmt(l.base / f)} $u (${df.format(l.at)})',
+                        '• ${p.name}: ${l.prefix}${fmtHormone(l.base / f, entry.key, u)} $u (${df.format(l.at)})',
                         style: tabular(TextStyle(
                           fontSize: 12.5,
                           color: C.mist,

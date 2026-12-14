@@ -398,7 +398,7 @@ String formatQuickCareCard({
                 : ' [${tr('Above target')}]');
       }
       buf.writeln(
-        '- ${p.name}: ${l.prefix}${fmt(l.base / f)} $u (${df.format(l.at)})$status',
+        '- ${p.name}: ${l.prefix}${fmtHormone(l.base / f, entry.key, u)} $u (${df.format(l.at)})$status',
       );
     }
   }

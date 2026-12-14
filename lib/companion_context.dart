@@ -439,7 +439,9 @@ class LuneraContextSnapshot {
   // ── 5. Journey & Milestones (duration, milestone count & moments count; no notes/photos)
   CompanionContextItem _buildJourney(bool isId, DateTime clock) {
     final title = CompanionContextKind.journey.labelFor(isId ? 'id' : 'en');
+    final hrtStart = effectiveHrtStart(prefs, therapies, logs);
     final allDates = <DateTime>[
+      if (hrtStart != null) hrtStart,
       for (final m in milestones) m.at,
       for (final l in logs) l.at,
       for (final t in therapies) t.start,
@@ -454,8 +456,9 @@ class LuneraContextSnapshot {
     }
 
     String spanText = '';
-    if (allDates.isNotEmpty) {
-      final days = daysBetween(allDates.first, clock).clamp(0, 99999);
+    final origin = hrtStart ?? (allDates.isNotEmpty ? allDates.first : null);
+    if (origin != null) {
+      final days = daysBetween(origin, clock).clamp(0, 99999);
       if (days >= 30) {
         final months = (days / 30).floor();
         spanText = isId ? '$months bulan' : '$months mo';

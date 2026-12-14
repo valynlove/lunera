@@ -372,13 +372,38 @@ class _ShellState extends ConsumerState<Shell> {
     }
 
     AppNotifier.pendingQuickDose.value = null;
-    final therapy = ths.where((t) => t.id == pending.$1).firstOrNull;
-    if (therapy == null) return;
-
-    final slots = buildSlots([therapy], logs, prefs, back: 3, ahead: 2);
-    final matchingSlot = slots
-        .where((s) => slotKey(s.at) == pending.$2 && s.pending)
-        .firstOrNull;
+    final res = resolveQuickDoseNotification(
+      therapyId: pending.$1,
+      targetSlotKey: pending.$2,
+      therapies: ths,
+      logs: logs,
+      prefs: prefs,
+    );
+    if (res.kind == QuickDoseResolutionKind.missingTherapy) return;
+    if (res.kind == QuickDoseResolutionKind.alreadyLogged) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            tr('{0}: this scheduled dose was already logged.', [res.therapy!.name]),
+          ),
+        ),
+      );
+      return;
+    }
+    if (res.kind == QuickDoseResolutionKind.expiredSlot) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            tr('{0}: this reminder is from an older schedule. Log from Home if still needed.', [res.therapy!.name]),
+          ),
+        ),
+      );
+      return;
+    }
+    final therapy = res.therapy!;
+    final matchingSlot = res.slot!;
     final descLogs = [...logs]..sort((a, b) => b.at.compareTo(a.at));
     final suggested =
         therapy.adm.places ? suggestPlace(prefs, descLogs, therapy.id) : '';

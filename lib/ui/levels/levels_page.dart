@@ -7,7 +7,9 @@ class LevelsPage extends ConsumerWidget {
     final labs = <Lab>[...(ref.watch(labsProvider).value ?? <Lab>[])]
       ..sort((a, b) => a.at.compareTo(b.at));
     final ths = ref.watch(therapiesProvider).value ?? <Therapy>[];
-    // Hormon yang punya terapi dengan profil simulasi (injeksi atau oral), termasuk komponen sekunder obat kombinasi.
+    final targets =
+        ref.watch(targetsProvider).value ?? const <String, List<double>>{};
+    // Hormon yang punya terapi dengan profil simulasi (injeksi, oral, gel, atau patch), termasuk komponen sekunder.
     final simIds = <String>{
       for (final t in ths) ...[
         if (pkOf(t.pk) != null) t.hormoneId,
@@ -19,8 +21,27 @@ class LevelsPage extends ConsumerWidget {
     for (final l in labs) {
       (byH[l.hormoneId] ??= []).add(l);
     }
-    // Hormon yang hanya memiliki hasil lab (tanpa simulasi PK aktif)
-    final labOnlyHormones = byH.keys.where((h) => !simIds.contains(h)).toList();
+    final hasAnyData =
+        byH.isNotEmpty || simIds.isNotEmpty || ths.isNotEmpty || targets.isNotEmpty;
+    // Hormon inti (termasuk Estradiol & Testosterone) tetap tampil sejajar meski belum ada hasil tes darah.
+    final corePanelIds = <String>[
+      ...simIds,
+      if (hasAnyData) ...[
+        if (!simIds.contains('estradiol')) 'estradiol',
+        if (!simIds.contains('testosterone')) 'testosterone',
+      ],
+    ];
+    final coreSet = corePanelIds.toSet();
+    // Marker lab non-inti yang sudah memiliki hasil lab atau target tersimpan.
+    final labOnlyHormones = <String>[
+      for (final h in {...byH.keys, ...targets.keys})
+        if (!coreSet.contains(h)) h,
+    ];
+    final shownIds = {...coreSet, ...labOnlyHormones};
+    final otherPresetMarkers = [
+      for (final p in presets)
+        if (!shownIds.contains(p.id)) p,
+    ];
 
     final isWide = context.isWide;
     final addLabBtn = FilledButton.icon(
@@ -118,7 +139,7 @@ class LevelsPage extends ConsumerWidget {
               const SizedBox(height: 18),
 
               // 3. Konten Utama / Empty State
-              if (byH.isEmpty && simIds.isEmpty)
+              if (!hasAnyData)
                 Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 460),
@@ -163,21 +184,21 @@ class LevelsPage extends ConsumerWidget {
                   _TroughReminderCard(reminder: reminder),
                   const SizedBox(height: 14),
                 ],
-                // Kurva simulasi untuk hormon aktif (side-by-side di desktop bila >= 2 hormon)
-                if (simIds.isNotEmpty) ...[
+                // Kartu hormon inti (simulasi aktif + Estradiol & Testosterone)
+                if (corePanelIds.isNotEmpty) ...[
                   AdaptiveGrid(
                     compactColumns: 1,
                     mediumColumns: 1,
-                    expandedColumns: simIds.length >= 2 ? 2 : 1,
+                    expandedColumns: corePanelIds.length >= 2 ? 2 : 1,
                     minColumnWidth: 400,
                     children: [
-                      for (final h in simIds) LevelPanel(h, compact: true),
+                      for (final h in corePanelIds) LevelPanel(h, compact: true),
                     ],
                   ),
                   const SizedBox(height: 14),
                 ],
 
-                // Marker lab tersendiri tanpa simulasi PK (misalnya Prolaktin, LH, FSH)
+                // Marker lab tambahan yang sudah memiliki hasil lab atau target
                 if (labOnlyHormones.isNotEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 12, 0, 10),
@@ -196,7 +217,50 @@ class LevelsPage extends ConsumerWidget {
                     minColumnWidth: 300,
                     children: [
                       for (final h in labOnlyHormones)
-                        _LevelCard(hormoneId: h, labs: byH[h]!),
+                        if (byH[h]?.isNotEmpty == true)
+                          _LevelCard(hormoneId: h, labs: byH[h]!)
+                        else
+                          LevelPanel(h, compact: true),
+                    ],
+                  ),
+                ],
+
+                // Akses cepat ke marker lab lain yang belum memiliki catatan
+                if (otherPresetMarkers.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 14, 0, 8),
+                    child: Text(
+                      tr('Other Lab Markers'),
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: Pastel.mist.withValues(alpha: 0.82),
+                          ),
+                    ),
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final p in otherPresetMarkers)
+                        ActionChip(
+                          avatar: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: hormoneColor(p.id),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          label: Text(p.name),
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => HormonePage(p.id),
+                              ),
+                            );
+                          },
+                        ),
                     ],
                   ),
                 ],
@@ -249,7 +313,7 @@ class _LevelCard extends ConsumerWidget {
     }
     return Semantics(
       button: true,
-      label: '${p.name}, ${last.prefix}${fmt(last.base / f)} $u',
+      label: '${p.name}, ${last.prefix}${fmtHormone(last.base / f, hormoneId, u)} $u',
       child: AppCard(
         padding: const EdgeInsets.all(20),
         accentColor: hColor,
@@ -297,7 +361,7 @@ class _LevelCard extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text.rich(TextSpan(
-                    text: '${last.prefix}${fmt(last.base / f)}',
+                    text: '${last.prefix}${fmtHormone(last.base / f, hormoneId, u)}',
                     style: tabular(display(36, color: C.mist)),
                     children: [
                       TextSpan(

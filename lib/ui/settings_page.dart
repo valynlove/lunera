@@ -867,6 +867,46 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   _save(p.copy(hrtCounter: v));
                 },
               ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(tr('HRT start date')),
+                subtitle: Text(
+                  p.hrtStartDate != null
+                      ? DateFormat('d MMM y', L10n.code)
+                          .format(p.hrtStartDate!)
+                      : tr('Automatic (earliest dose or regimen)'),
+                ),
+                trailing: p.hrtStartDate == null
+                    ? Icon(LucideIcons.calendar, size: 18, color: muted)
+                    : IconButton(
+                        tooltip: tr('Reset to automatic'),
+                        icon: Icon(LucideIcons.x, size: 18, color: muted),
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          _save(p.copy(clearHrtStartDate: true));
+                        },
+                      ),
+                onTap: () async {
+                  HapticFeedback.selectionClick();
+                  final now = DateTime.now();
+                  final initial = p.hrtStartDate != null &&
+                          !p.hrtStartDate!.isAfter(now)
+                      ? p.hrtStartDate!
+                      : now;
+                  final picked = await showDatePicker(
+                    context: sheetCtx,
+                    initialDate: initial,
+                    firstDate: DateTime(1900),
+                    lastDate: now,
+                  );
+                  if (picked != null) {
+                    _save(p.copy(
+                      hrtStartDate:
+                          DateTime(picked.year, picked.month, picked.day),
+                    ));
+                  }
+                },
+              ),
             ],
           );
         },

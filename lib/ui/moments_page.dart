@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../l10n.dart';
 import '../lock.dart';
+import '../models.dart';
 import '../moments.dart';
 import '../repo.dart';
 import '../schedule.dart';
@@ -242,12 +243,9 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
     final moments = ref.watch(momentsProvider);
     final therapies = ref.watch(therapiesProvider).valueOrNull ?? const [];
     final logs = ref.watch(logsProvider).valueOrNull ?? const [];
+    final prefs = ref.watch(prefsProvider).valueOrNull ?? const Prefs();
 
-    final starts = [
-      ...logs.where((l) => !l.skipped).map((l) => l.at),
-      ...therapies.map((t) => t.start),
-    ]..sort();
-    final journeyStart = starts.isEmpty ? null : starts.first;
+    final journeyStart = effectiveHrtStart(prefs, therapies, logs);
 
     final filtered = _selectedCategory == 'all'
         ? moments

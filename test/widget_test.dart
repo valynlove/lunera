@@ -57,7 +57,7 @@ void main() {
   });
   group('Lunera App Metadata & Smoke Tests', () {
     test('UpdateCheckerService version check configuration', () {
-      expect(UpdateCheckerService.currentVersion, equals('3.0.20'));
+      expect(UpdateCheckerService.currentVersion, equals('3.0.21'));
       final s = UpdateCheckerService.summarizeReleaseNotes('''
 ### Added
 - **True Glassmorphism (`lib/theme.dart`, `docs/style.css`):** Upgraded cards with blurred smoked glass.
@@ -121,7 +121,7 @@ void main() {
 
     test('AppChangelog releases metadata is populated and ordered', () {
       expect(AppChangelog.releases, isNotEmpty);
-      expect(AppChangelog.releases.first.version, equals('3.0.20'));
+      expect(AppChangelog.releases.first.version, equals('3.0.21'));
       expect(AppChangelog.releases.first.isCurrent, isTrue);
       expect(AppChangelog.releases.first.changes, isNotEmpty);
     });
@@ -1030,7 +1030,8 @@ void main() {
       expect(find.text(tr('Levels')), findsOneWidget);
       expect(find.text(tr('Add Lab Result')), findsOneWidget);
       expect(find.text(tr('Insights')), findsOneWidget);
-      expect(find.byType(LevelPanel), findsOneWidget);
+      expect(find.byType(LevelPanel), findsNWidgets(2));
+      expect(find.text('Testosterone'), findsOneWidget);
       expect(find.text(tr('Blood Tests & Lab Markers')), findsOneWidget);
       expect(find.text('Prolactin'), findsOneWidget);
     });
@@ -1912,6 +1913,91 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(tr('Needle dead-space type (optional)')), findsOneWidget);
       expect(find.text(tr('Low dead space (17 µL)')), findsOneWidget);
+    });
+
+    testWidgets(
+        'LevelsPage displays Testosterone alongside Estradiol and Progesterone even without blood tests and shows Other Lab Markers',
+        (tester) async {
+      L10n.notifier.value = 'en';
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final now = DateTime.now();
+      final therapies = [
+        Therapy(
+          id: 't_e2',
+          hormoneId: 'estradiol',
+          name: 'Estradiol Valerate',
+          dose: 4,
+          doseUnit: 'mg',
+          start: now.subtract(const Duration(days: 14)),
+          route: 'inj',
+          pk: 'e2_valerate',
+        ),
+        Therapy(
+          id: 't_p4',
+          hormoneId: 'progesterone',
+          name: 'Micronized Progesterone',
+          dose: 200,
+          doseUnit: 'mg',
+          start: now.subtract(const Duration(days: 14)),
+          route: 'oral',
+          pk: 'p4_oral',
+        ),
+      ];
+      final logs = [
+        DoseLog(
+          id: 'l_e2',
+          therapyId: 't_e2',
+          at: now.subtract(const Duration(days: 2)),
+          dose: 4,
+        ),
+        DoseLog(
+          id: 'l_p4',
+          therapyId: 't_p4',
+          at: now.subtract(const Duration(hours: 6)),
+          dose: 200,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            therapiesProvider.overrideWith((ref) => Stream.value(therapies)),
+            logsProvider.overrideWith((ref) => Stream.value(logs)),
+            labsProvider.overrideWith((ref) => Stream.value(const <Lab>[])),
+            targetsProvider.overrideWith(
+              (ref) => Stream.value(const <String, List<double>>{}),
+            ),
+            prefsProvider.overrideWith((ref) => Stream.value(const Prefs())),
+            journalProvider.overrideWith(
+              (ref) => Stream.value(const <JournalEntry>[]),
+            ),
+          ],
+          child: MaterialApp(
+            theme: buildTheme(Brightness.dark),
+            home: const Scaffold(body: LevelsPage()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Estradiol'), findsOneWidget);
+      expect(find.text('Progesterone'), findsOneWidget);
+      expect(find.text('Testosterone'), findsOneWidget);
+      expect(find.text(tr('No blood test logged yet')), findsOneWidget);
+      expect(find.text(tr('Other Lab Markers')), findsOneWidget);
+      expect(find.text('LH'), findsOneWidget);
+      expect(find.text('FSH'), findsOneWidget);
+      expect(find.text('Prolactin'), findsOneWidget);
+
+      // Tapping Add Lab on the Testosterone card opens LabSheet pre-selected on Testosterone
+      await tester.tap(find.text(tr('Add Lab')));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('New lab result')), findsOneWidget);
+      expect(find.text('ng/dL'), findsOneWidget);
     });
   });
 }

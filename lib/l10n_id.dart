@@ -3011,4 +3011,26 @@ const Map<String, String> idStrings = {
   'Conversation unlocked.': 'Kunci obrolan dibuka.',
   'All saved conversations are currently locked.':
       'Semua obrolan tersimpan sedang terkunci.',
+
+  // v3.0.21 Estradiol patch PK, nmol/L, custom HRT start date, stale reminder guard & Levels visibility
+  'Estradiol patch (transdermal)': 'Koyo estradiol (transdermal)',
+  'Transdermal patch': 'Koyo transdermal',
+  'Transdermal patch (weekly)': 'Koyo transdermal (mingguan)',
+  'Patch level simulation requires a release rate unit (µg/day).':
+      'Simulasi kadar koyo memerlukan satuan laju lepas (µg/hari).',
+  'HRT start date': 'Tanggal mulai HRT',
+  'Automatic (earliest dose or regimen)':
+      'Otomatis (dosis atau jadwal paling awal)',
+  'Reset to automatic': 'Kembalikan ke otomatis',
+  '{0}: this scheduled dose was already logged.':
+      '{0}: jadwal dosis ini sudah dicatat.',
+  '{0}: this reminder is from an older schedule. Log from Home if still needed.':
+      '{0}: pengingat ini dari jadwal lama. Catat lewat Beranda jika masih diperlukan.',
+  'Log your first dose to see estimated levels':
+      'Catat dosis pertamamu untuk melihat perkiraan kadar',
+  'No blood test logged yet': 'Belum ada hasil tes darah',
+  'Add Lab': 'Catat Lab',
+  'No blood test results logged for {0} yet. Add a lab result to track your levels over time.':
+      'Belum ada hasil tes darah untuk {0}. Tambahkan hasil lab untuk memantau kadarnya dari waktu ke waktu.',
+  'Other Lab Markers': 'Indikator Lab Lainnya',
 };
